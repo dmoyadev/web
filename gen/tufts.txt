@@ -1,0 +1,1 @@
+<svg class="tufts" viewBox="0 -900 791 900" aria-hidden="true" focusable="false"><path class="t-l" d="M122 -648C128 -742 121 -832 104 -908C138 -834 160 -744 170 -648Z"/><path class="t-r" d="M669 -648C663 -742 670 -832 687 -908C653 -834 631 -744 621 -648Z"/></svg>

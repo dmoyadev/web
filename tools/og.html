@@ -1,0 +1,43 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><style>
+@font-face { font-family: "DM Serif Display"; src: url("../src/fonts/dm-serif-display-400.woff2") format("woff2"); }
+@font-face { font-family: "DM Sans"; src: url("../src/fonts/dm-sans-var.woff2") format("woff2"); font-weight: 100 1000; }
+@font-face { font-family: "DM Mono"; src: url("../src/fonts/dm-mono-400.woff2") format("woff2"); }
+* { margin: 0; box-sizing: border-box; }
+html, body { width: 1200px; height: 630px; overflow: hidden; }
+body { background: #ec9c5d; color: #191919; font-family: "DM Sans"; position: relative; }
+.top { position: absolute; left: 72px; top: 56px; display: flex; align-items: center; gap: 14px; font: 650 30px/1 "DM Sans"; letter-spacing: -.01em; }
+.top .mark { width: 36px; height: 41px; display: block; }
+.top .mark path { fill: #191919; }
+.stage { position: absolute; left: 72px; top: 150px; }
+.name { font: 400 232px/.86 "DM Serif Display"; letter-spacing: -.025em; position: relative; white-space: nowrap; }
+.l2 { display: block; }
+.m { position: relative; }
+.tufts { position: absolute; left: 0; bottom: .335em; width: .791em; height: .9em; overflow: visible; }
+.tufts path { fill: currentColor; }
+.x { position: absolute; inset: -40px -400px; padding: 40px 400px; color: #0a2be0;
+  background-color: #fbf4e6;
+  background-image: linear-gradient(rgb(10 43 224 / .1) 1px, transparent 1px), linear-gradient(90deg, rgb(10 43 224 / .1) 1px, transparent 1px);
+  background-size: 16px 16px; clip-path: circle(150px at 860px 240px); }
+.x .name { color: transparent; -webkit-text-stroke: 2px #0a2be0;
+  background-image:
+   linear-gradient(to bottom, transparent .1205em, #0a2be0 .1205em, #0a2be0 calc(.1205em + 2px), transparent calc(.1205em + 2px)),
+   linear-gradient(to bottom, transparent .2995em, rgb(10 43 224 / .5) .2995em, rgb(10 43 224 / .5) calc(.2995em + 2px), transparent calc(.2995em + 2px)),
+   linear-gradient(to bottom, transparent .7805em, #0a2be0 .7805em, #0a2be0 calc(.7805em + 2px), transparent calc(.7805em + 2px));
+  background-size: 100% .86em; background-repeat: repeat-y; }
+.x .tufts path { fill: none; stroke: #0a2be0; stroke-width: 9; stroke-linejoin: round; }
+.lens { position: absolute; left: calc(860px - 400px - 150px); top: calc(240px - 40px - 150px); width: 300px; height: 300px; border-radius: 50%;
+  box-shadow: 0 0 0 4px #191919, 0 0 0 10px rgb(251 244 230 / .55), 0 24px 40px -16px rgb(25 25 25 / .55); }
+.lens::after { content: ""; position: absolute; top: 88%; left: 88%; width: 18%; height: 52%; border-radius: 16px; background: #191919; rotate: -45deg; transform-origin: 50% 0; }
+.tag { position: absolute; left: 72px; top: 118px; padding: 3px 9px 4px; background: #0a2be0; color: #fff; font: 400 20px/1.25 "DM Mono"; }
+.side { position: absolute; right: 72px; top: 178px; width: 330px; font: 500 30px/1.3 "DM Sans"; letter-spacing: -.01em; text-align: left; }
+.side b { font-weight: 650; }
+</style></head><body>
+<div class="top"><svg class="mark" viewBox="0 0 791 900" aria-hidden="true" focusable="false"><g transform="translate(0 880) scale(1 -1)"><path fill="currentColor" d="M20 0V10L40 17Q74 28 74 74V586Q74 606 69.5 618.0Q65 630 46 638L20 650V660H213L398 176L572 660H769V650L753 644Q734 637 727.0 624.5Q720 612 720 592V69Q720 49 725.0 38.0Q730 27 749 19L769 10V0H520V10L541 19Q560 27 565.0 38.0Q570 49 570 69V294L572 580L363 0H313L95 573L98 324V72Q98 50 104.5 36.5Q111 23 130 17L152 10V0Z"/><path fill="currentColor" d="M122 648C128 742 121 832 104 908C138 834 160 744 170 648Z"/><path class="tufts-r" fill="currentColor" d="M669 648C663 742 670 832 687 908C653 834 631 744 621 648Z"/></g></svg><span>dmoyadev</span></div>
+<p class="tag">h1 · DM Serif Display 400 · 232/200</p>
+<div class="stage">
+ <p class="name">Daniel <span class="l2"><span class="m">M<svg class="tufts" viewBox="0 -900 791 900" aria-hidden="true" focusable="false"><path class="t-l" d="M122 -648C128 -742 121 -832 104 -908C138 -834 160 -744 170 -648Z"/><path class="t-r" d="M669 -648C663 -742 670 -832 687 -908C653 -834 631 -744 621 -648Z"/></svg></span>oya</span></p>
+ <div class="x"><p class="name">Daniel <span class="l2"><span class="m">M<svg class="tufts" viewBox="0 -900 791 900" aria-hidden="true" focusable="false"><path class="t-l" d="M122 -648C128 -742 121 -832 104 -908C138 -834 160 -744 170 -648Z"/><path class="t-r" d="M669 -648C663 -742 670 -832 687 -908C653 -834 631 -744 621 -648Z"/></svg></span>oya</span></p></div>
+ <div class="lens"></div>
+</div>
+<p class="side"><b>Frontend senior en Jaén.</b> Vue, componentes y los detalles que casi nadie mira.</p>
+</body></html>

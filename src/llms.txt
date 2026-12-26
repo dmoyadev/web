@@ -1,0 +1,22 @@
+# Daniel Moya · dmoyadev
+
+> Daniel Moya Leiva (dmoyadev) es frontend senior en Jaén, especializado en Vue. Ingeniero informático por la Universidad de Jaén y Certified Senior Vue.js Developer por Vue School (2025). Firma como Lynx desde 2011; de ahí su librería de componentes lnx.
+
+## Proyectos
+
+- [lnx](https://lnx.dmoya.dev/): librería de componentes para Vue (una treintena) que ya resuelve teclado, foco, lectores de pantalla, fechas localizadas y modo oscuro. También en [npm](https://www.npmjs.com/package/lnxjs-components) y con [código en GitHub](https://github.com/dmoyadev/lnx).
+- [Multi-Inbox Checker Pro](https://multi-inbox.dmoya.dev/): bandejas de Gmail y Outlook en el panel lateral de Chrome y Edge, con resúmenes hechos por la IA del propio navegador.
+- [gobernança](https://dmoyadev.github.io/gobernansa/): el programa del administrador de fincas y la app del vecino en uno, con [código en GitHub](https://github.com/dmoyadev/gobernansa).
+- [Even Ross](https://evenross.com/): una empresa de mentira cuyo director general se llama Nadie ([código](https://github.com/dmoyadev/evenross)).
+- [GitLab MR Previewer](https://github.com/dmoyadev/extension-gitlab-mr-preview) y [Bitbucket Artifact Previewer](https://github.com/dmoyadev/extension-bitbucket-artifact-previewer): extensiones para el día a día con GitLab y Bitbucket.
+- [Tranvía de Jaén](https://tranviajaen.webya.es/) y [Aquí había…](https://enjaenhabia.webya.es/): webs sobre Jaén (el tranvía y los comercios que cerraron), hechas con WebYa.
+
+## Charlas
+
+- [Code First Slides: Domina Slidev](https://talks.dmoya.dev/2026/code-first-slides/) (17 de marzo de 2026)
+- [Píldoras de TypeScript avanzado](https://talks.dmoya.dev/2025/pildoras-ts/) (17 de noviembre de 2025)
+
+## Contacto
+
+- [LinkedIn](https://www.linkedin.com/in/dmoyadev/)
+- [GitHub](https://github.com/dmoyadev)

@@ -1,0 +1,14 @@
+/* EQUIPO */
+Diseño y código: Daniel Moya Leiva
+Alias: dmoyadev, Lynx
+Desde: Jaén, España
+GitHub: https://github.com/dmoyadev
+LinkedIn: https://www.linkedin.com/in/dmoyadev/
+
+/* WEB */
+Última actualización: 2026/12/26
+Idioma: español
+Estándares: HTML, CSS (capas, @property, animaciones ligadas al scroll), JavaScript (módulos)
+Tipografías: DM Serif Display, DM Sans y DM Mono. Sí: DM, por las iniciales.
+Sin cookies, sin rastreadores, sin frameworks.
+Pista: pulsa L.
