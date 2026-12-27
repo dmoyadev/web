@@ -1,0 +1,11 @@
+        ______
+       /      \
+      |  o  o  |      Dani Moya (dmoyadev)
+      |   __   |      Jaén
+       \______/       https://github.com/dmoyadev
+          )
+         (
+          )           Letras / Type:
+         (            Tilt Warp y Tilt Prism (Andy Clymer), Recursive (Arrow Type)
+       ___)___
+                      Hecho con / Made with: Vue, TypeScript, Three.js

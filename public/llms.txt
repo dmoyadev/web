@@ -1,0 +1,18 @@
+# Dani Moya (dmoyadev)
+
+> Desarrollador frontend sénior en Jaén, especializado en Vue. Senior frontend developer from Jaén, Spain, who specialises in Vue.
+
+- [Web en español](./): quién es, proyectos, taller de muelles, charlas y contacto.
+- [Website in English](./en/): the same, in English.
+
+## Proyectos / Projects
+
+- [lnx](https://lnx.dmoya.dev/): librería de componentes accesibles para Vue. Accessible component library for Vue.
+- [Multi-Inbox Checker Pro](https://multi-inbox.dmoya.dev/): extensión que junta las bandejas de Gmail y Outlook en el panel lateral. Browser extension that brings Gmail and Outlook inboxes into the side panel.
+- [gobernança](https://dmoyadev.github.io/gobernansa/): gestión de comunidades de vecinos. Tool for running blocks of flats.
+- [Charlas / Talks](https://github.com/dmoyadev/talks): Vue, TypeScript y Slidev.
+
+## Contacto / Contact
+
+- [LinkedIn](https://www.linkedin.com/in/dmoyadev/)
+- [GitHub](https://github.com/dmoyadev)
