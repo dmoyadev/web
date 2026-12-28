@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { bars, digits } from '../lib/barcode';
 import { Coil, bend } from '../three/coil';
 import { Mascot } from '../three/mascot';
 import type { HeadMeshes } from '../three/models/head';
@@ -58,9 +59,137 @@ function squiggle(c: CanvasRenderingContext2D, x: number, y: number, turn: numbe
 	c.restore();
 }
 
+/** The strip that comes off, on both sides: a dashed line to cut along and a pair of scissors at each end. */
+function strip(c: CanvasRenderingContext2D, words: string) {
+	const { w, h, tear, crimp } = LABEL;
+	const top = h * tear;
+	c.fillStyle = '#fff05e';
+	c.fillRect(0, 0, w, top);
+	c.fillStyle = '#131415';
+	c.textAlign = 'center';
+	c.font = '400 40px "Tilt Warp", sans-serif';
+	const label = c.measureText(words).width;
+	const y = h * crimp + (top - h * crimp) / 2 + 11;
+	c.fillText(words, w / 2, y);
+	for (const side of [-1, 1]) {
+		c.beginPath();
+		const x = w / 2 + side * (label / 2 + 26);
+		c.moveTo(x, y - 28);
+		c.lineTo(x + side * 25, y - 14);
+		c.lineTo(x, y);
+		c.fill();
+	}
+	c.strokeStyle = '#131415';
+	c.lineWidth = 4;
+	c.setLineDash([15, 11]);
+	c.beginPath();
+	c.moveTo(0, top - 1);
+	c.lineTo(w, top - 1);
+	c.stroke();
+	c.setLineDash([]);
+}
+
+/** The two welds, in bare foil. */
+function welds(c: CanvasRenderingContext2D) {
+	const { w, h, crimp } = LABEL;
+	for (const from of [0, h * (1 - crimp)]) {
+		const g = c.createLinearGradient(0, 0, w, 0);
+		['#c9ced6', '#ffffff', '#aeb6c2', '#f4f6fa', '#b9c1cc', '#ffffff', '#c3c9d2'].forEach((color, i) => g.addColorStop(i / 6, color));
+		c.fillStyle = g;
+		c.fillRect(0, from, w, h * crimp);
+		c.fillStyle = 'rgb(19 20 21 / .12)';
+		for (let x = 4; x < w; x += 12) {
+			c.fillRect(x, from, 5, h * crimp);
+		}
+	}
+}
+
+/** Cuts a text into lines that fit. */
+function wrap(c: CanvasRenderingContext2D, text: string, width: number) {
+	const lines = [''];
+	for (const word of text.split(' ')) {
+		const longer = `${lines.at(-1)} ${word}`.trim();
+		if (c.measureText(longer).width > width && lines.at(-1)) {
+			lines.push(word);
+		} else {
+			lines[lines.length - 1] = longer;
+		}
+	}
+	return lines;
+}
+
+/** The side that nobody reads. */
+export function paintBack(canvas: HTMLCanvasElement, words: { title: string; tear: string; small: [string, string][] }) {
+	const { w, h, tear } = LABEL;
+	canvas.width = w;
+	canvas.height = h;
+	const c = canvas.getContext('2d')!;
+	const top = h * tear;
+	c.fillStyle = '#ff5ed6';
+	c.fillRect(0, 0, w, h);
+	const colors = ['#f23fc4', '#ff86e1'];
+	for (let j = 0; j < 9; j++) {
+		for (let i = 0; i < 6; i++) {
+			squiggle(c, (i + (j % 2 ? 0.5 : 0)) * 142, top + 40 + j * 118, 0.5 + ((i * 7 + j * 3) % 5) * 0.35, 0.72, colors[(i + j) % 2]!, 2);
+		}
+	}
+
+	/* What it is made of */
+	const [x, y, wide, tall] = [w * 0.09, top + 50, w * 0.82, h * 0.72];
+	c.fillStyle = '#131415';
+	c.beginPath();
+	c.roundRect(x - 7, y - 7, wide + 14, tall + 14, 40);
+	c.fill();
+	c.fillStyle = '#f6f2e7';
+	c.beginPath();
+	c.roundRect(x, y, wide, tall, 34);
+	c.fill();
+	c.fillStyle = '#131415';
+	c.textAlign = 'left';
+	let line = y + 78;
+	c.font = '400 56px "Tilt Warp", sans-serif';
+	const fits = Math.min(1, (wide - 72) / c.measureText(words.title).width);
+	c.font = `400 ${56 * fits}px "Tilt Warp", sans-serif`;
+	c.fillText(words.title, x + 36, line);
+	line += 26;
+	c.fillRect(x + 36, line, wide - 72, 7);
+	line += 50;
+	for (const [name, text] of words.small) {
+		c.font = '800 27px "Recursive", sans-serif';
+		c.fillText(name, x + 36, line);
+		line += 36;
+		c.font = '500 27px "Recursive", sans-serif';
+		for (const row of wrap(c, text, wide - 72)) {
+			c.fillText(row, x + 36, line);
+			line += 35;
+		}
+		line += 17;
+	}
+
+	/* The barcode is a real one */
+	const size = 3.1;
+	c.save();
+	c.translate(w / 2 - (95 * size) / 2, y + tall - 60 * size);
+	c.scale(size, size);
+	c.fillStyle = '#ffffff';
+	c.beginPath();
+	c.roundRect(-14, -5, 121, 62, 4);
+	c.fill();
+	c.fillStyle = '#131415';
+	c.fill(new Path2D(bars));
+	c.font = '600 11px "Recursive", monospace';
+	c.fillText(digits[0]!, -9, 54);
+	c.textAlign = 'center';
+	c.fillText(digits.slice(1, 7), 24.5, 54);
+	c.fillText(digits.slice(7), 71, 54);
+	c.restore();
+	strip(c, words.tear);
+	welds(c);
+}
+
 export function paintLabel(canvas: HTMLCanvasElement, meshes: HeadMeshes, words: { title: string; tear: string; cards: string }) {
 	portrait ??= pose(meshes);
-	const { w, h, tear, crimp } = LABEL;
+	const { w, h, tear } = LABEL;
 	canvas.width = w;
 	canvas.height = h;
 	const c = canvas.getContext('2d')!;
@@ -141,40 +270,6 @@ export function paintLabel(canvas: HTMLCanvasElement, meshes: HeadMeshes, words:
 	c.fillStyle = '#ffffff';
 	c.fillText(words.cards, cx, top + 69);
 
-	/* The strip that comes off */
-	c.fillStyle = '#fff05e';
-	c.fillRect(0, 0, w, top);
-	c.fillStyle = '#131415';
-	c.font = '400 38px "Tilt Warp", sans-serif';
-	const label = c.measureText(words.tear).width;
-	const y = h * crimp + (top - h * crimp) / 2 + 12;
-	c.fillText(words.tear, cx, y);
-	for (const side of [-1, 1]) {
-		c.beginPath();
-		const x = cx + side * (label / 2 + 26);
-		c.moveTo(x, y - 27);
-		c.lineTo(x + side * 24, y - 13);
-		c.lineTo(x, y + 1);
-		c.fill();
-	}
-	c.strokeStyle = '#131415';
-	c.lineWidth = 4;
-	c.setLineDash([15, 11]);
-	c.beginPath();
-	c.moveTo(0, top - 1);
-	c.lineTo(w, top - 1);
-	c.stroke();
-	c.setLineDash([]);
-
-	/* The two welds, in bare foil */
-	for (const from of [0, h * (1 - crimp)]) {
-		const g = c.createLinearGradient(0, 0, w, 0);
-		['#c9ced6', '#ffffff', '#aeb6c2', '#f4f6fa', '#b9c1cc', '#ffffff', '#c3c9d2'].forEach((color, i) => g.addColorStop(i / 6, color));
-		c.fillStyle = g;
-		c.fillRect(0, from, w, h * crimp);
-		c.fillStyle = 'rgb(19 20 21 / .12)';
-		for (let x = 4; x < w; x += 12) {
-			c.fillRect(x, from, 5, h * crimp);
-		}
-	}
+	strip(c, words.tear);
+	welds(c);
 }

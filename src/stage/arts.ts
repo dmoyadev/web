@@ -1,21 +1,25 @@
 import * as THREE from 'three';
-import type { ArtName } from '../data/cards';
+import type { Card, CardId } from '../data/cards';
 import { model } from '../lib/models';
 import { isCalm } from '../motion/calm';
 import { Spring } from '../motion/spring';
 import { Cat } from '../three/cat';
-import { Coil, bend, resample } from '../three/coil';
+import { Coil, bend } from '../three/coil';
 import { Mascot, toGeometry } from '../three/mascot';
 import type { Parts } from '../three/models/toys';
+import { apps, css, nuxt, server, typescript, vitest, vue } from './emblems';
+import { Face, type Rect } from './face';
 import { type View, lamps } from './workshop';
 
 const clamp = (v: number, a = -1, b = 1) => Math.max(a, Math.min(b, v));
 const V = THREE.Vector3;
 
-interface Art {
-	/** Units that fit from top to bottom, and the height of the middle. */
+export interface Art {
+	/** Units that fit from top to bottom of the window, and the height of its middle. */
 	view: number;
 	middle: number;
+	/** How much of it sticks out of the window when somebody holds the card, from 0 to 1. */
+	pop?: number;
 	step: (dt: number, time: number, look: { x: number; y: number }) => void;
 	/** Somebody touches the card. */
 	poke: () => void;
@@ -25,7 +29,14 @@ const plastic = (extra: THREE.MeshPhysicalMaterialParameters = {}) => new THREE.
 const solid = (parts: Parts, extra: THREE.MeshPhysicalMaterialParameters = {}) => Object.fromEntries(Object.entries(parts).map(([key, data]) => [key, new THREE.Mesh(toGeometry(data), plastic(extra))])) as Record<string, THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial>>;
 
 /** What is behind the little window of each card. */
-const arts: Record<ArtName, (scene: THREE.Scene) => Promise<Art>> = {
+const arts: Record<CardId, (scene: THREE.Scene) => Art | Promise<Art>> = {
+	typescript,
+	vitest,
+	server,
+	nuxt,
+	vue,
+	css,
+	apps,
 	async dani(scene) {
 		const mascot = new Mascot(await model(innerWidth < 700 ? 'headLight' : 'head'));
 		const neck = new Coil({ turns: 5, radius: 0.36, wire: 0.1, color: '#5ebaff', segments: 26, sides: 10 });
@@ -34,8 +45,9 @@ const arts: Record<ArtName, (scene: THREE.Scene) => Promise<Art>> = {
 		scene.add(mascot.group, neck.mesh);
 		mascot.set('happy');
 		return {
-			view: 3.75,
-			middle: 0.18,
+			view: 3.55,
+			middle: 0.12,
+			pop: 1,
 			step(dt, time, look) {
 				hop.step(dt);
 				const sway = isCalm() ? 0 : Math.sin(time * 1.2) * 0.05;
@@ -51,29 +63,6 @@ const arts: Record<ArtName, (scene: THREE.Scene) => Promise<Art>> = {
 				hop.velocity += 3.4;
 				mascot.set((['wink', 'laughing', 'surprised', 'smug'] as const)[Math.floor(Math.random() * 4)]!);
 				setTimeout(() => mascot.set('happy'), 1300);
-			},
-		};
-	},
-	async vue(scene) {
-		const coil = new Coil({ turns: 25, radius: 0.27, wire: 0.075, color: '#fbf6ea', segments: 24, sides: 9 });
-		const rest = resample([new V(-1.18, 1.02, 0), new V(-0.62, 0.02, 0), new V(-0.1, -0.86, 0), new V(0.1, -0.86, 0), new V(0.62, 0.02, 0), new V(1.18, 1.02, 0)]);
-		const open = new Spring(0, { stiffness: 120, damping: 4 });
-		const turn = new Spring(0, { stiffness: 70, damping: 9 });
-		scene.add(coil.mesh);
-		return {
-			view: 2.9,
-			middle: 0.08,
-			step(dt, time, look) {
-				open.step(dt);
-				turn.target = look.x * 0.5;
-				turn.step(dt);
-				const breath = isCalm() ? 0 : Math.sin(time * 1.7) * 0.05;
-				rest.forEach((p, i) => coil.points[i]!.set(p.x * (1 + (open.value + breath) * 0.5), p.y * (1 - (open.value + breath) * 0.3), 0));
-				coil.mesh.rotation.set(-look.y * 0.3, turn.value + breath, 0);
-				coil.uniforms.uPhase.value = isCalm() ? 0 : time * 0.5;
-			},
-			poke() {
-				open.velocity += 5;
 			},
 		};
 	},
@@ -179,20 +168,21 @@ const arts: Record<ArtName, (scene: THREE.Scene) => Promise<Art>> = {
 		const lis = solid(flower, { roughness: 0.25, metalness: 0.25 }).lis!;
 		const all = new THREE.Group();
 		all.add(...Object.values(scarf), lis);
-		lis.scale.setScalar(0.62);
+		lis.scale.setScalar(0.5);
 		scene.add(all);
 		const swing = new Spring(0, { stiffness: 60, damping: 3 });
 		const spin = new Spring(0, { stiffness: 50, damping: 7 });
 		return {
-			view: 2.25,
-			middle: -1.02,
+			view: 2.5,
+			middle: -1.6,
+			pop: 0.5,
 			step(dt, time, look) {
 				swing.target = isCalm() ? 0 : Math.sin(time * 1.1) * 0.05;
 				swing.step(dt);
 				spin.step(dt);
-				all.rotation.set(0.34 - look.y * 0.16, look.x * 0.4, swing.value);
-				lis.position.set(0, -0.62, 0.2);
-				lis.rotation.set(-0.3, spin.value + Math.sin(time * 0.8) * 0.2 * (isCalm() ? 0 : 1), 0);
+				all.rotation.set(0.2 - look.y * 0.16, look.x * 0.4, swing.value);
+				lis.position.set(0, -1.04, 0.2);
+				lis.rotation.set(-0.2, spin.value + Math.sin(time * 0.8) * 0.2 * (isCalm() ? 0 : 1), 0);
 			},
 			poke() {
 				swing.velocity += 2.4;
@@ -207,8 +197,9 @@ const arts: Record<ArtName, (scene: THREE.Scene) => Promise<Art>> = {
 			return { cat, x: i ? 0.89 : -0.89, hop: new Spring(0, { stiffness: 150, damping: 7 }), phase: i * 2 };
 		}));
 		return {
-			view: 2.75,
+			view: 2.5,
 			middle: 0.1,
+			pop: 1,
 			step(dt, time, look) {
 				for (const { cat, x, hop, phase } of cats) {
 					hop.step(dt);
@@ -230,42 +221,120 @@ const arts: Record<ArtName, (scene: THREE.Scene) => Promise<Art>> = {
 	},
 };
 
-/** The window of one card. It looks at whoever holds it. */
-export class ArtView implements View {
-	readonly scene = new THREE.Scene();
-	readonly camera = new THREE.PerspectiveCamera(20, 1, 0.1, 60);
-	/** Where the card is being looked at from, from -1 to 1. */
-	readonly look = { x: 0, y: 0 };
-	private readonly eyes = { x: 0, y: 0 };
+/** Card units, as in the face: 100 wide and 140 tall. */
+const TALL = 140;
 
-	private constructor(readonly canvas: HTMLCanvasElement, private readonly art: Art, scene: THREE.Scene) {
-		this.scene = scene;
+/** A whole card: its face, and what lives behind its window. It looks at whoever holds it. */
+export class CardView implements View {
+	readonly camera = new THREE.PerspectiveCamera(20, 1, 0.1, 60);
+	readonly face: Face;
+	/** How the card is turned, from -1 to 1. More than that if somebody spins it. */
+	readonly look = { x: 0, y: 0 };
+	/** Where the light falls, in card units. */
+	readonly light = { x: 28, y: 20 };
+	held = false;
+	/** Nobody can see it. */
+	asleep = false;
+	/** With lynx eyes there is only wire. */
+	bare = false;
+	private readonly eyes = { x: 0, y: 0 };
+	private readonly spot = { x: 28, y: 20 };
+	private hold = 0;
+	private skipped = 0;
+	private window: Rect = { x: 8, y: 18, w: 84, h: 50 };
+
+	private constructor(public canvas: HTMLCanvasElement, private readonly art: Art, readonly scene: THREE.Scene, card: Card, index: number) {
 		lamps(scene, 0.9);
+		const css = getComputedStyle(canvas);
+		const color = (name: string) => css.getPropertyValue(name).trim();
+		this.face = new Face(card, index, { tint: color('--tint'), deep: color('--deep'), pale: color('--pale'), stock: color('--stock') });
 	}
 
-	static async make(canvas: HTMLCanvasElement, name: ArtName) {
+	static async make(canvas: HTMLCanvasElement, card: Card, index: number) {
 		const scene = new THREE.Scene();
-		return new ArtView(canvas, await arts[name](scene), scene);
+		return new CardView(canvas, await arts[card.id](scene), scene, card, index);
 	}
 
 	resized() {
-		const distance = this.art.view / 2 / Math.tan((this.camera.fov * Math.PI) / 360);
-		this.camera.position.set(0, this.art.middle, distance);
-		this.camera.lookAt(0, this.art.middle, 0);
+		this.measure();
 	}
 
-	poke() {
+	/** Finds out where the page has put the window and the texts. */
+	measure() {
+		const front = this.canvas.parentElement!;
+		const k = 100 / (front.offsetWidth || 100);
+		const rect = (name: string): Rect => {
+			const el = front.querySelector<HTMLElement>(name);
+			return el ? { x: el.offsetLeft * k, y: el.offsetTop * k, w: el.offsetWidth * k, h: el.offsetHeight * k } : { x: 0, y: 0, w: 0, h: 0 };
+		};
+		this.window = rect('.tcg__art');
+		this.face.layout(100 / Math.max(1, this.canvas.width), this.window, rect('.tcg__panel'));
+		this.skipped = 9;
+	}
+
+	poke(x = 50, y = 45) {
 		this.art.poke();
+		this.face.touch(x, y);
 	}
 
 	update(dt: number, time: number) {
-		const k = Math.min(1, dt * 9);
-		this.eyes.x += (clamp(this.look.x) - this.eyes.x) * k;
-		this.eyes.y += (clamp(this.look.y) - this.eyes.y) * k;
-		this.art.step(dt, time, this.eyes);
+		/* On the table there are six of them, so while nobody touches them they take turns */
+		this.skipped++;
+		if (this.asleep) {
+			return false;
+		}
+		if (!this.held && this.hold < 0.02 && !this.face.busy && this.skipped < 2) {
+			return false;
+		}
+		const step = Math.min(0.05, dt * this.skipped);
+		this.skipped = 0;
+		const calm = isCalm();
+		const k = Math.min(1, step * 9);
+		this.hold += ((this.held ? 1 : 0) - this.hold) * Math.min(1, step * 7);
+		this.eyes.x += (clamp(this.look.x, -2.4, 2.4) - this.eyes.x) * k;
+		this.eyes.y += (clamp(this.look.y, -2.4, 2.4) - this.eyes.y) * k;
+		const rest = calm ? { x: 28, y: 20 } : { x: 50 + 36 * Math.cos(time * 0.5), y: 34 + 22 * Math.sin(time * 0.39) };
+		this.spot.x += ((this.held ? this.light.x : rest.x) - this.spot.x) * k;
+		this.spot.y += ((this.held ? this.light.y : rest.y) - this.spot.y) * k;
+		const sway = calm ? 0 : 1 - this.hold;
+		this.face.step(step, time, { x: this.eyes.x + Math.sin(time * 0.55) * 0.14 * sway, y: this.eyes.y + Math.cos(time * 0.43) * 0.12 * sway }, this.spot, this.hold);
+		this.art.step(step, time, this.eyes);
+		return true;
+	}
+
+	/** The window is a real one: when the card turns, you see what is behind from another side. */
+	paint(renderer: THREE.WebGLRenderer, w: number, h: number) {
+		const { window: win, art, camera, eyes } = this;
+		if (this.bare) {
+			renderer.clear();
+		} else {
+			renderer.render(this.face.scene, camera);
+		}
+		/* The best ones come forward and stick their head out while somebody holds them */
+		const out = (art.pop ?? 0) * this.hold;
+		const unit = (art.view * (1 - out * 0.13)) / win.h;
+		const far = art.view / 2 / Math.tan((camera.fov * Math.PI) / 360);
+		const ex = -Math.sin(clamp(eyes.x, -2, 2) * 0.32) * far;
+		const ey = -Math.sin(clamp(eyes.y, -2, 2) * 0.3) * far;
+		const cx = win.x + win.w / 2;
+		const cy = win.y + win.h / 2;
+		const near = far * 0.3;
+		const s = near / far;
+		camera.position.set(ex, art.middle + ey, far);
+		camera.rotation.set(0, 0, 0);
+		camera.projectionMatrix.makePerspective((-cx * unit - ex) * s, ((100 - cx) * unit - ex) * s, (cy * unit - ey) * s, ((cy - TALL) * unit - ey) * s, near, far * 3);
+		camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+		const [left, right, top, bottom] = [win.x - out * (win.x - 1), win.x + win.w + out * (99 - win.x - win.w), win.y - out * (win.y - 1), win.y + win.h + out * 3];
+		const px = w / 100;
+		renderer.setScissor(Math.round(left * px), Math.round(h - bottom * px), Math.round((right - left) * px), Math.round((bottom - top) * px));
+		renderer.autoClear = false;
+		renderer.clearDepth();
+		renderer.render(this.scene, camera);
+		renderer.autoClear = true;
 	}
 
 	dispose() {
+		this.face.dispose();
 		this.scene.traverse((o) => {
 			if (o instanceof THREE.Mesh) {
 				(o.material as THREE.Material).dispose();

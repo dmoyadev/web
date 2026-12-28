@@ -28,12 +28,17 @@ export class Party {
 		return this.left > 0;
 	}
 
-	/** From a point of the window, towards everywhere. */
-	start(x: number, y: number, W: number) {
+	stop() {
+		this.left = 0;
+		this.group.visible = false;
+	}
+
+	/** From a point of the window, towards everywhere. Like a fountain, if it is in the middle. */
+	start(x: number, y: number, W: number, fountain = false) {
 		const small = W < 700;
 		this.left = 3.4;
 		this.bodies = Array.from({ length: 24 * TINTS.length }, () => {
-			const angle = Math.PI * (0.55 + Math.random() * 0.75);
+			const angle = Math.PI * (fountain ? 0.5 + (Math.random() - 0.5) * 0.95 : 0.55 + Math.random() * 0.75);
 			const power = (small ? 620 : 900) * (0.55 + Math.random() * 0.95);
 			return { x, y, vx: Math.cos(angle) * power * (x > W / 2 ? 1 : -1), vy: -Math.abs(Math.sin(angle)) * power * 1.05 - 160, r: (small ? 8 : 12) * (0.7 + Math.random() * 0.6), a: Math.random() * 6, b: Math.random() * 6, va: (Math.random() - 0.5) * 16, vb: (Math.random() - 0.5) * 12 };
 		});

@@ -1,16 +1,19 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
-import { cards } from '../data/cards';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
+import { type CardId, PACK, cards, packOf } from '../data/cards';
 import { useText } from '../i18n';
 import { bars, digits } from '../lib/barcode';
+import { cardBack } from '../lib/cardback';
 import { model } from '../lib/models';
 import { bubble, hush, say } from '../lib/say';
 import { secrets } from '../lib/secrets';
 import { isCalm } from '../motion/calm';
 import { sound } from '../sound';
-import type { ArtView } from '../stage/arts';
+import type { CardView } from '../stage/arts';
 import type { Pack } from '../stage/pack';
-import type { View } from '../stage/workshop';
+import type { Show } from '../stage/show';
+import type { workshop } from '../stage/workshop';
+import CardShow from './CardShow.vue';
 import SillyThings from './SillyThings.vue';
 import SpringButton from './SpringButton.vue';
 import TiltTitle from './TiltTitle.vue';
@@ -19,152 +22,282 @@ import TradingCard from './TradingCard.vue';
 const { t, lang, fill } = useText();
 const table = useTemplateRef<HTMLElement>('table');
 const canvas = useTemplateRef<HTMLCanvasElement>('canvas');
-const hand = useTemplateRef<HTMLElement>('hand');
+const deck = useTemplateRef<HTMLElement>('deck');
 const items = useTemplateRef<InstanceType<typeof TradingCard>[]>('items');
-/** Closed only once there is a pack to open. Without JavaScript or WebGL the cards are on the table from the start. */
+const theatre = useTemplateRef<InstanceType<typeof CardShow>>('theatre');
+/** Closed only once there is a pack to open. Without JavaScript or WebGL all the cards are on the table from the start. */
 const mounted = ref(false);
-const opened = ref(false);
+const bare = ref(false);
 const busy = ref(false);
+/** How many packs have been opened. */
 const count = ref(0);
-const shiny = ref(0);
+/** Which six are on the table, and which six are on the big stage or on their way to it. */
+const half = ref(0);
+const inHand = ref(0);
+const showing = ref(false);
+/** The ones that have left a gap on the table. */
+const away = ref<'all' | CardId | null>(null);
+const shiny = ref<CardId | null>(null);
 const scanned = ref(false);
 /** On narrow windows the cards go by from side to side, and the keyboard has to be able to move them too. */
 const rolls = ref(false);
-const label = import.meta.env.SSR ? null : document.createElement('canvas');
+const [front, back] = import.meta.env.SSR ? [] : [document.createElement('canvas'), document.createElement('canvas')];
+const opened = computed(() => bare.value || count.value > 0);
+const drawn = computed(() => cards.slice(inHand.value * PACK, (inHand.value + 1) * PACK));
+const onTable = (i: number) => bare.value || !mounted.value || packOf(i) === half.value;
+
 let pack: Pack | undefined;
-let views: ArtView[] = [];
-let shop: { add: (v: View) => () => void } | null = null;
+let show: Show | undefined;
+let shop: ReturnType<typeof workshop> = null;
 let ready: Promise<void> | undefined;
+const loads: (Promise<void> | undefined)[] = [];
+const views: (CardView | undefined)[] = [];
+const exits: ((() => void) | undefined)[] = [];
+let exit: (() => void) | undefined;
+/** The card that was up close, so the keyboard carries on from there. */
+let last: HTMLElement | null = null;
 let watcher: IntersectionObserver | undefined;
 let size: ResizeObserver | undefined;
-const cleanups: (() => void)[] = [];
+
+const idle = () => new Promise<void>(resolve => ('requestIdleCallback' in window ? requestIdleCallback(() => resolve(), { timeout: 260 }) : setTimeout(resolve, 40)));
 
 async function print() {
-	const [{ paintLabel }, head] = await Promise.all([import('../stage/label'), model('head'), document.fonts?.load('400 60px "Tilt Warp"').catch(() => null), document.fonts?.load('800 30px "Recursive"').catch(() => null)]);
-	paintLabel(label!, head, { title: t.value.box.title, tear: t.value.box.tearHere, cards: t.value.box.inside });
+	const [{ paintLabel, paintBack }, head] = await Promise.all([import('../stage/label'), model('head'), document.fonts?.load('400 60px "Tilt Warp"').catch(() => null), document.fonts?.load('800 30px "Recursive"').catch(() => null)]);
+	const { title, tearHere, inside, back: small } = t.value.box;
+	paintLabel(front!, head, { title, tear: tearHere, cards: inside });
+	paintBack(back!, { title, tear: tearHere, small });
 }
 
 async function prepare() {
-	const [{ Pack: Make }, { workshop }] = await Promise.all([import('../stage/pack'), import('../stage/workshop')]);
-	const all = workshop();
-	if (!all || !canvas.value) {
-		opened.value = true;
+	const [{ Pack: Make }, { Show: Lights }, { workshop: all }] = await Promise.all([import('../stage/pack'), import('../stage/show'), import('../stage/workshop')]);
+	shop = all();
+	if (!shop || !canvas.value) {
+		bare.value = true;
 		return;
 	}
-	shop = all;
 	await print();
 	if (!canvas.value) {
 		return;
 	}
-	pack = new Make(canvas.value, label!, {
-		start: () => {
-			busy.value = true;
-		},
-		open: deal,
-	});
-	cleanups.push(shop.add(pack), () => pack?.dispose());
-	const { ArtView: Art } = await import('../stage/arts');
-	views = await Promise.all(items.value!.map((item, i) => Art.make(item.canvas!, cards[i]!.id)));
-	views.forEach((v, i) => items.value![i]!.show(v));
-	if (opened.value) {
-		light();
+	pack = new Make(canvas.value, front!, back!, { ...theatre.value!.events, pick: open });
+	exit = shop.add(pack);
+	if (import.meta.env.DEV) {
+		Object.assign(window, { pack });
 	}
+	show = new Lights(2);
+	/* So that nothing stops the first time the lights go on */
+	pack.scene.add(show.group);
+	void shop.warm(pack.scene, pack.camera).then(() => idle()).then(() => load(0));
 }
 
-/** The windows of the cards only cost something while they can be seen. */
-let lit = false;
-function light() {
-	if (lit || !shop || !views.length) {
+/** The 3D of six cards. It takes a while, so it is done before anybody asks for it. */
+function load(which: number) {
+	return loads[which] ??= (async () => {
+		const { CardView: Make } = await import('../stage/arts');
+		for (let i = which * PACK; i < (which + 1) * PACK; i++) {
+			const item = home(i);
+			if (!item?.canvas) {
+				return;
+			}
+			views[i] = await Make.make(item.canvas, cards[i]!, i);
+			await idle();
+			place(i);
+		}
+	})();
+}
+
+/** Where each card is being shown right now. */
+function home(i: number) {
+	if (i < 0) {
 		return;
 	}
-	lit = true;
-	for (const v of views) {
-		cleanups.push(shop.add(v), () => v.dispose());
-	}
+	const list = showing.value && packOf(i) === inHand.value ? theatre.value?.items : items.value;
+	return list?.find(item => item.id() === cards[i]!.id);
 }
 
-const spring = () => {
-	const css = getComputedStyle(document.documentElement);
-	const easing = css.getPropertyValue('--spring').trim();
-	return { easing: CSS.supports('transition-timing-function', easing) ? easing : 'cubic-bezier(.34, 1.56, .64, 1)', time: Math.max(420, Math.min(1500, Number.parseFloat(css.getPropertyValue('--spring-time')) || 700)) };
-};
+/** There is only one of each. When a card goes to the big stage, its 3D goes along and leaves a picture behind. */
+function place(i: number) {
+	const view = views[i];
+	const item = home(i);
+	if (!view || !item?.canvas || !shop) {
+		return;
+	}
+	exits[i]?.();
+	view.canvas = item.canvas;
+	exits[i] = shop.add(view);
+	item.show(view);
+	shop.paint(view);
+}
 
-/** From the deck in 3D to its place on the table, face down first. */
-async function deal(deck: { x: number; y: number; w: number }) {
-	count.value++;
-	opened.value = true;
-	busy.value = false;
-	light();
-	hand.value!.scrollLeft = 0;
+const six = (which: number) => Array.from({ length: PACK }, (_, i) => which * PACK + i);
+
+function carry(to: HTMLCanvasElement) {
+	exit?.();
+	pack!.move(to, to === canvas.value ? null : show!);
+	exit = shop!.add(pack!);
+	shop!.paint(pack!);
+}
+
+/** Up to the big stage with those six. The one that is needed first goes first, and the rest when there is a moment. */
+async function raise(which: number, first = -1) {
+	inHand.value = which;
 	await nextTick();
-	if (isCalm()) {
-		return;
-	}
-	const home = canvas.value!.getBoundingClientRect();
-	const { easing, time } = spring();
-	items.value!.forEach((item, i) => {
-		const el = item.root!;
-		const r = el.getBoundingClientRect();
-		const dx = home.left + deck.x - (r.left + r.width / 2);
-		const dy = home.top + deck.y - (r.top + r.height / 2);
-		const delay = i * 115;
-		el.style.zIndex = String(20 - i);
-		el.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${deck.w / r.width}) rotate(${(i % 3) - 1}deg)` }, { transform: 'none' }], { duration: time * 1.15, delay, easing, fill: 'backwards' }).onfinish = () => {
-			el.style.zIndex = '';
-		};
-		item.turn!.animate([{ transform: 'rotateY(-180deg)' }, { transform: 'rotateY(-180deg)', offset: 0.18 }, { transform: 'rotateY(8deg)', offset: 0.72 }, { transform: 'rotateY(0)' }], { duration: 760, delay: delay + 60, easing: 'ease-in-out', fill: 'backwards' });
-		sound.card(delay / 1000 + 0.12);
-	});
-	setTimeout(() => sound.shine(), shiny.value * 115 + 640);
-	if (count.value === 2) {
-		setTimeout(() => say(t.value.bubbles.repeat), 1500);
-	}
+	showing.value = true;
+	shop?.focus(view => view === pack || six(inHand.value).some(i => views[i] === view));
+	place(first);
+	void (async () => {
+		await load(which);
+		for (const i of six(which)) {
+			if (i !== first) {
+				await idle();
+				if (!showing.value || inHand.value !== which) {
+					return;
+				}
+				place(i);
+			}
+		}
+	})();
+	theatre.value!.where(() => six(half.value).map((i) => {
+		const r = home0(i)?.root?.getBoundingClientRect();
+		return r?.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width } : null;
+	}));
 }
+
+/** The one on the table, wherever its 3D is. */
+const home0 = (i: number) => items.value?.find(item => item.id() === cards[i]!.id);
 
 async function open() {
 	if (busy.value) {
 		return;
 	}
+	busy.value = true;
 	if (bubble.value?.passing) {
 		hush();
 	}
-	if (!opened.value) {
-		busy.value = true;
-		await (ready ??= prepare());
-		if (isCalm() && pack) {
-			void deal({ x: 0, y: 0, w: 100 });
-			return;
+	await (ready ??= prepare());
+	if (!pack || !show || isCalm()) {
+		/* Straight to the table */
+		if (!bare.value) {
+			pack?.vanish();
+			half.value = inHand.value = count.value % 2;
+			lucky();
+			count.value++;
+			void load(half.value);
 		}
-		if (pack) {
-			pack.open();
-		} else {
-			busy.value = false;
-		}
+		busy.value = false;
 		return;
 	}
-	if (!pack) {
-		return;
-	}
-	/* Another one: the cards go back to the middle and down, and a new pack comes from above */
-	shiny.value = (shiny.value + 1 + Math.floor(Math.random() * (cards.length - 1))) % cards.length;
-	if (isCalm()) {
-		count.value++;
+	const next = count.value % 2;
+	lucky();
+	await raise(next);
+	await theatre.value!.open(pack, show, count.value > 0);
+}
+
+/** From the second one on, one of them shines. Never the best one, that shines enough. */
+function lucky() {
+	const from = (count.value % 2) * PACK;
+	shiny.value = count.value ? cards[from + Math.floor(Math.random() * (PACK - 1))]!.id : null;
+}
+
+async function look(i: number) {
+	if (busy.value) {
 		return;
 	}
 	busy.value = true;
-	hand.value!.scrollTo({ left: 0, behavior: 'smooth' });
-	const home = table.value!.getBoundingClientRect();
-	const leaving = items.value!.map((item, i) => {
-		const r = item.root!.getBoundingClientRect();
-		const dx = home.left + home.width / 2 - (r.left + r.width / 2);
-		const dy = home.top + home.height / 2 - (r.top + r.height / 2);
-		return item.root!.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${dx}px, ${dy}px) scale(.9)`, opacity: 1, offset: 0.7 }, { transform: `translate(${dx}px, ${dy + 90}px) scale(.7)`, opacity: 0 }], { duration: 430, delay: i * 30, easing: 'cubic-bezier(.5, 0, .8, .4)', fill: 'both' });
+	const r = home0(i)!.root!.getBoundingClientRect();
+	const spot = { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width };
+	await raise(packOf(i), i);
+	await theatre.value!.peek(pack, show, i % PACK, spot);
+	away.value = cards[i]!.id;
+}
+
+function counted() {
+	count.value++;
+	/* While he goes through the first ones, the other six get ready */
+	if (count.value === 1) {
+		setTimeout(() => void idle().then(() => load(1)), 2600);
+	}
+}
+
+/** The table gets ready to have them back: in sight, and with a gap for each one. */
+async function receive(wasOpened: boolean, only: number) {
+	shop?.focus(null);
+	if (!wasOpened) {
+		return;
+	}
+	half.value = inHand.value;
+	away.value = only < 0 ? 'all' : cards[half.value * PACK + only]!.id;
+	await nextTick();
+	const el = deck.value!;
+	/* Under the header, and in the middle if there is room to spare */
+	const r = el.getBoundingClientRect();
+	const top = Math.max(76, 76 + (innerHeight - 92 - r.height) / 2);
+	if (r.top < 60 || r.top > innerHeight * 0.5 || (r.bottom > innerHeight && r.top > top + 40)) {
+		scrollTo({ top: r.top + scrollY - top, behavior: 'instant' });
+	}
+	if (only < 0) {
+		el.scrollLeft = 0;
+	} else {
+		const item = home0(half.value * PACK + only)!.root!;
+		el.scrollLeft = item.offsetLeft - (el.clientWidth - item.offsetWidth) / 2;
+		last = item.querySelector<HTMLElement>('.tcg__pick');
+	}
+}
+
+function closed(wasOpened: boolean) {
+	showing.value = false;
+	six(inHand.value).forEach(place);
+	exit?.();
+	exit = undefined;
+	away.value = null;
+	busy.value = false;
+	void nextTick(() => {
+		last?.focus({ preventScroll: true });
+		last = null;
 	});
-	sound.page();
-	await Promise.all(leaving.map(a => a.finished));
-	opened.value = false;
-	leaving.forEach(a => a.cancel());
-	pack.refill(() => setTimeout(() => pack?.open(), 260));
+	if (!wasOpened && !count.value) {
+		carry(canvas.value!);
+		pack!.refill();
+	} else if (wasOpened && count.value === 3) {
+		setTimeout(() => say(t.value.bubbles.repeat), 500);
+	}
+	shop?.trim();
+}
+
+/** From the big stage: the old ones stay on the table and another pack falls. */
+async function another() {
+	showing.value = false;
+	half.value = inHand.value;
+	six(inHand.value).forEach(place);
+	const next = count.value % 2;
+	lucky();
+	await raise(next);
+	await theatre.value!.open(pack!, show!, true);
+}
+
+/** The other six. The ones on the table turn over, one after the other, and when they come round they are different. */
+async function swap(which: number) {
+	if (which === half.value || busy.value) {
+		return;
+	}
+	const turn = (out: boolean) => Promise.all(six(half.value).map((i, n) => {
+		const el = home0(i)?.turn;
+		sound.card(n * 0.04);
+		return el?.animate(out ? [{ transform: 'rotateY(0)' }, { transform: 'rotateY(90deg)' }] : [{ transform: 'rotateY(-90deg)' }, { transform: 'rotateY(0)' }], { duration: out ? 170 : 320, delay: n * 40, easing: out ? 'ease-in' : 'cubic-bezier(.34, 1.56, .64, 1)', fill: 'both' });
+	}).map(a => a?.finished.then(() => !out && a.cancel())));
+	if (isCalm()) {
+		half.value = which;
+		return;
+	}
+	busy.value = true;
+	const old = six(half.value);
+	await turn(true);
+	half.value = which;
+	await nextTick();
+	deck.value!.scrollLeft = 0;
+	old.forEach(i => home0(i)?.turn?.getAnimations().forEach(a => a.cancel()));
+	await turn(false);
+	busy.value = false;
 }
 
 /** The cards turn a little as they go by. */
@@ -172,12 +305,13 @@ let frame = 0;
 function slide() {
 	frame ||= requestAnimationFrame(() => {
 		frame = 0;
-		const el = hand.value;
+		const el = deck.value;
 		if (!el || el.scrollWidth <= el.clientWidth + 4) {
 			return;
 		}
 		const middle = el.getBoundingClientRect().left + el.clientWidth / 2;
-		for (const item of items.value ?? []) {
+		for (const i of six(half.value)) {
+			const item = home0(i)!;
 			const r = item.root!.getBoundingClientRect();
 			item.lean(Math.max(-1, Math.min(1, (r.left + r.width / 2 - middle) / r.width)) * 0.9, 0);
 		}
@@ -214,34 +348,38 @@ onMounted(() => {
 	}, { rootMargin: '900px' });
 	watcher.observe(table.value!);
 	size = new ResizeObserver(() => {
-		rolls.value = hand.value!.scrollWidth > hand.value!.clientWidth + 4;
+		rolls.value = deck.value!.scrollWidth > deck.value!.clientWidth + 4;
 	});
-	size.observe(hand.value!);
+	size.observe(deck.value!);
 });
 onBeforeUnmount(() => {
 	watcher?.disconnect();
 	size?.disconnect();
 	cancelAnimationFrame(frame);
-	for (const run of cleanups) {
-		run();
-	}
+	exit?.();
+	exits.forEach(run => run?.());
+	views.forEach(v => v?.dispose());
+	pack?.dispose();
 });
 </script>
 
 <template>
-	<section id="quien-soy" class="box is-field">
+	<section id="quien-soy" class="box is-field" :style="{ '--card-back': `url(&quot;${cardBack}&quot;)` }">
 		<div class="box__inner">
 			<div class="box__say">
 				<TiltTitle class="title" :text="t.box.title" />
 				<p class="lead">{{ t.box.text }}</p>
-				<div class="box__open">
-					<SpringButton color="ink" :disabled="busy" @click="open">{{ opened && count ? t.box.again : t.box.open }}</SpringButton>
-					<p role="status">{{ count > 1 ? fill(t.box.opened, { n: count }) : count ? '' : t.box.tear }}</p>
+				<div v-if="!bare" class="box__open">
+					<SpringButton color="ink" :disabled="busy" @click="open">{{ count ? t.box.again : t.box.open }}</SpringButton>
+					<p role="status">{{ !count ? t.box.tear : count === 1 ? t.box.half : count === 2 ? t.box.full : fill(t.box.opened, { n: count }) }}</p>
+					<div v-if="count > 1" class="halves" role="group" :aria-label="t.box.which">
+						<button v-for="(name, i) in [t.box.first, t.box.second]" :key="i" type="button" :aria-pressed="half === i" @click="swap(i)">{{ name }}</button>
+					</div>
 				</div>
 			</div>
 			<div ref="table" class="table" :class="{ 'is-open': opened, 'is-ready': mounted }">
-				<ul ref="hand" class="table__cards" role="list" :aria-label="t.box.cards" :inert="mounted && !opened" :tabindex="rolls ? 0 : undefined" @scroll.passive="slide">
-					<TradingCard v-for="(card, i) in cards" :key="card.id" ref="items" :card="card" :number="i + 1" :total="cards.length" :shiny="count > 0 && shiny === i" />
+				<ul ref="deck" class="table__cards" role="list" :aria-label="t.box.cards" :inert="mounted && !opened" :tabindex="rolls ? 0 : undefined" @scroll.passive="slide">
+					<TradingCard v-for="(card, i) in cards" v-show="onTable(i)" :key="card.id" ref="items" :class="{ 'is-away': away === 'all' || away === card.id }" :card="card" :shiny="shiny === card.id" :pickable="mounted" @pick="look(i)" />
 				</ul>
 				<canvas ref="canvas" class="table__pack" aria-hidden="true" />
 			</div>
@@ -254,5 +392,6 @@ onBeforeUnmount(() => {
 				<SillyThings />
 			</div>
 		</div>
+		<CardShow v-if="mounted" ref="theatre" :cards="drawn" :shiny="shiny" :carry="carry" @opened="counted" @leaving="receive" @closed="closed" @another="another" />
 	</section>
 </template>

@@ -15,6 +15,12 @@ export interface View {
 	/** Drawn with the 2D context, behind the 3D. */
 	under?: (ctx: CanvasRenderingContext2D, w: number, h: number) => void;
 	resized?: (w: number, h: number) => void;
+	/** For those that need more than one pass. The part of the canvas it can use is already set. */
+	paint?: (renderer: THREE.WebGLRenderer, w: number, h: number) => void;
+	/** Whether it is only wire. */
+	bare?: boolean;
+	/** The most pixels it can take. */
+	limit?: number;
 }
 
 interface Slot {
@@ -26,6 +32,9 @@ interface Slot {
 	fresh: boolean;
 }
 
+/** How many frames in a row it looks at before deciding anything. */
+const SAMPLE = 40;
+
 class Workshop {
 	readonly renderer: THREE.WebGLRenderer;
 	readonly environment: THREE.Texture;
@@ -36,6 +45,11 @@ class Workshop {
 	private W = 0;
 	private H = 0;
 	private lynx = false;
+	private time = 0;
+	private only: ((view: View) => boolean) | null = null;
+	/** How sharp everything is. It only goes down if the machine cannot keep up. */
+	private quality = 1;
+	private readonly pace = { last: 0, sum: 0, count: 0, before: 0, settled: false };
 
 	constructor() {
 		this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
@@ -66,19 +80,28 @@ class Workshop {
 	setLynx(on: boolean) {
 		this.lynx = on;
 		for (const { view } of this.slots) {
-			wire(view.scene, on);
+			this.strip(view);
 		}
 	}
 
+	private strip(view: View) {
+		wire(view.scene, this.lynx);
+		view.bare = this.lynx;
+	}
+
 	private find(canvas: Element) {
-		return [...this.slots].find(s => s.view.canvas === canvas);
+		return [...this.slots].find(s => s.ctx.canvas === canvas);
 	}
 
 	private fit(slot: Slot) {
-		const { canvas, camera } = slot.view;
-		const ratio = Math.min(devicePixelRatio || 1, 2);
-		const w = Math.max(1, Math.round(canvas.clientWidth * ratio));
-		const h = Math.max(1, Math.round(canvas.clientHeight * ratio));
+		const { canvas, camera, limit = Infinity } = slot.view;
+		if (!canvas.clientWidth || !canvas.clientHeight) {
+			/* It is hidden, but it will come back */
+			return;
+		}
+		const ratio = Math.min(devicePixelRatio || 1, 2, Math.sqrt(limit / (canvas.clientWidth * canvas.clientHeight))) * this.quality;
+		const w = Math.round(canvas.clientWidth * ratio);
+		const h = Math.round(canvas.clientHeight * ratio);
 		if (w === slot.w && h === slot.h) {
 			return;
 		}
@@ -92,6 +115,43 @@ class Workshop {
 			this.W = Math.max(this.W, w);
 			this.H = Math.max(this.H, h);
 			this.renderer.setSize(this.W, this.H, false);
+		}
+	}
+
+	/** While something covers the page, only what is in front gets painted. */
+	focus(only: ((view: View) => boolean) | null) {
+		this.only = only;
+	}
+
+	/** One frame right now, so that nothing is blank when it appears. */
+	paint(view: View) {
+		const slot = [...this.slots].find(s => s.view === view);
+		if (slot) {
+			this.fit(slot);
+			view.update(0, this.time);
+			this.draw(slot);
+		}
+	}
+
+	/** Gets everything in a scene ready, so that the first time it is seen nothing stops. */
+	async warm(scene: THREE.Scene, camera: THREE.Camera) {
+		scene.environment = this.environment;
+		if (this.renderer.extensions.has('KHR_parallel_shader_compile')) {
+			await this.renderer.compileAsync(scene, camera);
+		} else {
+			this.renderer.compile(scene, camera);
+		}
+	}
+
+	/** Back to the size it needs. */
+	trim() {
+		const slots = [...this.slots];
+		const w = Math.max(1, ...slots.map(s => s.w));
+		const h = Math.max(1, ...slots.map(s => s.h));
+		if (w < this.W || h < this.H) {
+			this.W = w;
+			this.H = h;
+			this.renderer.setSize(w, h, false);
 		}
 	}
 
@@ -119,17 +179,18 @@ class Workshop {
 	add(view: View) {
 		view.scene.environment = this.environment;
 		const slot: Slot = { view, ctx: view.canvas.getContext('2d')!, visible: false, w: 0, h: 0, fresh: true };
+		const { canvas } = view;
 		this.slots.add(slot);
-		if (this.lynx) {
-			wire(view.scene, true);
+		if (this.lynx || view.bare) {
+			this.strip(view);
 		}
 		this.fit(slot);
-		this.sight.observe(view.canvas);
-		this.size.observe(view.canvas);
+		this.sight.observe(canvas);
+		this.size.observe(canvas);
 		return () => {
 			this.slots.delete(slot);
-			this.sight.unobserve(view.canvas);
-			this.size.unobserve(view.canvas);
+			this.sight.unobserve(canvas);
+			this.size.unobserve(canvas);
 			this.wake();
 		};
 	}
@@ -144,30 +205,71 @@ class Workshop {
 		}
 	}
 
-	frame(dt: number, time: number, all = false) {
-		for (const slot of this.slots) {
-			if (!slot.visible && !all) {
-				continue;
-			}
-			const { view, ctx, w, h } = slot;
-			if (view.update(dt, time) === false && !slot.fresh) {
-				continue;
-			}
-			slot.fresh = false;
-			this.renderer.setViewport(0, 0, w, h);
-			this.renderer.setScissor(0, 0, w, h);
-			this.renderer.setScissorTest(true);
-			this.renderer.render(view.scene, view.camera);
-			ctx.clearRect(0, 0, w, h);
-			view.under?.(ctx, w, h);
-			ctx.drawImage(this.renderer.domElement, 0, this.H - h, w, h, 0, 0, w, h);
+	/** Smooth comes before sharp. If less detail does not help, the slow one is something else and the detail comes back. */
+	private keepUp() {
+		const { pace } = this;
+		const now = performance.now();
+		const took = now - pace.last;
+		pace.last = now;
+		if (pace.settled || took > 600) {
+			return;
 		}
+		pace.sum += took;
+		if (++pace.count < SAMPLE) {
+			return;
+		}
+		const mean = pace.sum / SAMPLE;
+		const { before } = pace;
+		pace.sum = pace.count = pace.before = 0;
+		if (before && mean > before * 0.88) {
+			this.quality /= 0.72;
+			pace.settled = true;
+		} else if (mean > 24) {
+			this.quality *= 0.72;
+			pace.before = mean;
+			pace.settled = this.quality < 0.4;
+		} else {
+			return;
+		}
+		for (const slot of this.slots) {
+			this.fit(slot);
+		}
+	}
+
+	frame(dt: number, time: number, all = false) {
+		this.time = time;
+		this.keepUp();
+		for (const slot of this.slots) {
+			const { view, fresh } = slot;
+			if (!all && (!slot.visible || (this.only && !this.only(view)))) {
+				continue;
+			}
+			if (view.update(dt, time) !== false || fresh) {
+				this.draw(slot);
+			}
+		}
+	}
+
+	private draw(slot: Slot) {
+		const { view, ctx, w, h } = slot;
+		slot.fresh = false;
+		this.renderer.setViewport(0, 0, w, h);
+		this.renderer.setScissor(0, 0, w, h);
+		this.renderer.setScissorTest(true);
+		if (view.paint) {
+			view.paint(this.renderer, w, h);
+		} else {
+			this.renderer.render(view.scene, view.camera);
+		}
+		ctx.clearRect(0, 0, w, h);
+		view.under?.(ctx, w, h);
+		ctx.drawImage(this.renderer.domElement, 0, this.H - h, w, h, 0, 0, w, h);
 	}
 }
 
 export function wire(scene: THREE.Object3D, on: boolean) {
 	scene.traverse((o) => {
-		if (o instanceof THREE.Mesh) {
+		if (o instanceof THREE.Mesh && !o.userData.solid) {
 			(o.material as THREE.MeshPhysicalMaterial).wireframe = on;
 		}
 	});

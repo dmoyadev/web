@@ -5,6 +5,7 @@ import { isCalm } from '../motion/calm';
 import { Spring } from '../motion/spring';
 import { sound } from '../sound';
 import { LABEL } from './label';
+import type { Show } from './show';
 import { type View, lamps } from './workshop';
 
 const W = 2;
@@ -14,7 +15,20 @@ const TEAR = H / 2 - LABEL.tear * H;
 const CARD = 1.62;
 /** How much of the right side of the window his speech bubble takes when he hangs from the rail. */
 const BUBBLE = 394;
+/** How long the light builds up once it is cut, and how long the cards fly around after the bang. */
+const CHARGE = 0.62;
+const FLIGHT = 1.62;
+const COUNT = 6;
 const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+const soft = (t: number) => t * t * (3 - 2 * t);
+
+/** Phones that can, tremble a little. */
+const buzz = (ms: number) => {
+	if (navigator.userActivation?.hasBeenActive) {
+		navigator.vibrate?.(ms);
+	}
+};
 
 /** Nobody tears in a straight line. */
 const jag = (x: number) => 0.02 * Math.sin(x * 29 + 1) + 0.013 * Math.sin(x * 61) + 0.008 * Math.sin(x * 133);
@@ -113,28 +127,42 @@ function roundedCard() {
 }
 
 export interface PackEvents {
-	/** The wrapper has come off: here is where the deck is, in pixels of the canvas. */
-	open: (deck: { x: number; y: number; w: number }) => void;
-	/** Somebody has started to tear. */
+	/** Somebody wants it, from the table. */
+	pick: () => void;
+	/** Somebody has touched it without cutting it. */
+	touch: () => void;
+	/** Somebody has started to cut. */
 	start: () => void;
+	/** The bang. */
+	bang: () => void;
+	/** The cards are in a pile, exactly where they were asked to be. */
+	open: () => void;
 }
 
-/** A booster pack that can be torn by the top, like a real one. */
+/**
+ * A booster pack. On the table it only wants to be picked up. On the big stage it turns with your finger, it is cut along
+ * the top and it goes off like a firework.
+ */
 export class Pack implements View {
 	readonly scene = new THREE.Scene();
 	readonly camera = new THREE.PerspectiveCamera(20, 1, 0.1, 80);
-	readonly label: THREE.CanvasTexture;
+	limit: number | undefined;
+	private readonly labels: THREE.CanvasTexture[];
 	private readonly group = new THREE.Group();
 	private readonly strip = new THREE.Group();
 	private readonly body: Sheet[];
 	private readonly top: Sheet[];
-	private readonly deck = new THREE.Group();
-	private state: 'sealed' | 'tearing' | 'off' | 'gone' | 'falling' = 'falling';
+	private readonly deck: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>[] = [];
+	private show: Show | null = null;
+	private state: 'falling' | 'sealed' | 'cutting' | 'off' | 'gone' = 'falling';
+	/** How far the cut has got, and how far the finger wants it to get. */
 	private progress = 0;
+	private goal = 0;
 	private drawn = -1;
 	private from: 1 | -1 = 1;
 	private auto = false;
 	private clock = 0;
+	private banged = false;
 	private y = 5;
 	private vy = 0;
 	private w = 1;
@@ -142,7 +170,7 @@ export class Pack implements View {
 	/** Where its middle is. */
 	private readonly mid = { x: 0, y: 0 };
 	private ppu = 100;
-	private held: { id: number; x: number; y: number; tear: boolean; far: number; start: number } | null = null;
+	private held: { id: number; x: number; y: number; cut: boolean; on: boolean; way: boolean; far: number; yaw: number; last: number; speed: number } | null = null;
 	private ripped = 0;
 	private knock = 3;
 	private readonly fly = { x: 0, y: 0, z: 0, vx: 0, vy: 0, spin: 0, turn: 0 };
@@ -151,16 +179,26 @@ export class Pack implements View {
 	private readonly turnZ = new Spring(0, { stiffness: 190, damping: 6 });
 	private readonly squash = new Spring(1, { stiffness: 260, damping: 9 });
 	private readonly mouth = new Spring(0, { stiffness: 150, damping: 10 });
-	private readonly cleanups: (() => void)[] = [];
+	/** How far it still is from its place when it changes stage, in units and in size. */
+	private readonly shiftX = new Spring(0, { stiffness: 70, damping: 12 });
+	private readonly shiftY = new Spring(0, { stiffness: 70, damping: 12 });
+	private readonly shiftS = new Spring(1, { stiffness: 70, damping: 12 });
+	private was: { x: number; y: number; ppu: number } | null = null;
+	/** Where the pile has to end up, in pixels of the canvas. */
+	pile = { x: 0, y: 0, w: 200 };
+	private cleanups: (() => void)[] = [];
 	private dirty = true;
 	private then: (() => void) | null = null;
 
-	constructor(readonly canvas: HTMLCanvasElement, label: HTMLCanvasElement, private readonly tell: PackEvents) {
-		this.label = new THREE.CanvasTexture(label);
-		this.label.colorSpace = THREE.SRGBColorSpace;
-		this.label.anisotropy = 8;
-		const foil = (map: THREE.Texture | null, color: string) => {
-			const m = new THREE.MeshPhysicalMaterial({ map, color, metalness: 0.32, roughness: 0.36, clearcoat: 0.42, clearcoatRoughness: 0.16, envMapIntensity: 0.62, iridescence: 0.55, iridescenceIOR: 1.7, side: THREE.DoubleSide, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: map ? 0.16 : 0 });
+	constructor(public canvas: HTMLCanvasElement, front: HTMLCanvasElement, back: HTMLCanvasElement, private readonly tell: PackEvents) {
+		this.labels = [front, back].map((label) => {
+			const t = new THREE.CanvasTexture(label);
+			t.colorSpace = THREE.SRGBColorSpace;
+			t.anisotropy = 8;
+			return t;
+		});
+		const [face, reverse] = this.labels.map((map) => {
+			const m = new THREE.MeshPhysicalMaterial({ map, metalness: 0.32, roughness: 0.36, clearcoat: 0.42, clearcoatRoughness: 0.16, envMapIntensity: 0.62, iridescence: 0.55, iridescenceIOR: 1.7, side: THREE.DoubleSide, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.16 });
 			m.iridescenceThicknessMinimum = 180;
 			m.iridescenceThicknessMaximum = 460;
 			/* Bare foil on the inside */
@@ -168,11 +206,9 @@ export class Pack implements View {
 				shader.fragmentShader = shader.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\nif (!gl_FrontFacing) { diffuseColor.rgb = vec3(0.32, 0.35, 0.4); }').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif (!gl_FrontFacing) { totalEmissiveRadiance *= 0.0; }');
 			};
 			return m;
-		};
-		const front = foil(this.label, '#ffffff');
-		const back = foil(null, '#e23bb4');
-		this.body = [new Sheet('body', 1, front), new Sheet('body', -1, back)];
-		this.top = [new Sheet('strip', 1, front), new Sheet('strip', -1, back)];
+		});
+		this.body = [new Sheet('body', 1, face!), new Sheet('body', -1, reverse!)];
+		this.top = [new Sheet('strip', 1, face!), new Sheet('strip', -1, reverse!)];
 		this.group.add(...this.body.map(s => s.mesh), this.strip);
 		this.strip.add(...this.top.map(s => s.mesh));
 
@@ -185,12 +221,13 @@ export class Pack implements View {
 		};
 		picture.src = cardBack;
 		const shape = roundedCard();
-		for (let i = 0; i < 3; i++) {
-			const card = new THREE.Mesh(shape, new THREE.MeshStandardMaterial({ map: texture, roughness: 0.5, emissive: '#ffffff', emissiveMap: texture, emissiveIntensity: 0.35, side: THREE.DoubleSide }));
-			card.position.set(0, i * 0.012, 0.012 - i * 0.012);
-			this.deck.add(card);
+		const print = new THREE.MeshStandardMaterial({ map: texture, roughness: 0.5, emissive: '#ffffff', emissiveMap: texture, emissiveIntensity: 0.35, side: THREE.DoubleSide });
+		for (let i = 0; i < COUNT; i++) {
+			const card = new THREE.Mesh(shape, print);
+			card.visible = false;
+			this.deck.push(card);
 		}
-		this.scene.add(this.group, this.deck);
+		this.scene.add(this.group, ...this.deck);
 		lamps(this.scene, 1.1);
 		if (isCalm()) {
 			this.y = 0;
@@ -199,26 +236,72 @@ export class Pack implements View {
 		this.listen();
 	}
 
+	/** Goes from the page to the big stage, or the other way round. It starts from wherever it was. */
+	move(canvas: HTMLCanvasElement, show: Show | null) {
+		if (this.state !== 'gone' && show) {
+			const r = this.canvas.getBoundingClientRect();
+			this.was = { x: r.left + this.mid.x, y: r.top + this.mid.y + (this.y < 0.01 ? 0 : -this.y * this.ppu), ppu: this.ppu };
+		}
+		this.deafen();
+		if (this.show) {
+			this.scene.remove(this.show.group);
+			this.group.remove(this.show.seam);
+		}
+		this.canvas = canvas;
+		this.show = show;
+		this.limit = show ? 2.4e6 : undefined;
+		if (show) {
+			this.scene.add(show.group);
+			show.seam.position.set(0, TEAR, 0.2);
+			this.group.add(show.seam);
+			if (this.state === 'falling' && this.was) {
+				this.state = 'sealed';
+				this.y = this.vy = 0;
+			}
+		} else {
+			for (const s of [this.shiftX, this.shiftY]) {
+				s.jump(0);
+			}
+			this.shiftS.jump(1);
+			this.turnY.jump(-0.22);
+		}
+		this.dirty = true;
+		this.listen();
+	}
+
 	resized(w: number, h: number) {
 		this.w = w;
 		this.h = h;
-		this.ppu = Math.min(h * 0.76, 590, innerHeight * 0.68, w * 0.74 * (H / W)) / H;
+		if (this.show) {
+			this.ppu = Math.min(h * 0.54, 610, w * 0.72 * (H / W)) / H;
+			this.mid.x = w / 2;
+			this.mid.y = h * 0.485;
+		} else {
+			this.ppu = Math.min(h * 0.76, 590, innerHeight * 0.68, w * 0.74 * (H / W)) / H;
+			/* It steps aside for Dani's speech bubble if there is room for both, and in low windows it hangs higher, so that all
+			   of it is in sight when the menu brings somebody here */
+			const half = (W / 2) * this.ppu;
+			const over = this.canvas.getBoundingClientRect().left + w / 2 + half - (innerWidth - BUBBLE);
+			this.mid.x = w / 2 - (innerWidth >= 960 && over > 0 && w / 2 - half - over > 24 ? over : 0);
+			this.mid.y = Math.min(h / 2, innerHeight / 2 + 36);
+		}
 		const distance = h / this.ppu / 2 / Math.tan((this.camera.fov * Math.PI) / 360);
 		this.camera.position.set(0, 0, distance);
 		this.camera.far = distance + 20;
-		/* It steps aside for Dani's speech bubble if there is room for both, and in low windows it hangs higher, so that all
-		   of it is in sight when the menu brings somebody here */
-		const half = (W / 2) * this.ppu;
-		const over = this.canvas.getBoundingClientRect().left + w / 2 + half - (innerWidth - BUBBLE);
-		this.mid.x = w / 2 - (innerWidth >= 960 && over > 0 && w / 2 - half - over > 24 ? over : 0);
-		this.mid.y = Math.min(h / 2, innerHeight / 2 + 36);
 		this.camera.setViewOffset(w, h, w / 2 - this.mid.x, h / 2 - this.mid.y, w, h);
+		this.show?.resized(w, h, this.mid, this.ppu, this.canvas.width / w);
+		if (this.was) {
+			this.shiftX.value = (this.was.x - this.mid.x) / this.ppu;
+			this.shiftY.value = (this.mid.y - this.was.y) / this.ppu;
+			this.shiftS.value = this.was.ppu / this.ppu;
+			this.was = null;
+		}
 		this.dirty = true;
 	}
 
 	/** The part of the window it takes, with some air around it because it never stops moving. */
 	private readonly where = () => {
-		if (this.state === 'gone') {
+		if (this.state === 'gone' || this.show) {
 			return null;
 		}
 		const r = this.canvas.getBoundingClientRect();
@@ -239,51 +322,68 @@ export class Pack implements View {
 		};
 		const down = (e: PointerEvent) => {
 			const p = at(e);
-			if (e.button || (this.state !== 'sealed' && this.state !== 'tearing') || this.auto || Math.abs(p.x) > W / 2 + 0.3 || Math.abs(p.y) > H / 2 + 0.3) {
+			const over = Math.abs(p.x) < W / 2 + 0.3 && Math.abs(p.y) < H / 2 + 0.3;
+			/* From the table it can be caught in the air */
+			const closed = this.state === 'sealed' || this.state === 'cutting' || (this.state === 'falling' && !this.show);
+			if (e.button || this.held || this.auto || !closed || (!this.show && !over)) {
 				return;
 			}
-			const tear = p.y > TEAR - 0.34;
-			if (tear && !this.progress) {
-				this.from = p.x < 0 ? 1 : -1;
+			const cut = Boolean(this.show) && Math.abs(p.y - TEAR) < 0.55;
+			this.held = { id: e.pointerId, x: p.x, y: p.y, cut, on: !this.progress, way: false, far: 0, yaw: this.turnY.target, last: p.x, speed: 0 };
+			if (cut) {
+				/* To cut it, it has to look ahead */
+				this.turnY.target = Math.round(this.turnY.target / (Math.PI * 2)) * Math.PI * 2;
+				this.turnX.target = 0;
 			}
-			this.held = { id: e.pointerId, x: p.x, y: p.y, tear, far: 0, start: this.progress };
-			this.squash.velocity -= 1.6;
+			this.squash.velocity -= over ? 1.6 : 0;
 			canvas.setPointerCapture(e.pointerId);
 			sound.press();
 		};
 		const move = (e: PointerEvent) => {
 			const p = at(e);
-			if (this.held?.id === e.pointerId) {
-				this.held.far = Math.max(this.held.far, Math.hypot(p.x - this.held.x, p.y - this.held.y));
-				if (this.held.tear) {
-					this.rip(this.held.start + ((p.x - this.held.x) * this.from) / (W * 0.86));
+			const { held } = this;
+			if (held?.id === e.pointerId) {
+				held.far = Math.max(held.far, Math.hypot(p.x - held.x, p.y - held.y));
+				held.speed = held.speed * 0.6 + (p.x - held.last) * 0.4;
+				held.last = p.x;
+				if (held.cut) {
+					this.follow(p.x);
 				} else {
-					this.turnY.target = clamp((p.x - this.held.x) * 0.8, -1.1, 1.1);
-					this.turnX.target = clamp((this.held.y - p.y) * 0.5, -0.6, 0.6);
+					this.turnY.target = held.yaw + (p.x - held.x) * (this.show ? 1.25 : 0.8);
+					this.turnX.target = clamp((held.y - p.y) * 0.5, -0.6, 0.6);
 				}
-			} else if (e.pointerType === 'mouse') {
-				this.turnY.target = clamp(p.x / 3, -1, 1) * 0.5;
+			} else if (e.pointerType === 'mouse' && this.state === 'sealed') {
+				const round = Math.round(this.turnY.target / (Math.PI * 2)) * Math.PI * 2;
+				const back = Math.abs(this.turnY.target - round) > 1.6;
+				if (!back) {
+					this.turnY.target = round + clamp(p.x / 3, -1, 1) * 0.5;
+				}
 				this.turnX.target = clamp(-p.y / 3, -1, 1) * 0.26;
 			}
 		};
 		const up = (e: PointerEvent) => {
-			if (this.held?.id !== e.pointerId) {
+			const { held } = this;
+			if (held?.id !== e.pointerId) {
 				return;
 			}
-			const { far, tear } = this.held;
 			this.held = null;
-			if (far < 0.06 && e.type === 'pointerup') {
-				this.open();
-			} else if (!tear) {
-				sound.boing(Math.min(1, far / 2), 200);
+			if (held.far < 0.07 && e.type === 'pointerup') {
+				if (this.show) {
+					this.turnZ.velocity += 2.6;
+					this.tell.touch();
+				} else {
+					this.tell.pick();
+				}
+			} else if (!held.cut) {
+				sound.boing(Math.min(1, held.far / 2), 200);
 				this.turnX.target = 0;
-				this.turnY.target = -0.22;
-			} else if (this.progress > 0.6) {
-				this.auto = true;
+				/* Whichever side is closer. If it was going fast, one more turn */
+				const side = this.show ? Math.PI : Math.PI * 2;
+				this.turnY.target = Math.round((this.turnY.target + (this.show ? held.speed * 14 : 0)) / side) * side - (this.show ? 0 : 0.22);
 			}
 		};
 		const leave = () => {
-			if (!this.held) {
+			if (!this.held && !this.show) {
 				this.turnX.target = 0;
 				this.turnY.target = -0.22;
 			}
@@ -295,82 +395,141 @@ export class Pack implements View {
 		this.cleanups.push(() => pairs.forEach(([name, run]) => canvas.removeEventListener(name, run)));
 	}
 
+	private deafen() {
+		for (const run of this.cleanups) {
+			run();
+		}
+		this.cleanups = [];
+		this.held = null;
+	}
+
+	/** The cut goes wherever the finger goes, from the side it came in. */
+	private follow(x: number) {
+		const held = this.held!;
+		if (!this.progress && !held.way) {
+			if (Math.abs(x - held.x) < 0.05) {
+				return;
+			}
+			held.way = true;
+			this.from = x > held.x ? 1 : -1;
+		}
+		const where = clamp((x * this.from + W / 2 + 0.04) / W);
+		/* If it was left half way, it has to be picked up from there */
+		held.on ||= Math.abs(where - this.progress) < 0.16;
+		if (held.on && where > this.goal) {
+			this.goal = where;
+			if (this.state === 'sealed') {
+				this.state = 'cutting';
+				this.tell.start();
+			}
+		}
+	}
+
 	private rip(to: number) {
-		if (this.state === 'off' || to <= this.progress) {
-			return;
-		}
-		if (this.state === 'sealed') {
-			this.state = 'tearing';
-			this.tell.start();
-		}
 		this.progress = Math.min(1, to);
-		if (this.progress - this.ripped > 0.1) {
-			sound.rip(this.progress - this.ripped);
-			this.ripped = this.progress;
-			this.turnZ.velocity += (Math.random() - 0.5) * 1.4;
+		const front = this.from * (-W / 2 + this.progress * W);
+		const g = this.group;
+		if (this.show && Math.random() < 0.9) {
+			this.show.spark(g.position.x + front, g.position.y + TEAR, 0.3, 2 + Math.floor((this.progress - this.ripped) * 40), 1.5, 0.3);
 		}
-		if (this.progress > 0.94) {
+		if (this.progress - this.ripped > 0.07) {
+			sound.rip(this.progress - this.ripped);
+			sound.spark(this.progress);
+			buzz(6);
+			this.ripped = this.progress;
+			this.turnZ.velocity += (Math.random() - 0.5) * 1.2;
+		}
+		if (this.progress > 0.93) {
 			this.comeOff();
 		}
 	}
 
-	/** Tears it on its own, for whoever presses the button. */
+	/** Cuts it on its own, for whoever cannot or does not want to. */
 	open() {
 		if (this.state === 'falling') {
 			/* Whoever is in a hurry gets it open as soon as it lands */
 			this.then ??= () => this.open();
 			return;
 		}
-		if (this.state !== 'sealed' && this.state !== 'tearing') {
-			return;
-		}
 		if (this.state === 'sealed') {
-			this.state = 'tearing';
+			this.state = 'cutting';
 			this.tell.start();
 		}
-		this.auto = true;
+		this.turnX.target = 0;
+		this.turnY.target = Math.round(this.turnY.target / (Math.PI * 2)) * Math.PI * 2;
+		this.auto = this.state === 'cutting';
 	}
 
 	private comeOff() {
-		this.progress = 1;
+		this.progress = this.goal = 1;
 		this.state = 'off';
 		this.clock = 0;
+		this.banged = false;
+		this.held = null;
 		this.mouth.target = 1;
 		this.squash.velocity += 2.4;
-		Object.assign(this.fly, { x: 0, y: 0, z: 0, vx: 1.5 * this.from, vy: 3.1, spin: 0, turn: -2.8 * this.from });
+		Object.assign(this.fly, { x: 0, y: 0, z: 0, vx: 1.7 * this.from, vy: 3.4, spin: 0, turn: -3.4 * this.from });
 		sound.rip(0.5);
-		sound.pop(4);
+		sound.charge(CHARGE);
+		buzz(18);
 	}
 
-	/** A new one, from above. It opens as soon as it lands. */
-	refill(then: () => void) {
+	/** A new one, from above. */
+	refill(then?: () => void) {
 		this.state = 'falling';
-		this.progress = this.ripped = 0;
-		this.auto = false;
+		this.progress = this.goal = this.ripped = 0;
+		this.auto = this.banged = false;
 		this.drawn = -1;
 		this.y = this.h / this.ppu / 2 + H;
 		this.vy = 0;
 		this.mouth.jump(0);
+		this.turnX.jump(0);
+		this.turnY.jump(0);
 		this.turnZ.jump((Math.random() - 0.5) * 0.5);
 		this.turnZ.target = 0;
+		this.squash.jump(1);
 		this.strip.position.set(0, 0, 0);
 		this.strip.rotation.set(0, 0, 0);
-		this.then = then;
+		this.strip.visible = true;
+		this.then = then ?? null;
 		this.dirty = true;
 	}
 
-	get sealed() {
-		return this.state === 'sealed';
+	/** Out of sight, with nothing left to open. */
+	vanish() {
+		this.state = 'gone';
+		this.group.visible = false;
+		this.deck.forEach((card) => {
+			card.visible = false;
+		});
+		this.dirty = true;
+	}
+
+	/** From pixels of the canvas to the units of the scene. */
+	at(x: number, y: number) {
+		return { x: (x - this.mid.x) / this.ppu, y: (this.mid.y - y) / this.ppu };
+	}
+
+	/** Where the line to cut is, in pixels of the canvas. */
+	get line() {
+		return { x: this.mid.x, y: this.mid.y - TEAR * this.ppu, w: W * this.ppu };
+	}
+
+	/** Too late to put it back in the box. */
+	get spent() {
+		return this.state === 'off' || this.state === 'gone';
 	}
 
 	/** Something printed on it has changed. */
 	reprint() {
-		this.label.needsUpdate = true;
+		for (const label of this.labels) {
+			label.needsUpdate = true;
+		}
 		this.dirty = true;
 	}
 
 	under(c: CanvasRenderingContext2D, w: number) {
-		if (this.state === 'gone') {
+		if (this.state === 'gone' || this.show) {
 			return;
 		}
 		/* The shade it leaves on the table */
@@ -383,22 +542,52 @@ export class Pack implements View {
 		c.translate(x, y);
 		c.scale(1, 0.13);
 		const g = c.createRadialGradient(0, 0, 0, 0, 0, r);
-		g.addColorStop(0, `rgb(19 20 21 / ${0.34 * (1 - high) * (this.state === 'off' ? Math.max(0, 1 - this.clock * 3) : 1)})`);
+		g.addColorStop(0, `rgb(19 20 21 / ${0.34 * (1 - high)})`);
 		g.addColorStop(1, 'rgb(19 20 21 / 0)');
 		c.fillStyle = g;
 		c.fillRect(-r, -r, r * 2, r * 2);
 		c.restore();
 	}
 
+	/** The cards leave through the hole, go round once and fall into a pile. */
+	private juggle(t: number) {
+		const half = { x: this.w / this.ppu / 2, y: this.h / this.ppu / 2 };
+		const wide = clamp(half.x - CARD * 0.36, 0.5, 2.5);
+		const tall = clamp(half.y - CARD * 0.75, 0.6, 1.55);
+		const full = this.pile.w / (CARD * this.ppu);
+		this.deck.forEach((card, i) => {
+			const out = clamp((t - i * 0.04) / 0.5);
+			const back = soft(clamp((t - 0.98 - i * 0.035) / 0.42));
+			const a = (i / COUNT) * Math.PI * 2 + 1.2 + t * 2.9;
+			const e = 1 - (1 - out) ** 3;
+			const ring = { x: Math.cos(a) * wide, y: 0.1 + Math.sin(a) * tall, z: 0.5 + Math.sin(a * 2) * 0.35 };
+			const start = { x: 0, y: TEAR - CARD * 0.35, z: 0 };
+			const end = { x: (this.pile.x - this.mid.x) / this.ppu, y: (this.mid.y - this.pile.y) / this.ppu, z: (COUNT - i) * 0.004 };
+			card.visible = t > i * 0.04 || i === 0;
+			card.position.set(mix(mix(start.x, ring.x, e), end.x, back), mix(mix(start.y, ring.y, e) + Math.sin(e * Math.PI) * 0.5, end.y, back), mix(mix(start.z, ring.z, e), end.z, back));
+			const spin = (t * 8 + i * 1.1) * e;
+			const whole = Math.round(((0.98 + i * 0.035 + 0.42) * 8 + i * 1.1) / Math.PI) * Math.PI;
+			card.rotation.set(Math.sin(t * 5 + i) * 0.35 * e * (1 - back), mix(spin, whole, back), (a * 0.5 - 0.8) * e * (1 - back) * 0.35);
+			card.scale.setScalar(mix(mix(0.62, 0.66, e), full, back));
+		});
+	}
+
 	update(dt: number, time: number) {
+		const { show } = this;
+		if (show) {
+			show.step(dt, time, { w: this.w, h: this.h });
+		}
 		if (this.state === 'gone') {
 			const was = this.dirty;
 			this.dirty = false;
-			return was;
+			if (show) {
+				show.power = Math.max(0, show.power - dt * 0.9);
+			}
+			return was || Boolean(show);
 		}
 		const calm = isCalm();
 		this.clock += dt;
-		const { turnX, turnY, turnZ, squash, mouth, group, deck, strip, fly } = this;
+		const { turnX, turnY, turnZ, squash, mouth, shiftX, shiftY, shiftS, group, strip, fly } = this;
 
 		if (this.state === 'falling') {
 			this.vy -= 26 * dt;
@@ -409,6 +598,7 @@ export class Pack implements View {
 					sound.thud();
 					squash.velocity -= 5;
 					this.vy *= -0.24;
+					show?.spark(0, -H / 2, 0.3, 26, 2.6, 0.25);
 				} else {
 					this.vy = 0;
 					this.state = 'sealed';
@@ -417,54 +607,93 @@ export class Pack implements View {
 				}
 			}
 		}
-		if (this.auto && this.state === 'tearing') {
-			this.rip(this.progress + dt * 1.9 + 1e-4);
+		if (this.state === 'cutting') {
+			if (this.auto) {
+				this.goal = Math.min(1, this.goal + dt * 1.25);
+			}
+			if (this.goal > this.progress + 0.001) {
+				this.rip(this.progress + Math.min((this.goal - this.progress) * Math.min(1, dt * 20), dt * 5.5) + 1e-4);
+			}
 		}
 
 		/* Somebody inside is getting impatient */
 		this.knock -= dt;
-		if (this.knock < 0 && !calm && this.state === 'sealed') {
+		if (this.knock < 0 && !calm && this.state === 'sealed' && !this.held) {
 			this.knock = 2.6 + Math.random() * 3;
 			turnZ.velocity += (Math.random() < 0.5 ? -1 : 1) * 1.7;
 			squash.velocity += 0.9;
 		}
-		if (this.state === 'off') {
-			turnX.target = turnY.target = 0;
+		const off = this.state === 'off';
+		const charge = off ? clamp(this.clock / CHARGE) : 0;
+		if (off) {
+			turnX.target = 0;
+			turnY.target = Math.round(turnY.target / (Math.PI * 2)) * Math.PI * 2;
+			if (!this.banged) {
+				turnZ.velocity += (Math.random() - 0.5) * 9 * charge;
+			}
 		}
-		for (const s of [turnX, turnY, turnZ, squash, mouth]) {
+		for (const s of [turnX, turnY, turnZ, squash, mouth, shiftX, shiftY, shiftS]) {
 			s.step(dt);
 		}
+
+		if (off && charge >= 1 && !this.banged) {
+			this.banged = true;
+			sound.burst();
+			buzz(45);
+			if (show) {
+				show.boom();
+				show.spark(0, TEAR, 0.4, 150, 5.4, 0.35);
+				show.party.start(this.mid.x, this.mid.y - TEAR * this.ppu, this.w, true);
+			}
+			this.tell.bang();
+		}
+		const after = this.banged ? this.clock - CHARGE : 0;
 		let slide = 0;
-		if (this.state === 'off') {
-			slide = Math.max(0, this.clock - 0.24) ** 2 * 13;
-			fly.vy -= 9.5 * dt;
+		if (off) {
+			slide = after ** 2 * 15 - Math.sin(Math.min(1, after / 0.16) * Math.PI) * 0.12;
+			fly.vy -= 8.5 * dt;
 			fly.x += fly.vx * dt;
 			fly.y += fly.vy * dt;
-			fly.z += 1.2 * dt;
+			fly.z += 1.4 * dt;
 			fly.spin += fly.turn * dt;
-			strip.position.set(fly.x, fly.y + slide, fly.z);
+			strip.position.set(fly.x, fly.y + Math.max(0, slide), fly.z);
 			strip.rotation.z = fly.spin;
 			strip.rotation.x = -fly.y * 0.4;
 		}
-		const float = calm || this.state === 'falling' ? 0 : 1;
-		const y = this.y + Math.sin(time * 1.5) * 0.035 * float * (this.state === 'off' ? 0 : 1);
-		group.position.set(0, y - slide, 0);
-		group.rotation.set(turnX.value + Math.sin(time * 0.9) * 0.03 * float, turnY.value + Math.sin(time * 0.7) * 0.06 * float, turnZ.value * 0.4);
-		const s = squash.value;
-		group.scale.set(1 / Math.sqrt(s), s, 1);
+		if (show) {
+			show.power = this.banged ? Math.max(0, 1 - after * 1.3) : charge * 0.9 + (this.state === 'cutting' ? this.progress * 0.22 : 0);
+			const u = show.seam.material.uniforms;
+			const ahead = Math.cos(turnY.value) > 0.25;
+			u.uFrom!.value = this.from;
+			u.uFront!.value = this.from * (-1 + this.progress * 2);
+			u.uPower!.value = ahead && this.state !== 'sealed' && this.state !== 'falling' ? (0.95 + 0.12 * Math.sin(time * 31)) * Math.max(0, 1 - after * 5) : 0;
+			u.uOpen!.value = charge;
+			u.uGuide!.value = this.state === 'sealed' && ahead && !this.held && Math.abs(shiftS.value - 1) < 0.05 ? ((time % 2.3) / 1.35) * 2.5 - 1.25 : -9;
+			show.seam.visible = true;
+		}
 
-		/* The deck stays where it is while the wrapper goes down */
-		const free = this.state === 'off' ? clamp((this.clock - 0.2) / 0.3) : 0;
-		deck.visible = this.state === 'off' || this.state === 'tearing';
-		deck.position.set(0, (y - 0.17) * (1 - free) , 0);
-		deck.rotation.set(group.rotation.x * (1 - free), group.rotation.y * (1 - free), group.rotation.z * (1 - free));
-		if (this.state === 'off' && this.clock > 0.62) {
-			this.state = 'gone';
-			this.dirty = true;
-			deck.visible = false;
-			group.visible = false;
-			this.tell.open({ x: this.mid.x, y: this.mid.y, w: CARD * this.ppu });
-			return true;
+		const float = calm || this.state === 'falling' ? 0 : 1;
+		const y = this.y + Math.sin(time * 1.5) * 0.035 * float * (off ? 0 : 1);
+		group.position.set(shiftX.value, y + shiftY.value - slide, 0);
+		group.rotation.set(turnX.value + Math.sin(time * 0.9) * 0.03 * float - after * 0.9, turnY.value + Math.sin(time * 0.7) * 0.06 * float, turnZ.value * 0.4 + after * 0.25 * this.from);
+		const s = squash.value;
+		const big = shiftS.value * (1 + charge * 0.09);
+		group.scale.set(big / Math.sqrt(s), big * s, big);
+
+		if (off && after > 0) {
+			this.juggle(after);
+			if (after > FLIGHT) {
+				this.vanish();
+				this.tell.open();
+				return true;
+			}
+		} else {
+			/* Waiting inside, a bit sunk so they do not show */
+			const [first] = this.deck;
+			first!.visible = this.state === 'cutting' || off;
+			first!.position.set(group.position.x, group.position.y - 0.17, 0);
+			first!.rotation.copy(group.rotation);
+			first!.scale.setScalar(big);
 		}
 		group.visible = true;
 
@@ -482,15 +711,16 @@ export class Pack implements View {
 	}
 
 	dispose() {
-		for (const run of this.cleanups) {
-			run();
-		}
+		this.deafen();
+		this.show?.dispose();
 		this.scene.traverse((o) => {
 			if (o instanceof THREE.Mesh) {
 				o.geometry.dispose();
 				(o.material as THREE.Material).dispose();
 			}
 		});
-		this.label.dispose();
+		for (const label of this.labels) {
+			label.dispose();
+		}
 	}
 }

@@ -1,88 +1,191 @@
 <script setup lang="ts">
-import { useTemplateRef } from 'vue';
-import type { Card } from '../data/cards';
+import { computed, nextTick, onBeforeUnmount, useTemplateRef, watch } from 'vue';
+import { type Card, cards, lifeOf } from '../data/cards';
+import { logos } from '../data/logos';
 import { useText } from '../i18n';
-import { cardBack } from '../lib/cardback';
 import { isCalm } from '../motion/calm';
 import { sound } from '../sound';
-import type { ArtView } from '../stage/arts';
+import type { CardView } from '../stage/arts';
 
-/** One card of the pack. It leans towards the pointer, and what it has inside looks at you. */
-const props = defineProps<{ card: Card; number: number; total: number; shiny: boolean }>();
-const { t, pick, fill } = useText();
+/** One card of the set. It leans towards the pointer, the foil follows the light, and what it has inside looks at you. */
+const props = defineProps<{ card: Card; shiny?: boolean; pickable?: boolean; /** Somebody else moves it. */ loose?: boolean }>();
+const emit = defineEmits<{ pick: [] }>();
+const { t, lang, pick, fill } = useText();
 const root = useTemplateRef<HTMLElement>('root');
 const turn = useTemplateRef<HTMLElement>('turn');
 const canvas = useTemplateRef<HTMLCanvasElement>('canvas');
-let view: ArtView | undefined;
+let view: CardView | undefined;
 
-/** x and y go from -1 to 1 across the card. */
+const number = computed(() => cards.indexOf(props.card) + 1);
+const life = computed(() => (props.card.life ? pick(props.card.life) : String(lifeOf(props.card, new Date().getFullYear()))));
+
+const suits = {
+	screen: 'M3 5.500h18v13H3zM3 9.200h18M10 12l2 6 1.300-2.500L16 14.300z',
+	code: 'M9 4.500c-2.600 0-3 1-3 3v2c0 1.500-.8 2.500-2.500 2.500C5.200 12 6 13 6 14.500v2c0 2 .4 3 3 3M15 4.500c2.600 0 3 1 3 3v2c0 1.500.8 2.500 2.500 2.500-1.700 0-2.500 1-2.500 2.500v2c0 2-.4 3-3 3',
+	server: 'M4.500 6.500c0-3.300 15-3.300 15 0s-15 3.300-15 0zM4.500 6.500v11c0 3.300 15 3.300 15 0v-11M4.500 12c0 3.300 15 3.300 15 0',
+	pocket: 'M7 3h10a1.500 1.500 0 0 1 1.500 1.500v15A1.500 1.500 0 0 1 17 21H7a1.500 1.500 0 0 1-1.500-1.500v-15A1.500 1.500 0 0 1 7 3zM10.500 17.800h3',
+	street: 'M3 11.500 12 4l9 7.500M5.500 9.600V20h13V9.600M10 20v-5.500h4V20',
+	spring: 'M6.500 5.500C8.500 2.700 16 4 17.300 6.300S9 9 6.500 11.700s9.500.4 10.800 2.800S9 17.200 6.500 20',
+} as const;
+/** For whoever cannot see it in 3D. */
+const flat = computed(() => ({ typescript: logos.typescript, server: logos.node, nuxt: logos.nuxt, vue: logos.vue, css: logos.css } as Partial<Record<string, string>>)[props.card.id]);
+const COIL = 'M2.600 4.200C4.600 1.900 11.800 3 12.900 5S5.200 7.300 2.600 9.500s9.200.3 10.300 2.300-7.700 2.300-10.300 4.700';
+
+/** x and y go from -1 to 1 across the card. The light goes where they say. */
 function lean(x: number, y: number) {
 	const el = root.value;
 	if (!el) {
 		return;
 	}
 	if (!isCalm()) {
-		el.style.setProperty('--ry', `${(x * 13).toFixed(1)}deg`);
-		el.style.setProperty('--rx', `${(y * -11).toFixed(1)}deg`);
+		el.style.setProperty('--ry', `${(x * 14).toFixed(1)}deg`);
+		el.style.setProperty('--rx', `${(y * -12).toFixed(1)}deg`);
 	}
 	el.style.setProperty('--mx', `${(50 + x * 50).toFixed(1)}%`);
 	el.style.setProperty('--my', `${(50 + y * 50).toFixed(1)}%`);
 	if (view) {
 		view.look.x = x;
 		view.look.y = -y;
+		view.light.x = 50 + x * 50;
+		view.light.y = 70 + y * 70;
 	}
 }
 
+/** The same, but in degrees and all the way round, for when it is in somebody's hand. */
+let aimed = '';
+function aim(rx: number, ry: number, x: number, y: number) {
+	const el = root.value;
+	const now = [rx, ry, x * 50, y * 50].map(n => n.toFixed(1)).join();
+	if (!el || now === aimed) {
+		return;
+	}
+	aimed = now;
+	el.style.setProperty('--rx', `${rx.toFixed(2)}deg`);
+	el.style.setProperty('--ry', `${ry.toFixed(2)}deg`);
+	el.style.setProperty('--mx', `${(50 + x * 50).toFixed(1)}%`);
+	el.style.setProperty('--my', `${(50 + y * 50).toFixed(1)}%`);
+	if (view) {
+		const turned = ((((ry + 180) % 360) + 360) % 360) - 180;
+		view.look.x = turned / 14;
+		view.look.y = rx / 12;
+		view.light.x = 50 + x * 50;
+		view.light.y = 70 + y * 70;
+	}
+}
+
+function hold(on: boolean) {
+	root.value?.classList.toggle('is-held', on);
+	if (view) {
+		view.held = on;
+	}
+}
+
+/** There is no point in painting what nobody sees. */
+function sleep(on: boolean) {
+	if (view) {
+		view.asleep = on;
+	}
+}
+
+const spot = (e: PointerEvent | MouseEvent) => {
+	const r = root.value!.getBoundingClientRect();
+	return { x: ((e.clientX - r.left) / r.width) * 2 - 1, y: ((e.clientY - r.top) / r.height) * 2 - 1 };
+};
+
 function follow(e: PointerEvent) {
-	if (e.pointerType === 'mouse') {
-		const r = root.value!.getBoundingClientRect();
-		root.value!.classList.add('is-held');
-		lean(((e.clientX - r.left) / r.width) * 2 - 1, ((e.clientY - r.top) / r.height) * 2 - 1);
+	if (props.pickable && !props.loose && e.pointerType === 'mouse') {
+		const { x, y } = spot(e);
+		hold(true);
+		lean(x, y);
 	}
 }
 
 function leave() {
-	root.value?.classList.remove('is-held');
-	lean(0, 0);
+	if (props.pickable && !props.loose) {
+		hold(false);
+		lean(0, 0);
+	}
 }
 
-function poke() {
-	view?.poke();
-	sound.pluck(props.number * 2, 0.3);
-	if (props.shiny) {
+/** Something happens inside, and the foil lights up from that point. */
+function poke(e?: PointerEvent | MouseEvent) {
+	const { x, y } = e?.clientX ? spot(e) : { x: 0, y: -0.3 };
+	view?.poke(50 + x * 50, 70 + y * 70);
+	sound.pluck(number.value + 1, 0.26);
+	if (props.shiny || props.card.rarity === 'rare' || props.card.rarity === 'legend') {
 		sound.shine();
 	}
 }
 
+watch(lang, async () => {
+	await nextTick();
+	view?.measure();
+});
+watch(() => props.shiny, (on) => {
+	if (view) {
+		view.face.shiny = Boolean(on);
+	}
+});
+onBeforeUnmount(() => {
+	view = undefined;
+});
+
 defineExpose({
+	id: () => props.card.id,
 	root,
 	turn,
 	canvas,
 	lean,
-	show(v: ArtView) {
+	aim,
+	hold,
+	poke,
+	sleep,
+	/** Whatever paints it, or nothing if it has gone somewhere else. */
+	show(v: CardView | undefined) {
 		view = v;
+		if (v) {
+			v.face.shiny = Boolean(props.shiny);
+			v.held = v.asleep = false;
+		}
 	},
 });
 </script>
 
 <template>
-	<li ref="root" class="tcg" :class="[`is-${card.color}`, { 'is-shiny': shiny }]" @pointermove="follow" @pointerleave="leave" @click="poke">
+	<li ref="root" class="tcg" :class="[`is-${card.suit}`, `is-${card.rarity}`, { 'is-shiny': shiny }]" @pointermove="follow" @pointerleave="leave">
 		<div ref="turn" class="tcg__turn">
-			<div class="tcg__back" :style="{ backgroundImage: `url(&quot;${cardBack}&quot;)` }" aria-hidden="true" />
+			<div class="tcg__back" aria-hidden="true" />
 			<article class="tcg__front">
+				<canvas ref="canvas" class="tcg__paint" aria-hidden="true" />
 				<div class="tcg__head">
+					<p class="tcg__stage"><b>{{ pick(card.stage) }}</b> <span v-if="card.from">{{ pick(card.from) }}</span></p>
 					<h3 :style="{ '--chars': pick(card.name).length }">{{ pick(card.name) }}</h3>
-					<p class="tcg__cost"><span class="visually-hidden">{{ fill(t.box.cost, { n: card.cost }) }}</span><b aria-hidden="true">{{ card.cost }}</b><svg viewBox="0 0 16 20" aria-hidden="true"><path d="M3 4.500C5 2 12 3.200 13 5.300S5.500 7.600 3 10s9 .4 10 2.500-7.500 2.300-10 4.700" /></svg></p>
+					<p class="tcg__life"><abbr :title="t.box.lifeName">{{ t.box.life }}</abbr> <b>{{ life }}</b></p>
+					<svg class="tcg__suit" viewBox="0 0 24 24" aria-hidden="true"><path :d="suits[card.suit]" /></svg>
 				</div>
-				<div class="tcg__art"><canvas ref="canvas" aria-hidden="true" /></div>
-				<p class="tcg__kind"><span>{{ pick(card.kind) }}</span><span v-if="shiny" class="tcg__shiny">{{ t.box.shiny }}</span></p>
-				<ul class="tcg__skills" role="list">
-					<li v-for="skill in card.skills" :key="skill.name.en"><strong>{{ pick(skill.name) }}</strong> {{ pick(skill.text) }}</li>
-				</ul>
-				<p class="tcg__figure"><b>{{ card.figure.value }}</b> <span>{{ pick(card.figure.label) }}</span></p>
-				<span class="tcg__number" aria-hidden="true">{{ number }}/{{ total }}</span>
+				<div class="tcg__art"><svg viewBox="0 0 24 24" aria-hidden="true"><path v-if="flat" :d="flat" /><path v-else class="is-line" :d="suits[card.suit]" /></svg></div>
+				<p class="tcg__line"><span>{{ pick(card.line) }}</span></p>
+				<div class="tcg__panel">
+					<ul class="tcg__attacks" role="list">
+						<li v-for="attack in card.attacks" :key="attack.name.en">
+							<p class="tcg__cost"><span class="visually-hidden">{{ attack.cost ? fill(t.box.cost, { n: attack.cost }) : t.box.free }}</span><svg v-for="n in attack.cost" :key="n" viewBox="0 0 16 19" aria-hidden="true"><path :d="COIL" /></svg><i v-if="!attack.cost" aria-hidden="true">0</i></p>
+							<strong>{{ pick(attack.name) }}</strong>
+							<b v-if="attack.hit" class="tcg__hit">{{ pick(attack.hit) }}</b>
+							<p class="tcg__text">{{ pick(attack.text) }}</p>
+						</li>
+					</ul>
+					<dl class="tcg__stats">
+						<div><dt>{{ t.box.weak }}</dt><dd>{{ pick(card.weak) }}</dd></div>
+						<div><dt>{{ t.box.tough }}</dt><dd>{{ pick(card.tough) }}</dd></div>
+						<div v-if="card.combo"><dt>{{ t.box.combo }}</dt><dd><svg v-for="logo in card.combo" :key="logo" viewBox="0 0 24 24" role="img" :aria-label="t.box.logos[logo]"><path :d="logos[logo]" /></svg></dd></div>
+						<div><dt>{{ t.box.flee }}</dt><dd><span class="visually-hidden">{{ fill(t.box.springs, { n: card.flee }) }}</span><svg v-for="n in card.flee" :key="n" class="is-coil" viewBox="0 0 16 19" aria-hidden="true"><path :d="COIL" /></svg><i v-if="!card.flee" aria-hidden="true">0</i></dd></div>
+					</dl>
+					<p class="tcg__story">{{ pick(card.story) }}</p>
+				</div>
+				<p class="tcg__foot"><span>{{ card.credit ? pick(card.credit) : t.box.drawn }}</span><span class="tcg__number"><b>{{ String(number).padStart(3, '0') }}/{{ String(cards.length).padStart(3, '0') }}</b><svg viewBox="0 0 12 12" role="img" :aria-label="shiny ? t.box.shiny : t.box.rarity[card.rarity]"><circle v-if="card.rarity === 'common'" cx="6" cy="6" r="4" /><path v-else-if="card.rarity === 'uncommon'" d="M6 .8 11.200 6 6 11.200.8 6z" /><path v-else d="m6 .3 1.700 3.700 4 .5-3 2.700.8 4L6 9.200 2.500 11.200l.8-4-3-2.700 4-.5z" /></svg></span></p>
 				<span class="tcg__gloss" aria-hidden="true" />
 			</article>
 		</div>
+		<button v-if="pickable" type="button" class="tcg__pick" :aria-label="fill(t.box.look, { name: pick(card.name) })" @click="emit('pick')" />
 	</li>
 </template>

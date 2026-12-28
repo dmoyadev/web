@@ -259,6 +259,29 @@ export const sound = {
 			hiss(0.028, 0.13 + Math.random() * 0.12, 2400 + Math.random() * 1800, 1700, 1.4, i * 0.032 + Math.random() * 0.012);
 		}
 	},
+	/** The tip of the cut: a crumb of light, higher the further it gets. */
+	spark: (far = 0) => {
+		const f = note(6 + Math.round(far * 9), 523.2);
+		tone('sine', f, f, 0.24, 0.045);
+	},
+	/** Something is about to come out, and it is coming closer. */
+	charge: (length = 0.6) => {
+		hiss(length * 1.05, 0.34, 240, 3600, 0.8);
+		tone('sine', 130, 540, length, 0.16, 0, length * 0.8);
+		tone('triangle', 262, 1080, length, 0.05, 0, length * 0.8);
+	},
+	/** And here it is. */
+	burst: () => {
+		tone('sine', 150, 42, 0.42, 0.62);
+		hiss(0.6, 0.42, 3800, 420, 0.6);
+		[0, 2, 4, 5, 7, 9].forEach((s, i) => {
+			const f = note(s, 523.2);
+			tone('triangle', f, f, 0.7, 0.075, 0.03 + i * 0.04);
+			tone('sine', f * 2, f * 2, 0.9, 0.035, 0.06 + i * 0.04);
+		});
+	},
+	/** A card that leaves. */
+	swish: () => hiss(0.17, 0.26, 900, 3200, 0.8),
 	/** Something shiny. */
 	shine: () => [4, 6, 7, 9, 11].forEach((s, i) => {
 		const f = note(s, 523.2);
