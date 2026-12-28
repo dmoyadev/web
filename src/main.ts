@@ -6,4 +6,5 @@ import './styles/main.css';
 const lang: Lang = document.documentElement.lang === 'en' ? 'en' : 'es';
 /* In development there is nothing rendered yet */
 const make = document.querySelector('#app')!.childElementCount ? createSSRApp : createApp;
-make(App, { lang }).mount('#app');
+/* A task for reading the code and another one for this, so there is room for whatever comes up in between */
+setTimeout(() => make(App, { lang }).mount('#app'));

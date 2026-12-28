@@ -1,6 +1,7 @@
 {
 	"name": "Dani Moya, ingeniero de software en Jaén",
 	"short_name": "dmoyadev",
+	"description": "Proyectos, trabajo y charlas de Dani Moya, con muelles.",
 	"lang": "es",
 	"start_url": "./",
 	"display": "browser",

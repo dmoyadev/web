@@ -16,11 +16,12 @@ let resize: ResizeObserver | undefined;
 
 /** Cards pile up at the top. If one is taller than the screen, it stops lower so its links can still be reached. */
 function measure() {
+	const [most, step] = innerWidth < 760 ? [70, 3] : [84, 6];
+	const tops = nodes.map((el, i) => Math.min(most, innerHeight - el.offsetHeight - 14) + i * step);
 	for (const [i, el] of nodes.entries()) {
-		const top = Math.min(innerWidth < 760 ? 70 : 84, innerHeight - el.offsetHeight - 14);
-		el.style.setProperty('--top', `${top + i * (innerWidth < 760 ? 3 : 6)}px`);
+		el.style.setProperty('--top', `${tops[i]}px`);
 	}
-	pile();
+	requestAnimationFrame(pile);
 }
 
 function pile() {

@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue';
+import { sight } from '../lib/sight';
+import { awake } from '../lib/wake';
 import { sound } from '../sound';
 import { isCalm, onCalm } from '../motion/calm';
 import { Spring } from '../motion/spring';
@@ -7,7 +9,8 @@ import { onFrame } from '../motion/frame';
 
 /**
  * A headline whose letters are mounted like the ones on a shop sign: each one turns towards the pointer in 3D.
- * It is the font doing the work (Tilt Warp has two axes for it), so the text is still text.
+ * It is the font doing the work (Tilt Warp has two axes for it). The loose letters are painted by the CSS, so whoever reads
+ * the page without looking at it, a screen reader or a search engine, finds the text whole and only once.
  */
 const props = withDefaults(defineProps<{ text: string; tag?: 'h1' | 'h2' | 'p' }>(), { tag: 'h2' });
 const root = useTemplateRef<HTMLElement>('root');
@@ -29,6 +32,7 @@ let observer: IntersectionObserver | undefined;
 let resize: ResizeObserver | undefined;
 let uncalm: (() => void) | undefined;
 let visible = false;
+let up = false;
 const pointer = { x: 0, y: 0, near: false };
 let box = { left: 0, top: 0, width: 0, height: 0 };
 
@@ -112,7 +116,7 @@ function follow(e: PointerEvent) {
 
 /** Only while it can be seen, and only if things are allowed to move. */
 function play() {
-	const go = visible && !isCalm();
+	const go = up && visible && !isCalm();
 	if (go && !stop) {
 		measure();
 		stop = onFrame(frame);
@@ -126,12 +130,16 @@ function play() {
 }
 
 onMounted(() => {
-	observer = new IntersectionObserver(([entry]) => {
+	observer = sight(([entry]) => {
 		visible = entry!.isIntersecting;
 		shown.value ||= visible;
 		play();
-	}, { rootMargin: '0px 0px -8% 0px' });
+	}, '0px 0px -8% 0px');
 	uncalm = onCalm(play);
+	void awake().then(() => {
+		up = true;
+		play();
+	});
 	observer.observe(root.value!);
 	resize = new ResizeObserver(() => stop && measure());
 	resize.observe(root.value!);
@@ -149,6 +157,6 @@ onBeforeUnmount(() => {
 <template>
 	<component :is="tag" ref="root" class="tilt" :class="{ 'is-shown': shown }" @pointerdown="touch">
 		<span class="visually-hidden">{{ text }}</span>
-		<span class="tilt__text" aria-hidden="true"><template v-for="(word, w) in words" :key="`${text}-${w}`"><span class="tilt__word"><span v-for="(letter, i) in word" :key="i" class="tilt__letter" :style="{ '--i': words.slice(0, w).reduce((n, x) => n + x.length, 0) + i }">{{ letter }}</span></span>{{ ' ' }}</template></span>
+		<span class="tilt__text" aria-hidden="true"><template v-for="(word, w) in words" :key="`${text}-${w}`"><span class="tilt__word"><span v-for="(letter, i) in word" :key="i" class="tilt__letter" :data-letter="letter" :style="{ '--i': words.slice(0, w).reduce((n, x) => n + x.length, 0) + i }" /></span>{{ ' ' }}</template></span>
 	</component>
 </template>

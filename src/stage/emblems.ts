@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { isCalm } from '../motion/calm';
 import { Spring } from '../motion/spring';
-import { type OutlineName, outlines } from '../three/models/logos';
+import { type OutlineName, outlines, paints } from '../three/models/logos';
 import type { Art } from './arts';
 
 /** The arts of the cards about tools. The logos are the real ones, cut out of the official outlines and given some body. */
@@ -13,8 +13,36 @@ interface Cut {
 	depth: number;
 	/** Where its back is. */
 	z?: number;
+	/** It has to be smaller than the smallest round corner. Otherwise the corner turns inside out, and takes the face with it. */
 	bevel?: number;
 	extra?: THREE.MeshPhysicalMaterialParameters;
+	/** A gradient instead of a colour. */
+	paint?: string;
+}
+
+/** Stretches a grid of colours over a piece, as if it were printed from the front. */
+function print(part: THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial>, grid: string) {
+	const n = Math.sqrt(grid.length / 6);
+	const data = new Uint8Array(n * n * 4).fill(255);
+	for (let i = 0; i < n * n; i++) {
+		for (let j = 0; j < 3; j++) {
+			data[i * 4 + j] = Number.parseInt(grid.slice(i * 6 + j * 2, i * 6 + j * 2 + 2), 16);
+		}
+	}
+	const map = new THREE.DataTexture(data, n, n);
+	map.colorSpace = THREE.SRGBColorSpace;
+	map.minFilter = map.magFilter = THREE.LinearFilter;
+	map.needsUpdate = true;
+	const { position } = part.geometry.attributes as { position: THREE.BufferAttribute };
+	const { min, max } = new THREE.Box3().setFromBufferAttribute(position);
+	const at = (v: number, a: number, b: number) => (0.5 + ((v - a) / (b - a)) * (n - 1)) / n;
+	const uv = new Float32Array(position.count * 2);
+	for (let i = 0; i < position.count; i++) {
+		uv[i * 2] = at(position.getX(i), min.x, max.x);
+		uv[i * 2 + 1] = at(position.getY(i), min.y, max.y);
+	}
+	part.geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+	Object.assign(part.material, { map, emissiveMap: map });
 }
 
 /** A logo, layer by layer. It is 2 units wide, and it is centred on its own. */
@@ -25,7 +53,7 @@ export function emblem(name: OutlineName, cuts: Cut[]) {
 		return Array.from({ length: n.length / 2 }, (_, i) => new THREE.Vector2(n[i * 2]! / 1200, n[i * 2 + 1]! / 1200));
 	};
 	outlines[name].forEach((layer, i) => {
-		const { color, depth, z = 0, bevel = 0.045, extra } = cuts[i]!;
+		const { color, depth, z = 0, bevel = 0.045, extra, paint } = cuts[i]!;
 		const shapes = layer.map((text) => {
 			const [outline, ...holes] = text.split('|');
 			const shape = new THREE.Shape(points(outline!));
@@ -36,6 +64,9 @@ export function emblem(name: OutlineName, cuts: Cut[]) {
 		g.translate(0, 0, z + bevel);
 		const part = new THREE.Mesh(toCreasedNormals(g, 0.55), plastic(color, extra));
 		g.dispose();
+		if (paint) {
+			print(part, paint);
+		}
 		group.add(part);
 	});
 	return group;
@@ -101,13 +132,16 @@ export function typescript(scene: THREE.Scene): Art {
 
 /** Vitest, with the tests that pass. */
 export function vitest(scene: THREE.Scene): Art {
-	const logo = emblem('vitest', [{ color: '#22e07a', depth: 0.42, bevel: 0.07, extra: { emissive: '#0c8f45', emissiveIntensity: 0.35 } }]);
-	logo.scale.setScalar(0.92);
-	const ticks = Array.from({ length: 5 }, (_, i) => {
+	const logo = emblem('vitest', [
+		{ color: '#ffffff', depth: 0.24, z: -0.02, bevel: 0.026, paint: paints.vitest, extra: { emissive: '#ffffff', emissiveIntensity: 0.4 } },
+		{ color: '#ffffff', depth: 0.2, bevel: 0.026 },
+	]);
+	logo.scale.setScalar(1.36);
+	/* On both sides, so that nothing touches the logo */
+	const ticks = [[-1.82, 0.64], [1.8, 0.82], [-1.9, -0.44], [1.94, -0.02], [1.74, -0.84]].map(([x, y], i) => {
 		const mesh = tube([[-0.2, 0.02], [-0.05, -0.15], [0.24, 0.2]], 0.065, i % 2 ? '#fff05e' : '#7bff5e', 0);
 		scene.add(mesh);
-		const a = -0.55 + (i / 5) * Math.PI * 2;
-		return { mesh, x: Math.cos(a) * 1.62, y: Math.sin(a) * 0.82, z: -0.3 + (i % 3) * 0.3, pop: new Spring(1, { stiffness: 260, damping: 9 }), phase: i * 1.3 };
+		return { mesh, x: x!, y: y!, z: -0.5 + (i % 3) * 0.2, pop: new Spring(1, { stiffness: 260, damping: 9 }), phase: i * 1.3 };
 	});
 	scene.add(logo);
 	const hop = new Spring(0, { stiffness: 190, damping: 7 });

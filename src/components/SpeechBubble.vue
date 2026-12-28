@@ -15,7 +15,7 @@ function follow() {
 	if (!place || !el) {
 		return;
 	}
-	const { x, y, size, mode } = place;
+	const { x, y, size, mode, nook } = place;
 	const inner = el.firstElementChild as HTMLElement | null;
 	const h = inner?.offsetHeight ?? 60;
 	const w = inner?.offsetWidth ?? 200;
@@ -26,7 +26,7 @@ function follow() {
 	const beyond = innerWidth - x - size * 1.42;
 	const after = mode === 'end' ? beyond > 212 : mode === 'hero' && hasRoom(beyond);
 	const bx = after ? x + size * 1.42 : above ? Math.max(12 + w, Math.min(innerWidth - 12, x + w * 0.4)) : right;
-	const by = above && !after ? Math.max(66, y - size * 1.75 - h) : Math.max(70, Math.min(innerHeight - h - 12, y - h * (mode === 'hero' ? 0.8 : 0.5)));
+	const by = above && !after ? Math.max(66, y - size * 1.75 - h) : Math.max(70, Math.min(innerHeight - h - 12, y - h * (mode === 'hero' ? 0.8 : nook ? 0.1 : 0.5)));
 	el.style.transform = `translate(${bx.toFixed(1)}px, ${by.toFixed(1)}px)`;
 	el.dataset.side = after ? 'right' : above ? 'top' : 'left';
 	stage.value!.makeRoom(bubble.value && mode === 'hero' ? { x: after ? bx : bx - w, y: by, w, h } : null);

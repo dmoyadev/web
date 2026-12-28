@@ -4,10 +4,11 @@ import type { Dictionary } from './es';
 export const en: Dictionary = {
 	meta: {
 		title: 'Dani Moya, software engineer in Jaén',
-		description: 'The website of Dani Moya (dmoyadev), a software engineer from Jaén, Spain. He specialises in frontend and Vue, and gets on well with the rest. Projects, work and talks, all held together with springs.',
+		description: 'I’m Dani Moya (dmoyadev), a software engineer from Jaén, Spain, who specialises in frontend and Vue. Here are my projects, my work and my talks, on springs.',
 		skip: 'Skip to content',
 		newTab: '(opens in a new tab)',
 		image: 'The word “dani” written with colourful springs. The dot on the i is Dani’s head, wearing yellow headphones.',
+		card: 'The word “dani” written with colourful springs, with Dani’s head as the dot on the i. It says underneath: I make websites you’ll want to poke. Dani Moya, software engineer in Jaén, dmoya.dev.',
 	},
 	header: {
 		home: 'dmoyadev, back to top',
@@ -46,7 +47,7 @@ export const en: Dictionary = {
 		second: 'Second pack',
 		which: 'Which cards are on the table',
 		back: [
-			['Ingredients', 'Coffee, patience, Vue, TypeScript, Nuxt, PHP, Node.js and springs (lots of them).'],
+			['Ingredients', 'Patience, Vue, TypeScript, Nuxt, PHP, Node.js and springs (lots of them).'],
 			['Allergens', 'May contain traces of cat.'],
 			['Directions', 'Open, look, show off.'],
 			['Storage', 'Keep in a cool place. In Jaén, in August, we do what we can.'],
@@ -65,7 +66,7 @@ export const en: Dictionary = {
 		drawn: 'Illus. WebGL',
 		look: 'Take a closer look at the {name} card',
 		rarity: { common: 'Common', uncommon: 'Uncommon', rare: 'Rare', legend: 'Legendary' },
-		logos: { angular: 'Angular', css: 'CSS', cypress: 'Cypress', figma: 'Figma', firebase: 'Firebase', git: 'Git', html5: 'HTML', javascript: 'JavaScript', jest: 'Jest', mysql: 'MySQL', node: 'Node.js', nuxt: 'Nuxt', pinia: 'Pinia', react: 'React', sass: 'Sass', sqlite: 'SQLite', typescript: 'TypeScript', vite: 'Vite', vue: 'Vue' },
+		logos: { angular: 'Angular', css: 'CSS', cypress: 'Cypress', figma: 'Figma', firebase: 'Firebase', git: 'Git', html5: 'HTML', javascript: 'JavaScript', jest: 'Jest', mysql: 'MySQL', node: 'Node.js', nuxt: 'Nuxt', pinia: 'Pinia', react: 'React', sass: 'Sass', sqlite: 'SQLite', typescript: 'TypeScript', vite: 'Vite', vitest: 'Vitest', vue: 'Vue' },
 		shiny: 'Shiny',
 		small: 'Contains 6 cards from a set of 12. Hit points go up ten per year. No batteries, no assembly. For ages 0 to 99. Packed in Jaén, Spain.',
 		warning: 'Contains small parts. Seven of them are hidden around the site.',
@@ -161,7 +162,7 @@ export const en: Dictionary = {
 		mail: 'Copy my email',
 		mailCopied: 'Copied: {mail}',
 		github: 'GitHub',
-		coffee: 'Buy me a coffee',
+		treat: 'Buy me some cards',
 		neck: 'You’ve stretched me {px} pixels. According to CSS a pixel is 1/96 of an inch, so right now my neck is {m} metres long.',
 		letGo: 'Let me go',
 		made: 'Made in Jaén with Vue, Three.js and',
@@ -196,7 +197,7 @@ export const en: Dictionary = {
 	},
 	secrets: {
 		dizzy: ['Making me dizzy', 'Shake my head for a good while and see what happens.'],
-		headphones: ['Touching my headphones', 'The headphones aren’t just for show.'],
+		headphones: ['Touching my headphones', 'My headphones are a switch. Give them a tap, wherever you see me.', 'I took my headphones off because the sound is off. Tap my ear.'],
 		song: ['Playing “dani” letter by letter', 'The letters at the top make sounds. Try spelling me.'],
 		barcode: ['Scanning the barcode', 'They run it past the till and it beeps.'],
 		cats: ['Petting Tokyo and Río', 'There are two. One sleeps in a drawer, the other is waiting at the end.'],

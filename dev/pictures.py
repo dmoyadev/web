@@ -2,7 +2,7 @@
 
     python3 dev/pictures.py [folder]    writes in the project, or in another folder to look at them first
 
-It needs Pillow. The 32 px icon is the favicon.svg drawn at that size, so it is not made here.
+It needs Pillow.
 """
 import re
 import sys
@@ -37,6 +37,11 @@ def favicon():
         f'<g clip-path="url(#a)"><path fill="#ff5ed6" d="M0 0h40v40H0z"/><g transform="translate(1.600 3) scale(1.150)">{neck}{head}</g></g></svg>\n')
 
 
+def small():
+    tile = Image.open(RAW / 'favicon.png')
+    tile.save(place('public/favicon.ico'), sizes=[(16, 16), (32, 32), (48, 48)])
+
+
 def icons():
     raw = Image.open(RAW / 'icon.png')
 
@@ -54,25 +59,40 @@ def icons():
 
 def share(lang):
     picture = Image.open(RAW / f'og-{lang}.png').convert('RGB').resize((1200, 630), Image.LANCZOS)
-    picture.save(place(f'public/img/og-{lang}.jpg'), quality=86, optimize=True, progressive=True)
+    picture.save(place(f'public/img/og-{lang}.jpg'), quality=88, subsampling='4:4:4', optimize=True, progressive=True)
 
 
-def poster(name):
-    picture = Image.open(RAW / f'{name}.png')
+def first(name, small, large):
+    """The name in the first frame of the 3D. It is not trimmed, because where it goes depends on its edges."""
+    raw = Image.open(RAW / f'{name}.png')
+
+    def at(width):
+        return raw.resize((width, round(raw.height * width / raw.width)), Image.LANCZOS)
+
+    for width in (small, large):
+        at(width).save(place(f'src/assets/img/{name}-{width}.avif'), quality=46, subsampling='4:4:4')
+    at(min(large, 1400)).save(place(f'src/assets/img/{name}.webp'), quality=80, alpha_quality=90, method=6)
+
+
+def goodbye():
+    picture = Image.open(RAW / 'ea.png')
     left, top, right, bottom = picture.getbbox()
     air = 12
     picture = picture.crop((max(0, left - air), max(0, top - air), min(picture.width, right + air), min(picture.height, bottom + air)))
-    if name == 'dani':
-        picture = picture.resize((1600, round(picture.height * 1600 / picture.width)), Image.LANCZOS)
-    picture.save(place(f'src/assets/img/{name}.webp'), quality=82, alpha_quality=90, method=6)
+    picture.save(place('src/assets/img/ea.webp'), quality=82, alpha_quality=90, method=6)
 
 
 favicon()
+if there('favicon.png'):
+    small()
 if there('icon.png'):
     icons()
 for lang in ('es', 'en'):
     if there(f'og-{lang}.png'):
         share(lang)
-for name in ('dani', 'ea'):
-    if there(f'{name}.png'):
-        poster(name)
+if there('dani-wide.png'):
+    first('dani-wide', 1000, 1860)
+if there('dani-tall.png'):
+    first('dani-tall', 700, 1140)
+if there('ea.png'):
+    goodbye()

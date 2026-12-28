@@ -7,7 +7,6 @@ import TiltTitle from './components/TiltTitle.vue';
 import { LANG, type Lang, dictionaries } from './i18n';
 import { model } from './lib/models';
 import { initCalm } from './motion/calm';
-import { setFeel } from './motion/feel';
 import { initSound, sound } from './sound';
 import type { Dark } from './stage/dark';
 
@@ -43,7 +42,6 @@ function toggle() {
 
 onBeforeMount(initCalm);
 onMounted(async () => {
-	setFeel({});
 	initSound();
 	watch(lang, (to) => {
 		document.documentElement.lang = to;

@@ -32,6 +32,8 @@ export interface StageElements {
 	handle: HTMLElement;
 	/** The small print under the goodbye. The springs that rain there land on top of it. */
 	strip: HTMLElement;
+	/** An empty spot next to the button that lets go of him. */
+	nook: HTMLElement;
 	/** The staircase, one step per job. */
 	stairs: HTMLElement;
 	/** The camp, where he puts his neckerchief on. */
@@ -62,7 +64,11 @@ interface Box {
 }
 
 const GAP = 0.36;
+/** Where the header ends, in pixels. */
+const HEADER = 66;
 const RADIUS = 0.145;
+/** On windows taller than this his head goes above the name instead of on top of the i. The same as in `HeroSection.vue`. */
+const TALL = '(max-aspect-ratio: 4/5)';
 const NAME = ['d', 'a', 'n'] as const;
 const NAME_COLORS = [colors.yellow, colors.pink, colors.green];
 
@@ -100,7 +106,6 @@ export class Stage {
 	private readonly walker = new Walker();
 	private camp: Box = { x: 0, y: 0, w: 1, h: 1 };
 	private readonly neck: Coil;
-	private readonly neckDrop = { y: 0, v: 0, state: 'waiting' as 'waiting' | 'falling' | 'landed', squash: new Spring(1, { stiffness: 210, damping: 7 }) };
 	private mascot: Mascot | null = null;
 	private cat: Cat | null = null;
 	private readonly catRoll = new Spring(0, { stiffness: 110, damping: 6 });
@@ -123,6 +128,7 @@ export class Stage {
 	private home = { x: 0, y: 0, size: 50, roll: 0 };
 	private endXh = 100;
 	private endHome = { x: 0, y: 0, size: 50 };
+	private nook = { x: 0, y: 0, size: 0 };
 	private rail = { x: 0, size: 30, top: 100, bottom: 100 };
 	private sharpness = 1;
 	private readonly pace = { last: 0, spent: 0, frames: 0, before: 0, settled: false };
@@ -139,7 +145,12 @@ export class Stage {
 	private spin = 0;
 
 	private pointer = { x: -9999, y: -9999, vx: 0, vy: 0, seen: false, at: 0, touch: false };
-	private grabbed: { dx: number; dy: number; startX: number; startY: number; moved: number; mode: Mode } | null = null;
+	private grabbed: { dx: number; dy: number; startX: number; startY: number; moved: number; mode: Mode; touch: boolean } | null = null;
+	/** The pointer is on his headphones. */
+	private tempted = false;
+	private presses = 0;
+	/** How far down something is pulling him, in heads. */
+	private braced = 0;
 	private shaken = 0;
 	private feeling: { face: FaceName; until: number } | null = null;
 	private glance = { x: 0, y: 0, next: 2 };
@@ -233,21 +244,15 @@ export class Stage {
 			this.camera.updateProjectionMatrix();
 		}
 
-		/* The name */
+		/* The name. Everything is measured in letters, so it always has the shape of its picture (dev/pictures.mjs) and one can take over from the other */
 		const h = this.hero;
-		this.tall = h.w / h.h < 1.35;
+		this.tall = matchMedia(TALL).matches;
 		const total = 0.9 + 0.9 + 0.88 + 0.3 + GAP * 3;
-		if (this.tall) {
-			this.xh = Math.min(h.w / (total + RADIUS * 2 + 0.28), h.h / 3);
-			const size = Math.min((h.h - this.xh * 1.62) / 2.72, h.w * 0.19, 60 + this.xh * 0.36);
-			this.home.size = size;
-		} else {
-			this.xh = Math.min(h.w / (total + RADIUS * 2 + 0.1), h.h / 2.62);
-			this.home.size = this.xh * 0.5;
-		}
+		this.xh = this.tall ? Math.min(h.w / 4.75, h.h / 3.98) : Math.min(h.w / 5.2, h.h / 2.69);
 		const xh = this.xh;
-		const left = this.tall ? h.x + RADIUS * xh : h.x + (h.w - total * xh) / 2;
-		const floor = h.y + h.h - RADIUS * xh * 1.15;
+		this.home.size = xh * (this.tall ? 0.82 : 0.5);
+		const left = this.tall ? h.x + 0.18 * xh : h.x + (h.w - total * xh) / 2;
+		const floor = h.y + h.h - 0.19 * xh;
 		let x = 0;
 		this.letters.forEach((letter) => {
 			letter.layout(x, xh, RADIUS, xh < 130 ? 0.04 : 0.034);
@@ -257,7 +262,7 @@ export class Stage {
 		this.base.y = floor;
 		this.name.userData = { x: left, y: floor };
 		if (this.tall) {
-			this.home.x = Math.min(this.base.x - 0.3 * xh, h.x + h.w - this.home.size * 1.32);
+			this.home.x = this.base.x - 0.5 * xh;
 			this.home.y = floor - xh * 1.46 - this.home.size * 0.93;
 			this.home.roll = 0.08;
 		} else {
@@ -268,6 +273,8 @@ export class Stage {
 
 		this.neckRest = Math.hypot(this.home.x - this.base.x, this.base.y - this.home.y - this.home.size * 0.62) * 1.04;
 		this.layoutGoodbye();
+		const nook = page(this.el.nook);
+		this.nook = { x: nook.x + nook.w / 2, y: nook.y + nook.h * 0.6, size: Math.min(nook.w / 2.7, nook.h / 2.75) };
 
 		this.pile.resize(W, page(this.el.strip).y);
 		this.camp = page(this.el.camp);
@@ -483,7 +490,7 @@ export class Stage {
 				return;
 			}
 			handle.setPointerCapture(e.pointerId);
-			this.grabbed = { dx: this.x.value - e.clientX, dy: this.y.value - e.clientY, startX: e.clientX, startY: e.clientY, moved: 0, mode: this.mode };
+			this.grabbed = { dx: this.x.value - e.clientX, dy: this.y.value - e.clientY, startX: e.clientX, startY: e.clientY, moved: 0, mode: this.mode, touch: e.pointerType === 'touch' };
 			Object.assign(this.pointer, { x: e.clientX, y: e.clientY, vx: 0, vy: 0, seen: true, at: performance.now() });
 			this.squash.velocity -= 3;
 			this.touched();
@@ -503,10 +510,10 @@ export class Stage {
 			if (!this.grabbed) {
 				return;
 			}
-			const { moved } = this.grabbed;
+			const { moved, startX, startY, touch } = this.grabbed;
 			this.grabbed = null;
 			if (moved < 7) {
-				this.poke(this.pointer.x);
+				this.poke({ x: startX, y: startY, touch });
 			} else {
 				this.release();
 			}
@@ -708,12 +715,25 @@ export class Stage {
 		return this.walker.place;
 	}
 
+	/** Whether a point of the window is on his headphones. The smaller he is the easier it gets, and a finger gets some help. */
+	private onPhones(px: number, py: number, touch: boolean) {
+		const s = this.size.value;
+		const dx = (px - this.x.value) / s;
+		const dy = (this.y.value - py) / s;
+		const c = Math.cos(this.roll.value);
+		const n = Math.sin(this.roll.value);
+		const side = Math.abs(dx * c + dy * n);
+		const up = dy * c - dx * n;
+		return side > clamp(0.88 - (touch ? 8 : 3) / s, 0.5, 0.88) && side < 1.5 && up > -0.7 && up < 0.95;
+	}
+
 	/** A tap on the head. On the headphones, it is the sound switch. */
-	poke(at?: number) {
-		const side = at === undefined ? 0 : (at - this.x.value) / this.size.value;
-		if (Math.abs(side) > 0.92 && this.mode !== 'rail') {
+	poke(at?: { x: number; y: number; touch: boolean }) {
+		const side = at ? (at.x - this.x.value) / this.size.value : 0;
+		/* With the keyboard there is nowhere to aim at, so one press out of three goes to the headphones */
+		if (at ? this.onPhones(at.x, at.y, at.touch) : ++this.presses % 3 === 0) {
 			this.tell({ type: 'headphones' });
-			this.roll.velocity -= Math.sign(side) * 6;
+			this.roll.velocity -= Math.sign(side || 1) * 6;
 			return;
 		}
 		this.squash.velocity -= 9;
@@ -756,8 +776,14 @@ export class Stage {
 		}
 	}
 
+	/** Somebody is pressing the button that lets go of him: it pulls him down a bit more, and he can see it coming. */
+	brace(on: boolean) {
+		this.braced = on && !this.flight ? 0.55 : 0;
+	}
+
 	/** Lets go at the bottom of the page: up he goes. */
 	letGo() {
+		this.braced = 0;
 		if (this.flight) {
 			return;
 		}
@@ -783,8 +809,13 @@ export class Stage {
 	arrive(meshes: HeadMeshes, light?: HeadMeshes) {
 		this.mascot = new Mascot(meshes, light);
 		this.scene.add(this.mascot.group);
-		this.mascot.group.visible = false;
-		this.popOut();
+	}
+
+	/** Gets the shaders ready while the picture is still there, so nothing stops when they are needed. */
+	async warm() {
+		if (this.renderer.extensions.has('KHR_parallel_shader_compile')) {
+			await this.renderer.compileAsync(this.scene, this.camera);
+		}
 	}
 
 	arriveCat(meshes: CatMeshes) {
@@ -795,32 +826,6 @@ export class Stage {
 			this.cat.lynx(true);
 			wire(this.cat.group, true);
 		}
-	}
-
-	private popOut() {
-		if (!this.mascot || !this.entered || (!this.calm && this.neckDrop.state !== 'landed')) {
-			return;
-		}
-		this.mascot.group.visible = true;
-		const home = this.targetFor();
-		if (this.calm || this.mode !== 'hero') {
-			this.x.jump(home.x);
-			this.y.jump(home.y);
-			this.size.jump(home.size);
-			this.roll.jump(home.roll);
-			return;
-		}
-		/* Out of the i, like a jack-in-the-box */
-		this.x.jump(this.base.x);
-		this.y.jump(this.base.y - this.scroll - this.xh * 0.75);
-		this.x.target = home.x;
-		this.y.target = home.y;
-		this.size.jump(home.size * 0.12);
-		this.y.velocity = -this.xh * 9;
-		this.roll.jump(0.5);
-		this.neckDrop.squash.velocity = 7;
-		this.feel('happy', 2.4);
-		this.nudge(0.8);
 	}
 
 	start() {
@@ -836,32 +841,45 @@ export class Stage {
 		this.frame = requestAnimationFrame(loop);
 	}
 
-	/** The coils fall into place one after the other. */
+	/**
+	 * Takes over from the picture. First everything is where the picture had it, and then it comes alive: the letters jump
+	 * out of it one after the other, and he crouches to jump the last.
+	 */
 	enter() {
-		if (this.entered) {
+		if (this.entered || !this.mascot) {
 			return;
 		}
 		this.entered = true;
-		if (this.calm || scrollY > this.vh * 0.8) {
-			for (const letter of this.letters) {
-				letter.settle();
-			}
-			this.neckDrop.state = 'landed';
-			this.neck.mesh.visible = true;
-			for (const bit of this.bits) {
-				bit.enter(0);
-			}
-			this.popOut();
+		this.scroll = this.lastScroll = scrollY;
+		const quiet = this.calm || this.scroll > this.vh * 0.1;
+		const { xh } = this;
+		for (const letter of this.letters) {
+			letter.settle();
+		}
+		this.neck.mesh.visible = true;
+		const place = this.targetFor();
+		this.x.jump(place.x);
+		this.y.jump(place.y);
+		this.size.jump(place.size);
+		this.roll.jump(place.roll);
+		this.advance(1 / 60);
+		this.start();
+		this.bits.forEach((bit, i) => bit.enter(quiet ? 0 : 0.3 + i * 0.05));
+		if (quiet) {
 			return;
 		}
-		this.letters.forEach((letter, i) => this.later(0.08 + i * 0.105, () => letter.fall(this.base.y + this.xh)));
-		this.later(0.4, () => {
-			this.neckDrop.state = 'falling';
-			this.neckDrop.y = this.base.y + this.xh;
-			this.neckDrop.v = 0;
-			this.neck.mesh.visible = true;
+		this.letters.forEach((letter, i) => this.later(0.06 + i * 0.1, () => letter.hop(Math.sqrt(xh) * 108)));
+		this.later(0.3, () => {
+			this.braced = 1.15;
 		});
-		this.bits.forEach((bit, i) => bit.enter(0.55 + i * 0.05));
+		this.later(0.6, () => {
+			this.braced = 0;
+			this.y.velocity -= xh * 8;
+			this.feel('happy', 2.4);
+			for (const bit of this.bits) {
+				bit.shake(0.8);
+			}
+		});
 	}
 
 	stop() {
@@ -879,7 +897,7 @@ export class Stage {
 
 	/** Where his head is, for whoever wants to go next to it. */
 	get place() {
-		return { x: this.x.value, y: this.y.value, size: this.size.value, mode: this.mode };
+		return { x: this.x.value, y: this.y.value, size: this.size.value, mode: this.mode, nook: this.mode === 'end' && this.targetFor().g > 0.5 };
 	}
 
 	/** The loose springs hide while there is something to read where they are. In pixels of the window. */
@@ -914,13 +932,22 @@ export class Stage {
 		let x = mix(home.x, rail.x, t);
 		let y = mix(heroY, railY, t);
 		let size = mix(home.size, rail.size, t);
-		const f = smooth(vh * 0.95, vh * 0.35, this.end.y + this.end.h * 0.35 - scroll);
+		/* When his place in the goodbye goes out through the top of the window, he comes down to the button that lets go of him */
+		const left = smooth(HEADER + endHome.size * 1.7, HEADER + endHome.size * 0.4, endHome.y - scroll);
+		const f = smooth(vh * 0.95, vh * 0.35, this.end.y + this.end.h * 0.35 - scroll) * (1 - left);
 		if (f > 0) {
 			x = mix(x, endHome.x, f);
 			y = mix(y, endHome.y - scroll, f);
 			size = mix(size, endHome.size, f);
 		}
-		return { x, y, size, t, f, roll: home.roll * (1 - t) };
+		const { nook } = this;
+		const g = nook.size > 0 ? left * smooth(vh * 1.02, vh * 0.82, nook.y - scroll) : 0;
+		if (g > 0) {
+			x = mix(x, nook.x, g);
+			y = mix(y, nook.y - scroll, g);
+			size = mix(size, nook.size, g);
+		}
+		return { x, y, size, t, f, g, roll: home.roll * (1 - t) - 0.2 * g };
 	}
 
 	private tick(now: number) {
@@ -971,14 +998,13 @@ export class Stage {
 		this.pointer.vy *= Math.exp(-dt * 6);
 
 		const target = this.targetFor();
-		const mode: Mode = target.f > 0.5 ? 'end' : target.t > 0.5 ? 'rail' : 'hero';
+		const mode: Mode = target.f > 0.5 || target.g > 0.5 ? 'end' : target.t > 0.5 ? 'rail' : 'hero';
 		if (mode !== this.mode) {
 			this.mode = mode;
 			this.el.handle.dataset.mode = mode;
 			this.tell({ type: 'mode', mode });
 		}
 
-		this.updateNeckDrop(dt);
 		this.updateHead(dt, target, moved);
 
 		/* The name */
@@ -995,9 +1021,6 @@ export class Stage {
 			if (this.wave < 0 && !calm && this.mode === 'hero') {
 				this.wave = 5.5;
 				this.letters.forEach((letter, i) => this.later(i * 0.17, () => letter.pluck(letter.char === 'n' ? 0 : 1, 0.55)));
-				this.later(0.52, () => {
-					this.neckDrop.squash.velocity += 1.1;
-				});
 			}
 			for (const letter of this.letters) {
 				if (letter.step(dt)) {
@@ -1045,7 +1068,7 @@ export class Stage {
 			}
 			this.updateCat(dt);
 			if (this.scroll > this.pageHeight - this.vh * 1.35) {
-				this.pile.rain(this.scroll, calm);
+				this.pile.rain(this.scroll, calm, this.x.value, this.size.value * 1.5);
 			}
 			this.pile.group.visible = this.pile.active;
 			if (this.pile.active) {
@@ -1152,38 +1175,21 @@ export class Stage {
 		}
 	}
 
-	private updateNeckDrop(dt: number) {
-		const d = this.neckDrop;
-		if (d.state === 'falling') {
-			d.v -= 5200 * dt;
-			d.y += d.v * dt;
-			if (d.y <= 0) {
-				d.y = 0;
-				d.state = 'landed';
-				d.squash.velocity = -9;
-				if (!this.mascot) {
-					d.squash.target = 1;
-				}
-				this.later(0.19, () => this.popOut());
-			}
-		}
-		d.squash.step(dt);
-	}
-
 	private updateHead(dt: number, target: ReturnType<Stage['targetFor']>, moved: number) {
 		const { mascot, x, y, size, roll, calm } = this;
-		const ready = mascot?.group.visible;
 		const t = this.time;
-		const loose = target.t < 0.5 || target.f > 0.5;
+		/* Hanging at the end of the page, in either of his two places there */
+		const down = Math.max(target.f, target.g);
+		const loose = target.t < 0.5 || down > 0.5;
 		const held = this.grabbed && this.grabbed.moved > 4 ? this.grabbed : null;
 
 		let gx = target.x;
 		let gy = target.y;
 		let k = mix(150, 240, target.t);
 		let c = mix(8.5, 24, target.t);
-		if (target.f > 0) {
-			k = mix(k, 170, target.f);
-			c = mix(c, 11, target.f);
+		if (down > 0) {
+			k = mix(k, 170, down);
+			c = mix(c, 11, down);
 		}
 		if (held) {
 			const px = this.pointer.x + held.dx;
@@ -1204,6 +1210,8 @@ export class Stage {
 			k = 520;
 			c = 34;
 			this.shaken += (Math.hypot(this.pointer.vx, this.pointer.vy) / 5400) * dt * 5;
+		} else if (this.braced) {
+			gy += target.size * this.braced;
 		}
 		if (this.flight) {
 			const p = Math.sin(Math.PI * clamp(this.flight.t));
@@ -1226,8 +1234,8 @@ export class Stage {
 		/* In the hero he scrolls with the page; only what is left over is spring */
 		if (target.t < 1 && !held && !this.flight) {
 			y.value -= moved * (1 - target.t);
-		} else if (target.f > 0 && !held && !this.flight) {
-			y.value -= moved * target.f;
+		} else if (down > 0 && !held && !this.flight) {
+			y.value -= moved * down;
 		}
 		const wasX = x.velocity;
 		const wasY = y.velocity;
@@ -1254,19 +1262,19 @@ export class Stage {
 		const gone = smooth(0, this.vh * 0.42, -60 - baseY);
 		const inside = clamp((baseY + 60) / (this.vh * 0.32));
 		const over = baseY < -60;
-		const sx = over ? mix(this.base.x, x.value, gone) : this.base.x;
+		/* Next to the button there is text above him: his neck goes down the edge of the window and turns at the end */
+		const close = target.g;
+		const sx = over ? mix(this.base.x, mix(x.value, this.rail.x, close), gone) : this.base.x;
 		const sy = over ? -60 : baseY;
-		const chin = ready ? 0.62 * (1 - target.t) * size.value : 0;
+		const chin = 0.62 * (1 - target.t) * size.value;
 		const angle = roll.value;
-		const stub = this.neckDrop;
-		/* Without a head the i is only a stem */
-		const topX = ready ? x.value + Math.sin(angle) * chin : this.base.x;
-		const topY = ready ? y.value + Math.cos(angle) * chin : baseY - xh * (stub.state === 'landed' ? 0.98 * Math.max(0.35, stub.squash.value) : 0.5) - stub.y;
+		const topX = x.value + Math.sin(angle) * chin;
+		const topY = y.value + Math.cos(angle) * chin;
 		const wx = (v: number) => v - this.W / 2;
 		const wy = (v: number) => this.H / 2 - v;
-		const length = Math.hypot(topX - sx, topY - (sy - stub.y));
-		this.a.set(wx(sx), wy(sy - stub.y), 0);
-		this.d.set(wx(topX), wy(topY), ready ? -0.08 * size.value : 0);
+		const length = Math.hypot(topX - sx, topY - sy);
+		this.a.set(wx(sx), wy(sy), 0);
+		this.d.set(wx(topX), wy(topY), -0.08 * size.value);
 		const startUp = over ? -length * 0.3 * gone : length * (this.tall ? 0.55 : 0.42) * inside;
 		this.b.set(this.a.x, this.a.y + startUp, 0);
 		/* It enters his head from below on the i, and from above on the rail */
@@ -1275,12 +1283,17 @@ export class Stage {
 		const dirY = mix(sy > topY ? 1 : -1, Math.cos(angle), fromBelow);
 		const lead = length * (this.tall ? mix(0.36, 0.24, fromBelow) : 0.36);
 		this.c.set(this.d.x - dirX * lead, this.d.y - dirY * lead, this.d.z);
+		if (close > 0) {
+			this.b.y = mix(this.b.y, this.d.y + size.value * 2.1, close);
+			this.c.x = mix(this.c.x, mix(this.a.x, this.d.x, 0.12), close);
+			this.c.y = mix(this.c.y, this.d.y + size.value * 2.7, close);
+		}
 		const bow = this.bow.value * (1 - target.t * 0.8);
 		this.b.x += bow;
 		this.c.x -= bow * 0.4;
 		const real = bend(this.neck.points, this.a, this.b, this.c, this.d);
 		const u = this.neck.uniforms;
-		const railCoil = this.W < 700 ? 6.5 : 10;
+		const railCoil = (this.W < 700 ? 6.5 : 10) * (1 + 0.25 * close);
 		const thick = xh < 130 ? 0.04 : 0.034;
 		const end = target.f;
 		const fat = mix(target.t, 0, end);
@@ -1333,6 +1346,8 @@ export class Stage {
 				this.rush = -9;
 				this.tell({ type: 'fast' });
 			}
+		} else if (this.braced) {
+			face = 'surprised';
 		} else if (this.mode === 'end') {
 			face = 'happy';
 		} else if (recent && Math.hypot(this.pointer.x - x.value, this.pointer.y - y.value) < size.value * 1.5) {
@@ -1358,8 +1373,15 @@ export class Stage {
 		g.scale.set(s / Math.sqrt(sq), s * sq, s / Math.sqrt(sq));
 
 		/* The button that goes with him */
-		const reach = Math.max(48, s * 2.5);
-		const style = this.el.handle.style;
+		const reach = Math.max(48, s * 2.6);
+		const { pointer, el: { handle } } = this;
+		const tempted = !this.grabbed && pointer.seen && !pointer.touch && this.onPhones(pointer.x, pointer.y, false);
+		if (tempted !== this.tempted) {
+			this.tempted = tempted;
+			handle.toggleAttribute('data-phones', tempted);
+			mascot.tempt(tempted);
+		}
+		const { style } = handle;
 		style.width = style.height = `${reach}px`;
 		style.transform = `translate(${x.value - reach / 2}px, ${y.value - reach / 2}px)`;
 	}

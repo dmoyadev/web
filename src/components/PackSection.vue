@@ -7,6 +7,8 @@ import { cardBack } from '../lib/cardback';
 import { model } from '../lib/models';
 import { bubble, hush, say } from '../lib/say';
 import { secrets } from '../lib/secrets';
+import { inTurn, settled } from '../lib/turns';
+import { whenNear } from '../lib/wake';
 import { isCalm } from '../motion/calm';
 import { sound } from '../sound';
 import type { CardView } from '../stage/arts';
@@ -14,20 +16,25 @@ import type { Pack } from '../stage/pack';
 import type { Show } from '../stage/show';
 import type { workshop } from '../stage/workshop';
 import CardShow from './CardShow.vue';
-import SillyThings from './SillyThings.vue';
+import Things from './SillyThings.vue';
 import SpringButton from './SpringButton.vue';
 import TiltTitle from './TiltTitle.vue';
-import TradingCard from './TradingCard.vue';
+import Card from './TradingCard.vue';
+
+const TradingCard = inTurn(async () => Card);
+const SillyThings = inTurn(async () => Things);
 
 const { t, lang, fill } = useText();
 const table = useTemplateRef<HTMLElement>('table');
 const canvas = useTemplateRef<HTMLCanvasElement>('canvas');
 const deck = useTemplateRef<HTMLElement>('deck');
-const items = useTemplateRef<InstanceType<typeof TradingCard>[]>('items');
+const items = useTemplateRef<InstanceType<typeof Card>[]>('items');
 const theatre = useTemplateRef<InstanceType<typeof CardShow>>('theatre');
 /** Closed only once there is a pack to open. Without JavaScript or WebGL all the cards are on the table from the start. */
 const mounted = ref(false);
 const bare = ref(false);
+/** The big stage is not built until there is something to show on it. */
+const staged = ref(false);
 const busy = ref(false);
 /** How many packs have been opened. */
 const count = ref(0);
@@ -56,7 +63,7 @@ const exits: ((() => void) | undefined)[] = [];
 let exit: (() => void) | undefined;
 /** The card that was up close, so the keyboard carries on from there. */
 let last: HTMLElement | null = null;
-let watcher: IntersectionObserver | undefined;
+let ignore: (() => void) | undefined;
 let size: ResizeObserver | undefined;
 
 const idle = () => new Promise<void>(resolve => ('requestIdleCallback' in window ? requestIdleCallback(() => resolve(), { timeout: 260 }) : setTimeout(resolve, 40)));
@@ -75,6 +82,7 @@ async function prepare() {
 		bare.value = true;
 		return;
 	}
+	staged.value = true;
 	await print();
 	if (!canvas.value) {
 		return;
@@ -339,21 +347,23 @@ watch(lang, async () => {
 }, { flush: 'post' });
 
 onMounted(() => {
-	mounted.value = true;
-	watcher = new IntersectionObserver(([entry]) => {
-		if (entry!.isIntersecting) {
-			watcher?.disconnect();
-			ready ??= prepare();
+	/* The cards have a turn of their own, and until then they still have to be as the server wrote them */
+	void settled().then(() => {
+		if (!deck.value) {
+			return;
 		}
-	}, { rootMargin: '900px' });
-	watcher.observe(table.value!);
-	size = new ResizeObserver(() => {
-		rolls.value = deck.value!.scrollWidth > deck.value!.clientWidth + 4;
+		mounted.value = true;
+		size = new ResizeObserver(() => {
+			rolls.value = deck.value!.scrollWidth > deck.value!.clientWidth + 4;
+		});
+		size.observe(deck.value);
 	});
-	size.observe(deck.value!);
+	ignore = whenNear(table.value!, 900, () => {
+		ready ??= prepare();
+	});
 });
 onBeforeUnmount(() => {
-	watcher?.disconnect();
+	ignore?.();
 	size?.disconnect();
 	cancelAnimationFrame(frame);
 	exit?.();
@@ -392,6 +402,6 @@ onBeforeUnmount(() => {
 				<SillyThings />
 			</div>
 		</div>
-		<CardShow v-if="mounted" ref="theatre" :cards="drawn" :shiny="shiny" :carry="carry" @opened="counted" @leaving="receive" @closed="closed" @another="another" />
+		<CardShow v-if="staged" ref="theatre" :cards="drawn" :shiny="shiny" :carry="carry" @opened="counted" @leaving="receive" @closed="closed" @another="another" />
 	</section>
 </template>

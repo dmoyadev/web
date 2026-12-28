@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue';
 import { useText } from '../i18n';
+import { number } from '../i18n/format';
 import { email, hasEmail } from '../lib/email';
 import { labOpen, toggleLab } from '../lib/lab';
 import { stage } from '../lib/say';
@@ -12,17 +13,14 @@ const { t, lang, fill } = useText();
 const section = useTemplateRef<HTMLElement>('section');
 const word = useTemplateRef<HTMLElement>('word');
 const strip = useTemplateRef<HTMLElement>('strip');
+const nook = useTemplateRef<HTMLElement>('nook');
 const neck = ref(9600);
-const lost = ref('404.html');
+const lost = ref('/404.html');
 const copied = ref('');
 let timer: ReturnType<typeof setInterval> | undefined;
 let forget: ReturnType<typeof setTimeout> | undefined;
 
-const line = computed(() => {
-	const n = new Intl.NumberFormat(lang.value === 'es' ? 'es-ES' : 'en-GB', { useGrouping: 'always' } as Intl.NumberFormatOptions);
-	const m = new Intl.NumberFormat(lang.value === 'es' ? 'es-ES' : 'en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-	return fill(t.value.end.neck, { px: n.format(neck.value), m: m.format((neck.value / 96) * 0.0254) });
-});
+const line = computed(() => fill(t.value.end.neck, { px: number(lang.value, neck.value), m: number(lang.value, (neck.value / 96) * 0.0254, 2) }));
 
 function letGo() {
 	if (stage.value) {
@@ -69,7 +67,7 @@ onBeforeUnmount(() => {
 	clearInterval(timer);
 	clearTimeout(forget);
 });
-defineExpose({ section, word, strip });
+defineExpose({ section, word, strip, nook });
 </script>
 
 <template>
@@ -81,16 +79,18 @@ defineExpose({ section, word, strip });
 				<p>{{ t.end.what }}</p>
 				<p class="end__ask">{{ t.end.text }}</p>
 				<div class="buttons">
-					<SpringButton href="https://www.linkedin.com/in/dmoyadev/">{{ t.end.linkedin }}</SpringButton>
+					<SpringButton href="https://www.linkedin.com/in/dmoyadev/" rel="me noopener">{{ t.end.linkedin }}</SpringButton>
 					<SpringButton v-if="hasEmail" class="end__mail" color="ink" @click="copy">{{ copied || t.end.mail }}</SpringButton>
 					<span class="visually-hidden" role="status">{{ copied }}</span>
-					<CoilLink href="https://github.com/dmoyadev">{{ t.end.github }}</CoilLink>
-					<CoilLink href="https://buymeacoffee.com/dmoyadev">{{ t.end.coffee }}</CoilLink>
+					<CoilLink href="https://github.com/dmoyadev" rel="me noopener">{{ t.end.github }}</CoilLink>
+					<CoilLink href="https://buymeacoffee.com/dmoyadev">{{ t.end.treat }}</CoilLink>
 				</div>
 			</div>
 			<div class="end__neck">
 				<p>{{ line }}</p>
-				<SpringButton color="pink" @click="letGo">{{ t.end.letGo }}</SpringButton>
+				<SpringButton color="pink" @pointerdown="stage?.brace(true)" @pointerup="stage?.brace(false)" @pointercancel="stage?.brace(false)" @pointerleave="stage?.brace(false)" @click="letGo">{{ t.end.letGo }}</SpringButton>
+				<!-- He comes down here when the window is too small to see the goodbye and this button at the same time -->
+				<div ref="nook" class="end__nook" aria-hidden="true" />
 			</div>
 		</div>
 		<div ref="strip" class="strip">

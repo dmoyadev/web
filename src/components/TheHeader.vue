@@ -2,6 +2,7 @@
 import { onMounted, ref } from 'vue';
 import { type Lang, useText } from '../i18n';
 import { labOpen, toggleLab } from '../lib/lab';
+import { sight } from '../lib/sight';
 import { initSound, isSoundOn, onSound, setSound, sound } from '../sound';
 import LangSwitch from './LangSwitch.vue';
 import LogoMark from './LogoMark.vue';
@@ -18,7 +19,7 @@ onMounted(() => {
 	onSound((v) => {
 		on.value = v;
 	});
-	const watch = new IntersectionObserver((entries) => {
+	const watch = sight((entries) => {
 		for (const e of entries) {
 			if (e.isIntersecting) {
 				active.value = e.target.id;
@@ -26,7 +27,7 @@ onMounted(() => {
 				active.value = '';
 			}
 		}
-	}, { rootMargin: '-45% 0px -50% 0px' });
+	}, '-45% 0px -50% 0px');
 	for (const [, id] of sections) {
 		const el = document.getElementById(id);
 		if (el) {

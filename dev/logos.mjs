@@ -65,6 +65,25 @@ const solids = await page.evaluate(async (files) => {
 		return [name, drawn.filter((l, i) => i === drawn.findIndex(m => m.join() === l.join()))];
 	});
 }, names.map(name => ({ name, text: read(name), plate: plates.has(name) })));
+/* The one with a gradient takes it along as a grid of colours, seen through the box of its first shape */
+const GRID = 12;
+const paints = await page.evaluate(async ({ files, GRID }) => Object.fromEntries(await Promise.all(files.map(async ({ name, text, shape }) => {
+	const img = new Image();
+	img.src = `data:image/svg+xml,${encodeURIComponent(text.replace('<svg ', '<svg preserveAspectRatio="none" '))}`;
+	await img.decode();
+	const [w, h] = new DOMParser().parseFromString(text, 'image/svg+xml').documentElement.getAttribute('viewBox').split(' ').slice(2).map(Number);
+	document.body.insertAdjacentHTML('beforeend', shape);
+	const box = document.body.lastElementChild.querySelector('path').getBBox();
+	const canvas = Object.assign(document.createElement('canvas'), { width: GRID * 10, height: GRID * 10 });
+	const c = canvas.getContext('2d');
+	const zoom = [canvas.width / box.width, canvas.height / box.height];
+	c.drawImage(img, -box.x * zoom[0], -box.y * zoom[1], w * zoom[0], h * zoom[1]);
+	/* From the bottom up, like the textures */
+	return [name, Array.from({ length: GRID * GRID }, (_, i) => {
+		const { data } = c.getImageData((i % GRID) * 10 + 5, (GRID - 1 - Math.floor(i / GRID)) * 10 + 5, 1, 1);
+		return [...data.slice(0, 3)].map(v => v.toString(16).padStart(2, '0')).join('');
+	}).join('')];
+}))), { files: readdirSync(new URL('paint/', raw)).map(f => ({ name: f.replace('.svg', ''), text: readFileSync(new URL(`paint/${f}`, raw), 'utf8'), shape: read(f.replace('.svg', '')) })), GRID });
 await browser.close();
 
 const flat = readdirSync(new URL('flat/', raw)).sort().map(f => [f.replace('.svg', ''), readFileSync(new URL(`flat/${f}`, raw), 'utf8').match(/ d="([^"]+)"/)[1]]);
@@ -86,5 +105,10 @@ ${solids.map(([name, layers]) => `	${key(name)}: [\n${layers.map(shapes => `		[$
 };
 
 export type OutlineName = keyof typeof outlines;
+
+/** Colours of the ones with a gradient: a square grid, from the bottom left corner. */
+export const paints = {
+${Object.entries(paints).map(([name, grid]) => `	${key(name)}: ${quote(grid)},`).join('\n')}
+};
 `);
 console.log(solids.map(([name, layers]) => `${name}: ${layers.map(s => `${s.length} shapes, ${s.join('|').split(/[ |]/).length / 2} points`).join(' / ')}`).join('\n'));

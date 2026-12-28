@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, useTemplateRef } from 'vue';
+import { onBeforeUnmount, onMounted, useTemplateRef } from 'vue';
 import { type Job, jobs } from '../data/work';
 import { useText } from '../i18n';
+import { month } from '../i18n/format';
 import { stage } from '../lib/say';
+import { sight } from '../lib/sight';
 import { onFrame } from '../motion/frame';
 import CampBlock from './CampBlock.vue';
 import TiltTitle from './TiltTitle.vue';
@@ -11,11 +13,7 @@ import TiltTitle from './TiltTitle.vue';
 const { t, lang, pick } = useText();
 const stairs = useTemplateRef<HTMLElement>('stairs');
 
-const month = computed(() => {
-	const f = new Intl.DateTimeFormat(lang.value === 'es' ? 'es-ES' : 'en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' });
-	return (date: string) => (date.length > 4 ? f.format(new Date(`${date}-01`)).replace('.', '') : date);
-});
-const when = (job: Job) => [month.value(job.from), job.to ? month.value(job.to) : t.value.work.now] as const;
+const when = (job: Job) => [month(lang.value, job.from, true), job.to ? month(lang.value, job.to, true) : t.value.work.now] as const;
 
 /** The spring is painted by the stage; this is the button that goes with it. */
 const push = useTemplateRef<HTMLButtonElement>('push');
@@ -31,7 +29,7 @@ function follow() {
 	}
 }
 onMounted(() => {
-	watcher = new IntersectionObserver(([entry]) => {
+	watcher = sight(([entry]) => {
 		stop?.();
 		stop = entry!.isIntersecting ? onFrame(follow) : undefined;
 	});

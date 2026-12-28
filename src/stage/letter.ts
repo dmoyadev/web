@@ -83,7 +83,16 @@ export class Letter {
 		this.pose(this.bundle, false);
 	}
 
-	/** Straight to its place, for people who asked for less motion. */
+	/** Jumps from where it is, curls up in the air and unfolds again when it lands. */
+	hop(speed: number) {
+		if (this.state === 'letter' && !this.grab) {
+			this.state = 'falling';
+			this.dropV = speed;
+			this.pose(this.bundle);
+		}
+	}
+
+	/** Straight to its place: for people who asked for less motion, and to take over from its picture. */
 	settle() {
 		this.state = 'letter';
 		this.coil.mesh.visible = true;

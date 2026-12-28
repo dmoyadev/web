@@ -7,7 +7,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#131415">
 <meta name="color-scheme" content="dark">
-<script>document.documentElement.className = 'js';</script>
+<script>
+/* `brief`: only what can be seen is laid out at first. Not for those who come to a certain place, which has to be where it will stay */
+document.documentElement.className = location.hash || performance.getEntriesByType('navigation')[0]?.type !== 'navigate' ? 'js' : 'js brief';
+</script>
 </head>
 <body>
 <div id="app"><!--app--></div>

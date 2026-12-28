@@ -3,7 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue';
 import { useText } from '../i18n';
 import { lynxOn } from '../lib/lynx';
 import { SECRETS, type Secret, secrets } from '../lib/secrets';
-import { sound } from '../sound';
+import { isSoundOn, onSound, sound } from '../sound';
 
 /** The seven silly things: a sticker for each one you have found and a clue for the rest. */
 const { t, fill } = useText();
@@ -22,6 +22,13 @@ const icons: Record<Secret, string> = {
 	asleep: 'M7.500 10.500h8l-8 9.500h8M18.500 14.500h6l-6 7.500h6',
 };
 
+/** Without sound he takes his headphones off, and then the clue has to be a different one. */
+const quiet = ref(false);
+const clueOf = (secret: Secret) => {
+	const [, clue, other] = t.value.secrets[secret]!;
+	return quiet.value && other ? other : clue;
+};
+
 const current = computed(() => {
 	const at = tip.value;
 	if (!at) {
@@ -31,13 +38,9 @@ const current = computed(() => {
 	if (!secret) {
 		return { kind: '', text: all.value ? t.value.box.prizeOpen : t.value.box.prize };
 	}
-	const [name, clue] = t.value.secrets[secret]!;
-	return found.value.includes(secret) ? { kind: t.value.box.foundOne, text: name } : { kind: t.value.box.clue, text: clue };
+	return found.value.includes(secret) ? { kind: t.value.box.foundOne, text: t.value.secrets[secret]![0] } : { kind: t.value.box.clue, text: clueOf(secret) };
 });
-const label = (secret: Secret) => {
-	const [name, clue] = t.value.secrets[secret]!;
-	return found.value.includes(secret) ? `${t.value.box.foundOne}: ${name}` : `${t.value.box.clue}: ${clue}`;
-};
+const label = (secret: Secret) => (found.value.includes(secret) ? `${t.value.box.foundOne}: ${t.value.secrets[secret]![0]}` : `${t.value.box.clue}: ${clueOf(secret)}`);
 
 /** Above its icon, but never off the screen. */
 function show(index: number, e: Event) {
@@ -68,11 +71,17 @@ function outside(e: Event) {
 	}
 }
 const key = (e: KeyboardEvent) => e.key === 'Escape' && hide();
+let still: (() => void) | undefined;
 onMounted(() => {
+	quiet.value = !isSoundOn();
+	still = onSound((on) => {
+		quiet.value = !on;
+	});
 	addEventListener('pointerdown', outside, { passive: true });
 	addEventListener('keydown', key);
 });
 onBeforeUnmount(() => {
+	still?.();
 	removeEventListener('pointerdown', outside);
 	removeEventListener('keydown', key);
 });

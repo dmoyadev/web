@@ -2,10 +2,11 @@
 export const es = {
 	meta: {
 		title: 'Dani Moya, ingeniero de software en Jaén',
-		description: 'La web de Dani Moya (dmoyadev), ingeniero de software en Jaén. Especialista en frontend y en Vue, y con mano para lo demás. Proyectos, trabajo y charlas, todo sujeto con muelles.',
+		description: 'Soy Dani Moya (dmoyadev), ingeniero de software en Jaén, especializado en frontend y en Vue. Aquí están mis proyectos, mi trabajo y mis charlas, con muelles.',
 		skip: 'Saltar al contenido',
 		newTab: '(se abre en otra pestaña)',
 		image: 'La palabra «dani» escrita con muelles de colores. El punto de la i es la cabeza de Dani, con sus cascos amarillos.',
+		card: 'La palabra «dani» escrita con muelles de colores, con la cabeza de Dani como punto de la i. Debajo pone: Hago webs que da gusto toquetear. Dani Moya, ingeniero de software en Jaén, dmoya.dev.',
 	},
 	header: {
 		home: 'dmoyadev, volver arriba',
@@ -44,7 +45,7 @@ export const es = {
 		second: 'Segundo sobre',
 		which: 'Qué cartas hay en la mesa',
 		back: [
-			['Ingredientes', 'Café, paciencia, Vue, TypeScript, Nuxt, PHP, Node.js y muelles (muchos).'],
+			['Ingredientes', 'Paciencia, Vue, TypeScript, Nuxt, PHP, Node.js y muelles (muchos).'],
 			['Alérgenos', 'Puede contener trazas de gata.'],
 			['Modo de empleo', 'Abrir, mirar y presumir.'],
 			['Conservación', 'En sitio fresco. En Jaén, en agosto, se hace lo que se puede.'],
@@ -63,7 +64,7 @@ export const es = {
 		drawn: 'Ilus. WebGL',
 		look: 'Ver de cerca la carta de {name}',
 		rarity: { common: 'Común', uncommon: 'Poco común', rare: 'Rara', legend: 'Legendaria' },
-		logos: { angular: 'Angular', css: 'CSS', cypress: 'Cypress', figma: 'Figma', firebase: 'Firebase', git: 'Git', html5: 'HTML', javascript: 'JavaScript', jest: 'Jest', mysql: 'MySQL', node: 'Node.js', nuxt: 'Nuxt', pinia: 'Pinia', react: 'React', sass: 'Sass', sqlite: 'SQLite', typescript: 'TypeScript', vite: 'Vite', vue: 'Vue' },
+		logos: { angular: 'Angular', css: 'CSS', cypress: 'Cypress', figma: 'Figma', firebase: 'Firebase', git: 'Git', html5: 'HTML', javascript: 'JavaScript', jest: 'Jest', mysql: 'MySQL', node: 'Node.js', nuxt: 'Nuxt', pinia: 'Pinia', react: 'React', sass: 'Sass', sqlite: 'SQLite', typescript: 'TypeScript', vite: 'Vite', vitest: 'Vitest', vue: 'Vue' },
 		shiny: 'Brillante',
 		small: 'Contiene 6 cartas de una colección de 12. Los puntos de vida van a diez por año. No necesita pilas ni montaje. Edad recomendada: de 0 a 99 años. Envasado en Jaén.',
 		warning: 'Contiene piezas pequeñas. Hay siete escondidas por la web.',
@@ -159,7 +160,7 @@ export const es = {
 		mail: 'Copiar mi correo',
 		mailCopied: 'Copiado: {mail}',
 		github: 'GitHub',
-		coffee: 'Invítame a un café',
+		treat: 'Regálame unas cartas',
 		neck: 'Me has estirado {px} píxeles. Según el CSS, un píxel mide 1/96 de pulgada, o sea, que ahora mismo tengo {m} metros de cuello.',
 		letGo: 'Suéltame',
 		made: 'Hecho en Jaén con Vue, Three.js y',
@@ -195,13 +196,13 @@ export const es = {
 	/** Each silly thing: its name, and the clue for whoever has not found it yet. */
 	secrets: {
 		dizzy: ['Marearme', 'Si me sacudes la cabeza un buen rato, me pasa algo.'],
-		headphones: ['Tocarme los cascos', 'Los cascos no son de adorno.'],
+		headphones: ['Tocarme los cascos', 'Mis cascos son un interruptor. Dales un toque, donde me veas.', 'Me he quitado los cascos porque no hay sonido. Dale un toque a mi oreja.'],
 		song: ['Tocar «dani» letra a letra', 'Las letras de la portada suenan. Prueba a deletrearme.'],
 		barcode: ['Escanear el código de barras', 'Lo pasan por la caja y pita.'],
 		cats: ['Acariciar a Tokyo y a Río', 'Son dos. Una duerme en un cajón y la otra te espera al final.'],
 		blow: ['Soplar un cartucho', '¿Qué hacías tú cuando un juego no cargaba?'],
 		asleep: ['Dejar que me duerma', 'No toques nada. Medio minuto, sin hacer trampas.'],
-	} as Record<string, [name: string, clue: string]>,
+	} as Record<string, [name: string, clue: string, other?: string]>,
 	lost: {
 		meta: 'Aquí no hay nada · Dani Moya',
 		title: 'Se ha ido la luz',

@@ -4,6 +4,7 @@ import { useText } from '../i18n';
 import { model } from '../lib/models';
 import { say } from '../lib/say';
 import { secrets } from '../lib/secrets';
+import { whenNear } from '../lib/wake';
 import { isCalm } from '../motion/calm';
 import type { Nap } from '../stage/nap';
 
@@ -15,7 +16,7 @@ const button = useTemplateRef<HTMLButtonElement>('button');
 const sign = useTemplateRef<HTMLElement>('sign');
 let nap: Nap | undefined;
 let remove: (() => void) | undefined;
-let sight: IntersectionObserver | undefined;
+let ignore: (() => void) | undefined;
 
 async function wake() {
 	const [{ Nap: Make }, { workshop }, body, head] = await Promise.all([import('../stage/nap'), import('../stage/workshop'), model('curl'), model('calico')]);
@@ -39,17 +40,11 @@ function pet() {
 
 /* Sculpted when the chest gets close, so she is already there when the drawer opens */
 onMounted(() => {
-	sight = new IntersectionObserver(([entry]) => {
-		if (entry!.isIntersecting) {
-			sight?.disconnect();
-			void wake();
-		}
-	}, { rootMargin: '900px' });
-	sight.observe(button.value!.closest('.chest')!);
+	ignore = whenNear(button.value!.closest('.chest')!, 900, () => void wake());
 });
 watch(() => props.open, open => open && nap?.stir());
 onBeforeUnmount(() => {
-	sight?.disconnect();
+	ignore?.();
 	remove?.();
 	nap?.dispose();
 });

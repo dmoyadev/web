@@ -74,6 +74,7 @@ export class Mascot {
 	readonly gazeX = new Spring(0, { stiffness: 220, damping: 22 });
 	readonly gazeY = new Spring(0, { stiffness: 220, damping: 22 });
 	private readonly phonesOn = new Spring(1, { stiffness: 260, damping: 13 });
+	private readonly swell = new Spring(0, { stiffness: 340, damping: 8 });
 	private readonly swayX = new Spring(0, { stiffness: 190, damping: 9 });
 	private readonly swayY = new Spring(0, { stiffness: 230, damping: 9 });
 	private face: FaceName = 'calm';
@@ -270,6 +271,11 @@ export class Mascot {
 		this.phonesOn.target = headphones ? 1 : 0;
 	}
 
+	/** The headphones swell while the pointer is on them. That is how you can tell they are a button. */
+	tempt(on: boolean) {
+		this.swell.target = on ? 1 : 0;
+	}
+
 	/** Fewer triangles when nobody can tell. */
 	detail(light: boolean) {
 		if (light !== this.isLight) {
@@ -337,7 +343,7 @@ export class Mascot {
 		const on = Math.max(0, this.phonesOn.value);
 		this.phones.visible = on > 0.02;
 		this.gear.position.y = (1 - on) * 1.1;
-		this.gear.scale.setScalar(Math.max(0.001, 0.4 + 0.6 * on) * (on > 0.05 ? 1 : on * 20));
+		this.gear.scale.setScalar(Math.max(0.001, 0.4 + 0.6 * on) * (on > 0.05 ? 1 : on * 20) * (1 + this.swell.step(dt) * 0.08));
 		const l = this.lynxOn.step(dt);
 		this.lynxEars.visible = l > 0.02;
 		this.lynxEars.scale.set(1, Math.max(0.01, l), 1);

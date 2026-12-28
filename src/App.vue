@@ -1,23 +1,21 @@
 <script setup lang="ts">
-import { nextTick, onBeforeMount, onBeforeUnmount, onMounted, provide, ref, useTemplateRef } from 'vue';
-import EndSection from './components/EndSection.vue';
-import HeroSection from './components/HeroSection.vue';
-import LabPanel from './components/LabPanel.vue';
-import PackSection from './components/PackSection.vue';
-import ProjectsSection from './components/ProjectsSection.vue';
+import { type ComponentPublicInstance, nextTick, onBeforeMount, onBeforeUnmount, onMounted, provide, ref, useTemplateRef, watch } from 'vue';
+import type End from './components/EndSection.vue';
+import Hero from './components/HeroSection.vue';
+import Lab from './components/LabPanel.vue';
 import SpeechBubble from './components/SpeechBubble.vue';
 import SpiralBinding from './components/SpiralBinding.vue';
-import TalksSection from './components/TalksSection.vue';
-import TheHeader from './components/TheHeader.vue';
-import WorkSection from './components/WorkSection.vue';
+import Header from './components/TheHeader.vue';
+import type Work from './components/WorkSection.vue';
 import { LANG, type Lang, dictionaries } from './i18n';
 import { lynxOn } from './lib/lynx';
 import { model } from './lib/models';
 import { isFree } from './lib/room';
 import { bubble, hush, say, stage } from './lib/say';
 import { secrets } from './lib/secrets';
+import { inTurn, settled, unfold } from './lib/turns';
+import { awake } from './lib/wake';
 import { initCalm, isCalm } from './motion/calm';
-import { setFeel } from './motion/feel';
 import { glideLinks, isGliding } from './motion/glide';
 import { isSoundOn, onSound, setSound, sound } from './sound';
 
@@ -25,16 +23,34 @@ const props = defineProps<{ lang: Lang }>();
 const lang = ref<Lang>(props.lang);
 provide(LANG, lang);
 
-const hero = useTemplateRef<InstanceType<typeof HeroSection>>('hero');
-const work = useTemplateRef<InstanceType<typeof WorkSection>>('work');
-const end = useTemplateRef<InstanceType<typeof EndSection>>('end');
+/* What can be seen first goes first */
+const TheHeader = inTurn(async () => Header);
+const HeroSection = inTurn(async () => Hero);
+const LabPanel = inTurn(async () => Lab);
+const PackSection = inTurn(() => import('./components/PackSection.vue'));
+const ProjectsSection = inTurn(() => import('./components/ProjectsSection.vue'));
+const WorkSection = inTurn(() => import('./components/WorkSection.vue'));
+const TalksSection = inTurn(() => import('./components/TalksSection.vue'));
+const EndSection = inTurn(() => import('./components/EndSection.vue'));
+
+const hero = useTemplateRef<InstanceType<typeof Hero>>('hero');
+const pack = useTemplateRef<ComponentPublicInstance>('pack');
+const projects = useTemplateRef<ComponentPublicInstance>('projects');
+const work = useTemplateRef<InstanceType<typeof Work>>('work');
+const talks = useTemplateRef<ComponentPublicInstance>('talks');
+const end = useTemplateRef<InstanceType<typeof End>>('end');
 const canvas = useTemplateRef<HTMLCanvasElement>('canvas');
 const handle = useTemplateRef<HTMLButtonElement>('handle');
 const cleanups: (() => void)[] = [];
+/** Once every part has had its turn. Until then they still have to match what the server wrote, so nothing can change. */
+const whole = new Promise<void>((resolve) => {
+	watch([hero, pack, projects, work, talks, end], all => all.every(Boolean) && void settled().then(resolve), { flush: 'post' });
+});
 const text = () => dictionaries[lang.value];
 const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k: string) => String(v[k] ?? ''));
 
 async function change(to: Lang) {
+	await whole;
 	lang.value = to;
 	const root = document.documentElement;
 	root.lang = to;
@@ -122,9 +138,10 @@ function comment() {
 
 onBeforeMount(initCalm);
 onMounted(async () => {
-	setFeel({});
-	secrets.load();
 	cleanups.push(glideLinks());
+	unfold();
+	await whole;
+	secrets.load();
 	cleanups.push(secrets.on((_, n) => {
 		setTimeout(() => {
 			sound.tada();
@@ -139,7 +156,9 @@ onMounted(async () => {
 		}, 1500);
 	}));
 
-	const { Stage } = await import('./stage/stage');
+	/* Until somebody comes the name is a picture, and this takes over from it */
+	await awake();
+	const [{ Stage }, head, light] = await Promise.all([import('./stage/stage'), model('head'), model('headLight')]);
 	try {
 		stage.value = new Stage({
 			canvas: canvas.value!,
@@ -148,6 +167,7 @@ onMounted(async () => {
 			end: end.value!.section!,
 			endWord: end.value!.word!,
 			strip: end.value!.strip!,
+			nook: end.value!.nook!,
 			stairs: work.value!.stairs!,
 			camp: document.getElementById('scouts')!,
 			handle: handle.value!,
@@ -160,10 +180,10 @@ onMounted(async () => {
 	if (import.meta.env.DEV) {
 		Object.assign(window, { stage: s });
 	}
-	s.setLanguage(lang.value);
-	s.start();
-	s.enter();
 	cleanups.push(() => s.dispose());
+	s.setLanguage(lang.value);
+	s.arrive(head, light);
+	s.wear(isSoundOn());
 	cleanups.push(onSound(on => s.wear(on)));
 	void document.fonts?.ready.then(() => s.measure());
 
@@ -210,10 +230,12 @@ onMounted(async () => {
 	}));
 	cleanups.push(comment());
 
-	const [head, light] = await Promise.all([model('head'), model('headLight')]);
-	s.arrive(head, light);
-	s.wear(isSoundOn());
+	await s.warm();
+	s.enter();
 	document.documentElement.classList.add('is-ready');
+	if (lynxOn.value) {
+		s.setLynx(true);
+	}
 	setTimeout(() => {
 		if (!pulled && scrollY < innerHeight * 0.3) {
 			const foreign = lang.value === 'es' && !/^(es|ca|gl|eu)/.test(navigator.language);
@@ -238,12 +260,12 @@ onBeforeUnmount(() => {
 	<main>
 		<HeroSection ref="hero" />
 		<SpiralBinding color="blue" />
-		<PackSection />
+		<PackSection ref="pack" />
 		<SpiralBinding color="pink" />
-		<ProjectsSection />
+		<ProjectsSection ref="projects" />
 		<WorkSection ref="work" />
 		<SpiralBinding color="yellow" />
-		<TalksSection />
+		<TalksSection ref="talks" />
 		<SpiralBinding color="green" />
 	</main>
 	<EndSection ref="end" />

@@ -3,6 +3,7 @@ import { onBeforeUnmount, onMounted, useTemplateRef } from 'vue';
 import type { Piece } from '../data/projects';
 import { useText } from '../i18n';
 import { model } from '../lib/models';
+import { whenNear } from '../lib/wake';
 import type { Toy } from '../stage/toy';
 
 /** A toy on its spring. It is sculpted when it is about to come into view. */
@@ -13,14 +14,10 @@ const button = useTemplateRef<HTMLButtonElement>('button');
 const canvas = useTemplateRef<HTMLCanvasElement>('canvas');
 let toy: Toy | undefined;
 let remove: (() => void) | undefined;
-let watch: IntersectionObserver | undefined;
+let ignore: (() => void) | undefined;
 
 onMounted(() => {
-	watch = new IntersectionObserver(async ([entry]) => {
-		if (!entry!.isIntersecting) {
-			return;
-		}
-		watch?.disconnect();
+	ignore = whenNear(button.value!, 1200, async () => {
 		const [{ Toy: Make }, { workshop }, parts, stand] = await Promise.all([import('../stage/toy'), import('../stage/workshop'), model(props.piece.toy), model('stand'), document.fonts?.load('400 60px "Tilt Warp"').catch(() => null)]);
 		const shop = workshop();
 		if (!shop || !canvas.value || !button.value) {
@@ -28,11 +25,10 @@ onMounted(() => {
 		}
 		toy = new Make({ canvas: canvas.value, button: button.value, name: props.piece.toy, parts, stand, coil: props.coil, notify: on => emit('lit', on) });
 		remove = shop.add(toy);
-	}, { rootMargin: '1200px' });
-	watch.observe(button.value!);
+	});
 });
 onBeforeUnmount(() => {
-	watch?.disconnect();
+	ignore?.();
 	remove?.();
 	toy?.dispose();
 });

@@ -13,7 +13,13 @@ defineExpose({ section, word });
 <template>
 	<section id="inicio" ref="section" class="hero">
 		<div ref="word" class="hero__word">
-			<img class="hero__poster" src="../assets/img/dani.webp" width="1600" height="572" alt="" decoding="async" loading="lazy">
+			<!-- The first frame of the 3D, which takes over from it. How it is placed is in main.css, and how it is made in dev/pictures.mjs -->
+			<picture>
+				<source media="(max-aspect-ratio: 4/5)" type="image/avif" srcset="../assets/img/dani-tall-700.avif 700w, ../assets/img/dani-tall-1140.avif 1140w" sizes="93vw" width="1140" height="955">
+				<source media="(max-aspect-ratio: 4/5)" srcset="../assets/img/dani-tall.webp" width="1140" height="955">
+				<source type="image/avif" srcset="../assets/img/dani-wide-1000.avif 1000w, ../assets/img/dani-wide-1860.avif 1860w" sizes="105vh" width="1860" height="962">
+				<img class="hero__poster" src="../assets/img/dani-wide.webp" width="1400" height="724" :alt="t.meta.image" fetchpriority="high">
+			</picture>
 		</div>
 		<div class="hero__text">
 			<TiltTitle tag="h1" class="hero__title" :text="t.hero.title" />

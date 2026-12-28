@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { sight } from '../lib/sight';
 import { studio } from '../three/studio';
 import { onFrame } from '../motion/frame';
 
@@ -57,7 +58,7 @@ class Workshop {
 		this.renderer.setClearColor(0, 0);
 		this.renderer.setPixelRatio(1);
 		this.environment = studio(this.renderer);
-		this.sight = new IntersectionObserver((entries) => {
+		this.sight = sight((entries) => {
 			for (const entry of entries) {
 				const slot = this.find(entry.target);
 				if (slot) {
@@ -65,7 +66,7 @@ class Workshop {
 				}
 			}
 			this.wake();
-		}, { rootMargin: '60px' });
+		}, '60px');
 		this.size = new ResizeObserver((entries) => {
 			for (const entry of entries) {
 				const slot = this.find(entry.target);

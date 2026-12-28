@@ -14,19 +14,32 @@ import { fileURLToPath } from 'node:url';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const raw = name => fileURLToPath(new URL(`raw/${name}`, import.meta.url));
 const save = (name, data) => writeFileSync(raw(name), Buffer.from(data.split(',')[1], 'base64'));
-const ALL = ['icon', 'og-es', 'og-en', 'dani', 'ea'];
+const ALL = ['icon', 'favicon', 'og-es', 'og-en', 'dani-wide', 'dani-tall', 'ea'];
 
-/** Only the word, his head and the headline. */
+/**
+ * What comes out when somebody shares the link: the name, the headline, who he is and where it is. Every place shows it at a
+ * different size and some of them trim the edges, so there is air all around and the words can be read when it is small.
+ */
 const POSTER = `.top, .talk, .binding, .hero__side { display: none !important; }
-.hero { min-height: 630px !important; padding: 24px 60px 40px !important; }
-.hero__text { grid-template-columns: 1fr !important; margin-top: 14px !important; text-align: center; }
-.hero__title { font-size: 58px !important; }`;
+.hero { display: block !important; height: 630px; min-height: 0 !important; padding: 38px 60px 0 !important; }
+.hero__word { height: 392px; min-height: 0 !important; }
+.hero__text { display: block !important; max-width: none !important; margin: 15px 0 0 !important; text-align: center; }
+.hero__title { font-size: 58px !important; }
+.share { display: flex; justify-content: space-between; align-items: center; margin: 15px auto 0; font-size: 33px; line-height: 1; }
+.share .spring-button { font-size: 28px; }`;
 
 async function icon(browser) {
 	const page = await browser.newPage({ viewport: { width: 1024, height: 1024 } });
 	await page.goto('http://127.0.0.1:5612/dev/icon.html');
 	await page.waitForFunction(() => document.title === 'ready', null, { timeout: 40000 });
 	save('icon.png', await page.evaluate(() => document.querySelector('canvas').toDataURL('image/png')));
+}
+
+/** The one of the header, for the browsers that only take a small picture. */
+async function favicon(browser) {
+	const page = await browser.newPage({ viewport: { width: 480, height: 480 } });
+	await page.goto('http://127.0.0.1:5611/favicon.svg');
+	await page.screenshot({ path: raw('favicon.png'), omitBackground: true });
 }
 
 async function open(browser, options, css) {
@@ -43,6 +56,8 @@ const smile = page => page.evaluate(() => {
 	const { stage } = window;
 	stage.stop();
 	stage.calm = true;
+	/* At whoever is looking */
+	stage.glance = { x: 0, y: 0, next: Infinity };
 	stage.advance(3.2);
 	stage.feel('happy', 9);
 	stage.advance(1.2);
@@ -53,29 +68,82 @@ async function share(browser, lang) {
 	if (lang === 'en') {
 		await page.evaluate(() => document.querySelector('.lang a[lang=en]').click());
 	}
+	await page.evaluate(() => {
+		const line = document.createElement('div');
+		const button = document.querySelector('.hero .spring-button').cloneNode(true);
+		button.querySelector('.spring-button__cap').textContent = 'dmoya.dev';
+		line.className = 'share';
+		line.append(document.title, button);
+		/* As wide as the headline */
+		const words = [...document.querySelectorAll('.hero__title .tilt__word')].map(word => word.getBoundingClientRect());
+		line.style.width = `${Math.max(...words.map(r => r.right)) - Math.min(...words.map(r => r.left))}px`;
+		document.querySelector('.hero__text').append(line);
+	});
 	await page.waitForTimeout(900);
 	await smile(page);
 	await page.waitForTimeout(600);
-	await page.evaluate(() => window.stage.draw());
+	await page.evaluate(() => {
+		const { stage } = window;
+		const { x, y } = stage.name.userData;
+		for (const bit of stage.bits) {
+			/* A loose spring right over the d looks like an accent */
+			if (bit.screenX > x + stage.xh * 0.2 && bit.screenX < x + stage.xh * 1.2 && bit.screenY < y - stage.xh * 1.4) {
+				bit.coil.mesh.visible = false;
+			}
+		}
+		stage.draw();
+	});
 	await page.screenshot({ path: raw(`og-${lang}.png`) });
 }
 
-/** What people see without WebGL or without JavaScript. */
-async function still(browser, name) {
+/**
+ * The name as it is in the first frame of the 3D, which takes over from this picture. The frame is measured in letters, from
+ * the left of the d and from the floor, and it has to be the one in Stage.measure(): 5.2 × 2.69, or 4.75 × 3.98 if it is tall.
+ */
+const FRAMES = {
+	'dani-wide': { viewport: { width: 1440, height: 900 }, sharp: 2, left: -0.57, right: 4.63, bottom: -0.19, top: 2.5 },
+	'dani-tall': { viewport: { width: 390, height: 844 }, sharp: 4, left: -0.18, right: 4.57, bottom: -0.19, top: 3.79 },
+};
+
+async function first(browser, name) {
+	const { viewport, ...frame } = FRAMES[name];
+	const page = await open(browser, { viewport, locale: 'es-ES', reducedMotion: 'reduce' });
+	save(`${name}.png`, await page.evaluate((f) => {
+		const { stage } = window;
+		stage.stop();
+		stage.renderer.setPixelRatio(f.sharp);
+		stage.renderer.setSize(stage.W, stage.H, false);
+		Object.assign(stage, { entered: false, time: 0 });
+		stage.enter();
+		stage.stop();
+		for (const bit of stage.bits) {
+			bit.coil.mesh.visible = false;
+		}
+		stage.draw();
+		const { x, y } = stage.name.userData;
+		const k = stage.xh * f.sharp;
+		const picture = document.createElement('canvas');
+		picture.width = Math.round((f.right - f.left) * k);
+		picture.height = Math.round((f.top - f.bottom) * k);
+		picture.getContext('2d').drawImage(stage.renderer.domElement, -(x * f.sharp + f.left * k), -(y * f.sharp - f.top * k));
+		return picture.toDataURL('image/png');
+	}, frame));
+}
+
+/** What people see at the end without WebGL or without JavaScript. */
+async function goodbye(browser, name) {
 	const page = await open(browser, { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1.6, locale: 'es-ES' });
 	await page.waitForTimeout(900);
 	await smile(page);
-	if (name === 'ea') {
-		await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
-		await page.waitForTimeout(300);
-		await page.evaluate(() => {
-			const { stage } = window;
-			stage.pile.rained = true;
-			stage.advance(3);
-			stage.feel('happy', 9);
-			stage.advance(1);
-		});
-	}
+	await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+	await page.waitForTimeout(300);
+	await page.evaluate(() => {
+		const { stage } = window;
+		stage.pile.rained = true;
+		stage.advance(3);
+		stage.feel('happy', 9);
+		stage.advance(1);
+	});
 	save(`${name}.png`, await page.evaluate(() => {
 		const { stage } = window;
 		stage.pile.group.visible = false;
@@ -88,7 +156,7 @@ mkdirSync(raw(''), { recursive: true });
 const wanted = process.argv.slice(2);
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 for (const name of wanted.length ? wanted : ALL) {
-	await (name === 'icon' ? icon(browser) : name.startsWith('og-') ? share(browser, name.slice(3)) : still(browser, name));
+	await (name === 'icon' ? icon(browser) : name === 'favicon' ? favicon(browser) : name.startsWith('og-') ? share(browser, name.slice(3)) : name === 'ea' ? goodbye(browser, name) : first(browser, name));
 	console.log(`dev/raw/${name}.png`);
 }
 await browser.close();

@@ -28,7 +28,7 @@ const suits = {
 	spring: 'M6.500 5.500C8.500 2.700 16 4 17.300 6.300S9 9 6.500 11.700s9.500.4 10.800 2.800S9 17.200 6.500 20',
 } as const;
 /** For whoever cannot see it in 3D. */
-const flat = computed(() => ({ typescript: logos.typescript, server: logos.node, nuxt: logos.nuxt, vue: logos.vue, css: logos.css } as Partial<Record<string, string>>)[props.card.id]);
+const flat = computed(() => ({ typescript: logos.typescript, vitest: logos.vitest, server: logos.node, nuxt: logos.nuxt, vue: logos.vue, css: logos.css } as Partial<Record<string, string>>)[props.card.id]);
 const COIL = 'M2.600 4.200C4.600 1.900 11.800 3 12.900 5S5.200 7.300 2.600 9.500s9.200.3 10.300 2.300-7.700 2.300-10.300 4.700';
 
 /** x and y go from -1 to 1 across the card. The light goes where they say. */

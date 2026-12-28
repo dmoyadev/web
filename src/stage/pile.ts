@@ -93,19 +93,22 @@ export class Pile {
 		this.still = 0;
 	}
 
-	/** Lets them fall from `top`. */
-	rain(top: number, calm: boolean) {
+	/** Lets them fall from `top`, to both sides of whoever is in the middle. */
+	rain(top: number, calm: boolean, middle = 0, reach = 0) {
 		if (this.rained) {
 			return;
 		}
 		this.rained = true;
 		const small = this.W < 700;
-		const count = small ? 44 : Math.min(110, Math.round(this.W / 16));
+		const count = small ? Math.round(this.W / 9.5) : Math.min(100, Math.round(this.W / 19));
 		const counts = [0, 0, 0, 0];
 		this.bodies = Array.from({ length: count }, (_, i) => {
 			const color = i % 4;
 			const r = (small ? 11 : 16.5) * (0.82 + Math.random() * 0.4);
-			const x = r + Math.random() * (this.W - r * 2);
+			let x = r + Math.random() * (this.W - r * 2);
+			if (Math.abs(x - middle) < reach + r) {
+				x = middle < this.W * 0.75 && x > middle ? middle + reach + r : middle - reach - r - Math.random() * reach;
+			}
 			const y = calm ? this.floor - r - Math.random() * 60 : top - 40 - Math.random() * 260;
 			return { x, y, px: x + (Math.random() - 0.5) * 3, py: y, r, angle: Math.random() * 6, turn: 0, tilt: Math.random() * 6, wait: calm ? 0 : Math.random() * 1.6, color, slot: counts[color]!++ };
 		});

@@ -2,6 +2,7 @@
 import { onBeforeUnmount, onMounted, useTemplateRef } from 'vue';
 import { useText } from '../i18n';
 import { model } from '../lib/models';
+import { whenNear } from '../lib/wake';
 import type { Camp } from '../stage/camp';
 import SpringButton from './SpringButton.vue';
 
@@ -11,14 +12,10 @@ const canvas = useTemplateRef<HTMLCanvasElement>('canvas');
 const root = useTemplateRef<HTMLElement>('root');
 let camp: Camp | undefined;
 let remove: (() => void) | undefined;
-let watcher: IntersectionObserver | undefined;
+let ignore: (() => void) | undefined;
 
 onMounted(() => {
-	watcher = new IntersectionObserver(async ([entry]) => {
-		if (!entry!.isIntersecting) {
-			return;
-		}
-		watcher?.disconnect();
+	ignore = whenNear(root.value!, 900, async () => {
 		const [{ Camp: Make }, { workshop }, camping, scarf, lis] = await Promise.all([import('../stage/camp'), import('../stage/workshop'), model('camp'), model('scarf'), model('lis')]);
 		const shop = workshop();
 		if (!shop || !canvas.value) {
@@ -26,11 +23,10 @@ onMounted(() => {
 		}
 		camp = new Make(canvas.value, camping, scarf, lis);
 		remove = shop.add(camp);
-	}, { rootMargin: '900px' });
-	watcher.observe(root.value!);
+	});
 });
 onBeforeUnmount(() => {
-	watcher?.disconnect();
+	ignore?.();
 	remove?.();
 	camp?.dispose();
 });
