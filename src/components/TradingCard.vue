@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, useTemplateRef, watch } from 'vue';
-import { type Card, cards, lifeOf } from '../data/cards';
+import { type Card, SIGNS, cards, lifeOf } from '../data/cards';
 import { logos } from '../data/logos';
 import { useText } from '../i18n';
 import { isCalm } from '../motion/calm';
@@ -182,7 +182,7 @@ defineExpose({
 					</dl>
 					<p class="tcg__story">{{ pick(card.story) }}</p>
 				</div>
-				<p class="tcg__foot"><span>{{ card.credit ? pick(card.credit) : t.box.drawn }}</span><span class="tcg__number"><b>{{ String(number).padStart(3, '0') }}/{{ String(cards.length).padStart(3, '0') }}</b><svg viewBox="0 0 12 12" role="img" :aria-label="shiny ? t.box.shiny : t.box.rarity[card.rarity]"><circle v-if="card.rarity === 'common'" cx="6" cy="6" r="4" /><path v-else-if="card.rarity === 'uncommon'" d="M6 .8 11.200 6 6 11.200.8 6z" /><path v-else d="m6 .3 1.700 3.700 4 .5-3 2.700.8 4L6 9.200 2.500 11.200l.8-4-3-2.700 4-.5z" /></svg></span></p>
+				<p class="tcg__foot"><span>{{ card.credit ? pick(card.credit) : t.box.drawn }}</span><span class="tcg__number"><b>{{ String(number).padStart(3, '0') }}/{{ String(cards.length).padStart(3, '0') }}</b><svg viewBox="0 0 12 12" role="img" :aria-label="shiny ? t.box.shiny : t.box.rarity[card.rarity]"><path :d="SIGNS[card.rarity]" /></svg></span></p>
 				<span class="tcg__gloss" aria-hidden="true" />
 			</article>
 		</div>

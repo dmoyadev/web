@@ -1,5 +1,6 @@
-import { type Sdf, box, capsule, chain, cylinder, ellipsoid, intersect, mirrorX, rotate, smoothSubtract, smoothUnion, smoothstep, sphere, subtract, torus, union } from '../sdf';
+import { type Sdf, box, capsule, chain, cylinder, ellipsoid, extrude, intersect, mirrorX, rotate, smoothUnion, smoothstep, sphere, subtract, torus, union } from '../sdf';
 import { type MeshData, linear, mesh } from '../mesher';
+import { buildCat } from './cat';
 
 /**
  * The toys of the project cards. All of them ride on a spring, like the ones in playgrounds.
@@ -13,6 +14,8 @@ const YELLOW = '#ffe93b';
 const PINK = '#ff4fcf';
 const GREEN = '#5ff03e';
 const BLUE = '#3ea6ff';
+/** The blue of Multi-Inbox, the one in its icon. */
+const MAIL = '#0058f2';
 
 export interface PartSpec {
 	shape: Sdf;
@@ -32,52 +35,70 @@ export function sculpt(parts: Record<string, PartSpec>, quality: number, scene?:
 	}));
 }
 
-/** lnx: a component with the ears of a lynx. The eyes are radio buttons and the mouth is a switch. */
+/** Rounded corners for the meeting of two edges, in 2D or in 3D. */
+const smax = (a: number, b: number, k: number) => {
+	const h = Math.max(k - Math.abs(a - b), 0) / k;
+	return Math.max(a, b) + h * h * k * 0.25;
+};
+/** The outline of a rectangle with round corners. */
+const plate = (cx: number, cy: number, hx: number, hy: number, r: number) => (x: number, y: number) => {
+	const qx = Math.abs(x - cx) - hx + r;
+	const qy = Math.abs(y - cy) - hy + r;
+	return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r;
+};
+
+/**
+ * lnx: a switch as big as a bench, and behind it the lynx of its docs, peeking over the edge with both paws on top.
+ * His head is the one of the cats with another coat, and it goes apart.
+ */
 export function lynx(q: number): Parts {
-	const block = box(0, 0.95, 0, 0.98, 0.86, 0.62, 0.24);
-	const ears = mirrorX(chain([[0.62, 1.7, 0, 0.3], [0.76, 2.1, 0, 0.16], [0.84, 2.36, 0, 0.04]], 0.08));
-	const screen = box(0, 0.95, 0.66, 0.8, 0.66, 0.1, 0.16);
-	const body = subtract(smoothUnion(0.08, block, ears), screen);
-	const glass = box(0, 0.95, 0.5, 0.78, 0.64, 0.08, 0.05);
-	const tufts = mirrorX(smoothUnion(0.02, capsule([0.835, 2.28, 0], [0.98, 2.7, -0.02], 0.055, 0.012), capsule([0.835, 2.3, 0], [0.87, 2.58, 0], 0.04, 0.01)));
-	const slot = smoothSubtract(0.02, box(0, 0.62, 0.6, 0.42, 0.17, 0.09, 0.085), box(0, 0.62, 0.7, 0.34, 0.1, 0.08, 0.05));
-	const rings = mirrorX(torus('z', [0.37, 1.22, 0.6], 0.19, 0.05));
-	return sculpt({
-		body: { shape: body, min: [-1.05, 0, -0.7], max: [1.05, 2.45, 0.7], color: PINK },
-		glass: { shape: glass, min: [-0.85, 0.25, 0.38], max: [0.85, 1.65, 0.62], color: INK, cell: 0.05 },
-		tufts: { shape: tufts, min: [-1.05, 2.18, -0.1], max: [1.05, 2.78, 0.1], color: INK, cell: 0.024 },
-		slot: { shape: slot, min: [-0.46, 0.4, 0.48], max: [0.46, 0.84, 0.74], color: PAPER, cell: 0.024 },
-		knob: { loose: true, shape: ellipsoid(0, 0, 0, 0.13, 0.13, 0.1), min: [-0.16, -0.16, -0.13], max: [0.16, 0.16, 0.13], color: YELLOW, cell: 0.024 },
-		rings: { shape: rings, min: [-0.66, 0.94, 0.52], max: [0.66, 1.5, 0.7], color: PAPER, cell: 0.024 },
-		dot: { loose: true, shape: sphere(0, 0, 0, 0.1), min: [-0.13, -0.13, -0.13], max: [0.13, 0.13, 0.13], color: GREEN, cell: 0.022 },
-	}, q, union(body, glass, slot, rings));
+	const bar = extrude(plate(0, 0.5, 1.2, 0.5, 0.5), 0, 0.36, 0.17);
+	const hole = extrude(plate(0, 0.5, 0.94, 0.3, 0.3), 0.4, 0.16, 0.05);
+	const floor = extrude(plate(0, 0.5, 0.965, 0.325, 0.325), 0.22, 0.04, 0.02);
+	/* Three toes each, with the last bit over the edge */
+	const paw = mirrorX(smoothUnion(0.07, ellipsoid(0.66, 1.05, 0.12, 0.25, 0.17, 0.3), ...[-0.15, 0, 0.15].map((x, i) => ellipsoid(0.66 + x, i === 1 ? 0.985 : 0.995, i === 1 ? 0.37 : 0.34, 0.088, 0.13, 0.13))));
+	const { fur, nose, tufts } = buildCat(q * 0.92, 'lynx');
+	return {
+		...sculpt({
+			bar: { shape: subtract(bar, hole), min: [-1.26, -0.05, -0.42], max: [1.26, 1.05, 0.42], color: BLUE, cell: 0.04 },
+			floor: { shape: floor, min: [-1, 0.14, 0.16], max: [1, 0.86, 0.28], color: '#ffffff', cell: 0.05 },
+			knob: { loose: true, shape: ellipsoid(0, 0, 0, 0.25, 0.25, 0.17), min: [-0.28, -0.28, -0.2], max: [0.28, 0.28, 0.2], color: '#ffffff', cell: 0.034 },
+			paws: { shape: paw, min: [-0.96, 0.8, -0.2], max: [0.96, 1.26, 0.52], color: (_, y, z) => linear(z > 0.2 || y < 1 ? '#fff3e2' : '#f0934a'), cell: 0.032 },
+		}, q, union(bar, paw)),
+		fur, nose, tufts,
+	};
 }
 
-/** Multi-Inbox: an envelope with something on a spring inside. */
+/**
+ * Multi-Inbox: its real icon, inflated. A blue envelope with white seams and a letter with a tick peeking out.
+ * The letter goes apart, so that it can jump, and its middle is at the origin.
+ */
 export function mail(q: number): Parts {
-	const outer = box(0, 0.75, 0, 1.12, 0.75, 0.24, 0.14);
-	const pocket = box(0, 1.1, 0, 0.98, 0.95, 0.12, 0.05);
-	const body = subtract(outer, pocket);
-	const seam = union(
-		capsule([-1.0, 0.16, 0.25], [-0.18, 0.78, 0.25], 0.026),
-		capsule([1.0, 0.16, 0.25], [0.18, 0.78, 0.25], 0.026),
+	/* How far a point is from the mouth of the envelope, a V with a round tip. Negative is envelope */
+	const mouth = (x: number, y: number) => (y - 0.55 - 0.66 * (Math.hypot(x, 0.06) - 0.06)) / 1.2;
+	/* From the seams: negative is the bottom fold, positive the ones on the sides */
+	const seam = (x: number, y: number) => (Math.abs(x) - 0.95) * 0.826 + y * 0.564;
+	const outline = plate(0, 0.76, 1.12, 0.76, 0.17);
+	const back = subtract(
+		extrude(outline, 0, 0.28, 0.1),
+		/* Room for the letters, and the front wall ends where the mouth says */
+		box(0, 1.16, 0.01, 0.99, 1, 0.135, 0.05),
+		(x, y, z) => Math.max(-mouth(x, y) - 0.05, 0.02 - z),
 	);
-	/* The flap hangs from y = 0 so it can turn on its hinge */
-	const flap: Sdf = (x, y, z) => {
-		const wide = 1.08 * (1 + Math.min(0, y) / 0.86);
-		const d = Math.max(Math.abs(x) - wide, y - 0.02, -y - 0.86);
-		return Math.max(d * 0.72, Math.abs(z) - 0.035) - 0.045;
-	};
-	const letter = box(0, 0, 0, 0.78, 0.5, 0.035, 0.03);
-	const lines = union(box(-0.12, 0.2, 0.045, 0.52, 0.035, 0.02, 0.015), box(0.02, 0.02, 0.045, 0.64, 0.035, 0.02, 0.015), box(-0.2, -0.16, 0.045, 0.42, 0.035, 0.02, 0.015));
-	const badge = cylinder('z', [0, 0, 0], 0.3, 0.09, 0.06);
+	const inside = plate(0, 0.76, 1.03, 0.67, 0.1);
+	const side = extrude((x, y) => smax(smax(inside(x, y), mouth(x, y), 0.04), 0.03 - seam(x, y), 0.03), 0.24, 0.11, 0.075);
+	const bottom = extrude((x, y) => smax(smax(inside(x, y), mouth(x, y), 0.04), seam(x, y) + 0.03, 0.03), 0.24, 0.13, 0.085);
+	const paper = extrude(plate(0, 0, 0.9, 0.86, 0.2), 0, 0.03, 0.02);
+	const frame = plate(0, 0, 0.895, 0.855, 0.215);
+	const rim = extrude((x, y) => Math.abs(frame(x, y)) - 0.056, 0, 0.056, 0.05);
+	const tick = chain([[-0.29, 0.26, 0.055, 0.072], [-0.09, 0.06, 0.055, 0.072], [0.37, 0.54, 0.055, 0.072]]);
 	return sculpt({
-		body: { shape: body, min: [-1.2, -0.05, -0.32], max: [1.2, 1.55, 0.32], color: PAPER },
-		seam: { shape: seam, min: [-1.05, 0.1, 0.2], max: [1.05, 0.84, 0.3], color: '#e8dcc4', cell: 0.02 },
-		flap: { loose: true, shape: flap, min: [-1.2, -0.98, -0.1], max: [1.2, 0.12, 0.1], color: '#ffd9f3', cell: 0.034 },
-		letter: { loose: true, shape: union(letter, lines), min: [-0.85, -0.57, -0.06], max: [0.85, 0.57, 0.09], color: (_, __, z) => linear(z > 0.045 ? BLUE : '#ffffff'), cell: 0.034 },
-		badge: { loose: true, shape: badge, min: [-0.35, -0.35, -0.14], max: [0.35, 0.35, 0.14], color: PINK, cell: 0.03 },
-	}, q, union(body, seam));
+		back: { shape: back, min: [-1.18, -0.06, -0.32], max: [1.18, 1.58, 0.32], color: '#ffffff', cell: 0.042 },
+		folds: { shape: union(side, bottom), min: [-1.1, 0.03, 0.12], max: [1.1, 1.36, 0.42], color: MAIL, cell: 0.03 },
+		paper: { loose: true, shape: paper, min: [-0.94, -0.9, -0.05], max: [0.94, 0.9, 0.05], color: '#ffffff', cell: 0.05 },
+		rim: { loose: true, shape: rim, min: [-1, -0.96, -0.08], max: [1, 0.96, 0.08], color: '#ffffff', cell: 0.03 },
+		tick: { loose: true, shape: tick, min: [-0.4, -0.05, -0.04], max: [0.48, 0.65, 0.15], color: MAIL, cell: 0.026 },
+	}, q, union(back, side, bottom));
 }
 
 /** gobernança: a block of flats. The windows are apart, so the lights can go on and off. */

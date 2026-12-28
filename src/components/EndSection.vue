@@ -20,7 +20,7 @@ const copied = ref('');
 let timer: ReturnType<typeof setInterval> | undefined;
 let forget: ReturnType<typeof setTimeout> | undefined;
 
-const line = computed(() => fill(t.value.end.neck, { px: number(lang.value, neck.value), m: number(lang.value, (neck.value / 96) * 0.0254, 2) }));
+const line = computed(() => fill(t.value.end.neck, { px: number(lang.value, neck.value), cm: number(lang.value, (neck.value / 96) * 2.54) }));
 
 function letGo() {
 	if (stage.value) {

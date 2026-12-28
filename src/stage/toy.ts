@@ -4,6 +4,7 @@ import { isCalm } from '../motion/calm';
 import { Spring } from '../motion/spring';
 import { sound } from '../sound';
 import { Coil, bend } from '../three/coil';
+import { Cat } from '../three/cat';
 import { toGeometry } from '../three/mascot';
 import type { Parts } from '../three/models/toys';
 import { type View, lamps } from './workshop';
@@ -12,9 +13,14 @@ const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 /** What each toy does on its own and when it is touched. */
 interface Trick {
-	place: (parts: Record<string, THREE.Mesh>, group: THREE.Group) => void;
+	/** `raw` is what the parts were made of, for whoever prefers to build something else with it. */
+	place: (parts: Record<string, THREE.Mesh>, group: THREE.Group, raw: Parts) => void;
 	step: (dt: number, time: number) => void;
 	poke: () => void;
+	/** How dark it has left the room, from 0 to 1. */
+	dark?: () => number;
+	/** Where the pointer is, from -1 to 1. Zero when it leaves. */
+	look?: (x: number, y: number) => void;
 }
 
 type Meshes = Record<string, THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial>>;
@@ -22,87 +28,123 @@ type Meshes = Record<string, THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysical
 const plastic = (extra: THREE.MeshPhysicalMaterialParameters = {}) => new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.36, clearcoat: 0.45, clearcoatRoughness: 0.25, ...extra });
 
 const tricks: Record<ToyName, (notify: (on: boolean) => void) => Trick> = {
-	/* The switch on its mouth is the light switch of the card */
+	/* The switch is the light switch of the card. When it goes dark, his eyes shine, like the ones of any cat */
 	lynx: (notify) => {
-		let parts: Meshes;
+		let knob: THREE.Mesh;
+		let floor: THREE.MeshPhysicalMaterial;
+		let cat: Cat;
 		let on = false;
-		let blink = 3;
-		const knob = new Spring(0.2, { stiffness: 420, damping: 18 });
-		const eyes = [new THREE.Mesh(), new THREE.Mesh()];
-		const lid = new Spring(1, { stiffness: 500, damping: 26 });
+		let next = 1.5;
+		let watching = false;
+		const slide = new Spring(-1, { stiffness: 260, damping: 17 });
+		const night = new Spring(0, { stiffness: 60, damping: 14 });
+		const peek = new Spring(0, { stiffness: 140, damping: 8 });
+		const [off, lit] = [new THREE.Color('#d9d2c4'), new THREE.Color('#ffd83b')];
+		const GLANCES = [[0, 0], [-0.7, 0.1], [0.7, 0.1], [0.15, -0.9], [-0.3, 0.6]] as const;
 		return {
-			place(p, group) {
-				parts = p as Meshes;
-				eyes.forEach((eye, i) => {
-					eye.geometry = parts.dot!.geometry;
-					eye.material = new THREE.MeshPhysicalMaterial({ color: '#7bff5e', emissive: '#7bff5e', emissiveIntensity: 0.25, roughness: 0.3 });
-					eye.position.set(i ? 0.37 : -0.37, 1.22, 0.62);
-					group.add(eye);
-				});
-				parts.dot!.visible = false;
+			place(p, group, parts) {
+				knob = p.knob!;
+				floor = p.floor!.material as THREE.MeshPhysicalMaterial;
+				floor.vertexColors = false;
+				for (const name of ['fur', 'nose', 'tufts']) {
+					p[name]!.removeFromParent();
+				}
+				cat = new Cat({ fur: parts.fur!, nose: parts.nose!, tufts: parts.tufts!, kind: 'lynx' });
+				cat.group.scale.setScalar(0.84);
+				group.add(cat.group);
 			},
 			step(dt, time) {
-				knob.target = on ? 0.2 : -0.2;
-				parts.knob!.position.set(knob.step(dt), 0.62, 0.68);
-				blink -= dt;
-				lid.target = blink < 0.12 ? 0.08 : 1;
-				if (blink < 0) {
-					blink = 2 + Math.random() * 3;
+				slide.target = on ? 1 : -1;
+				night.target = on ? 1 : 0;
+				const s = slide.step(dt);
+				const dark = clamp(night.step(dt), 0, 1);
+				peek.step(dt);
+				knob.position.set(clamp(s, -1.06, 1.06) * 0.63, 0.5, 0.36);
+				knob.rotation.z = -s * 1.2;
+				floor.color.lerpColors(off, lit, clamp(s * 0.5 + 0.5, 0, 1));
+				floor.emissive.copy(lit);
+				floor.emissiveIntensity = dark * 0.5;
+				/* With nobody to follow, he looks around, and every so often at the switch */
+				next -= dt;
+				if (!watching && next < 0) {
+					next = 1.1 + Math.random() * 2.4;
+					const [x, y] = GLANCES[Math.floor(Math.random() * GLANCES.length)]!;
+					cat.gaze(x, y);
 				}
-				lid.step(dt);
-				for (const [i, eye] of eyes.entries()) {
-					eye.scale.set(1, Math.max(0.06, lid.value), 1);
-					eye.position.x = (i ? 0.37 : -0.37) + Math.sin(time * 0.8) * 0.045;
-					(eye.material as THREE.MeshPhysicalMaterial).emissiveIntensity += ((on ? 2.4 : 0.25) - (eye.material as THREE.MeshPhysicalMaterial).emissiveIntensity) * Math.min(1, dt * 10);
-				}
+				cat.group.position.set(0, 1.46 + peek.value * 0.16 + Math.sin(time * 1.7) * 0.018, -0.16);
+				cat.group.rotation.set(-0.04 + peek.value * 0.05, Math.sin(time * 0.7) * 0.05, Math.sin(time * 1.1) * 0.035);
+				cat.glow(dark);
+				cat.update(dt, isCalm());
+			},
+			dark: () => clamp(night.value, 0, 1),
+			look(x, y) {
+				watching = Boolean(x || y);
+				next = 1;
+				cat.gaze(x, y);
 			},
 			poke() {
 				on = !on;
+				peek.velocity += 5;
+				cat.gaze(on ? 0.6 : -0.6, -0.7);
+				next = 0.9;
 				sound.click();
 				notify(on);
 			},
 		};
 	},
+	/* The letter with the tick lives half out of the envelope. Touch it and the ones behind come out as well */
 	mail: () => {
-		let parts: Meshes;
-		let coil: Coil;
+		/* Half a letter, and where its bottom is when it is in */
+		const HALF = 0.86;
+		const REST = 0.18;
+		/* How far each one goes up and round, like cards in a hand, and its colour. The first one is the one in the icon */
+		const fan = [
+			{ y: 0.32, turn: 0, color: '#0058f2' },
+			{ y: 0.27, turn: 0.23, color: '#ff4fcf' },
+			{ y: 0.27, turn: -0.23, color: '#ffb31a' },
+		];
+		const letters = fan.map(({ color }, i) => ({ group: new THREE.Group(), out: new Spring(0, { stiffness: 150 - i * 26, damping: 9 }), color }));
+		const tick = new Spring(1, { stiffness: 260, damping: 8 });
+		let mark: THREE.Mesh;
 		let open = 0;
-		const flap = new Spring(0, { stiffness: 130, damping: 9 });
-		const letter = new Spring(0, { stiffness: 150, damping: 9 });
-		const badge = new Spring(1, { stiffness: 300, damping: 8 });
 		return {
 			place(p, group) {
-				parts = p as Meshes;
-				coil = new Coil({ turns: 5, radius: 0.17, wire: 0.045, color: '#5ff03e', segments: 18, sides: 8 });
-				group.add(coil.mesh);
+				const { paper, rim } = p as Meshes;
+				mark = p.tick!;
+				letters.forEach(({ group: letter, color }, i) => {
+					const edge = new THREE.Mesh(rim!.geometry, plastic({ vertexColors: false, color }));
+					letter.add(new THREE.Mesh(paper!.geometry, plastic({ roughness: 0.6, clearcoat: 0.1, emissive: '#ffffff', emissiveIntensity: 0.1 })), edge);
+					if (!i) {
+						letter.add(mark);
+					}
+					letter.position.z = 0.04 - i * 0.07;
+					group.add(letter);
+				});
+				paper!.visible = rim!.visible = false;
 			},
 			step(dt, time) {
 				open = Math.max(0, open - dt);
-				const isOpen = open > 0;
-				flap.target = isOpen ? 2.75 : 0;
-				letter.target = open > 0 && flap.value > 1.4 ? 1 : 0;
-				flap.step(dt);
-				letter.step(dt);
-				badge.step(dt);
-				const f = Math.max(-0.05, flap.value + (isOpen ? 0 : Math.max(0, Math.sin(time * 1.6)) * 0.05));
-				parts.flap!.position.set(0, 1.44, 0.24 - Math.min(1, f / 2.75) * 0.24);
-				parts.flap!.rotation.x = -f;
-				const y = 0.62 + Math.max(0, letter.value) * 1.02;
-				parts.letter!.position.set(Math.sin(time * 2.1) * 0.05 * letter.value, y, 0);
-				parts.letter!.rotation.set(-0.12 * letter.value, Math.sin(time * 1.7) * 0.16 * letter.value, Math.sin(time * 2.3) * 0.07 * letter.value);
-				coil.mesh.visible = letter.value > 0.1;
-				coil.points.forEach((v, i) => v.set(parts.letter!.position.x * (i / 15), 0.3 + (i / 15) * Math.max(0.1, y - 0.75), 0));
-				const b = badge.value * (1 + Math.sin(time * 3.2) * 0.035);
-				parts.badge!.scale.setScalar(Math.max(0, b));
-				parts.badge!.position.set(1.08, 1.2, 0.36);
-				parts.badge!.rotation.set(0, 0.2 + Math.sin(time * 1.2) * 0.3, 0);
+				tick.step(dt);
+				mark.scale.setScalar(Math.max(0.01, tick.value));
+				letters.forEach(({ group: letter, out }, i) => {
+					const { y, turn } = fan[i]!;
+					out.target = open > i * 0.07 ? 1 : 0;
+					const v = out.step(dt);
+					/* At rest it breathes, and the other two stay well inside */
+					const low = REST + (i ? -0.12 : Math.sin(time * 1.9) * 0.022) * (1 - v) + y * v;
+					const angle = turn * v + (i ? 0 : Math.sin(time * 1.3) * 0.012);
+					letter.rotation.z = angle;
+					letter.position.x = -Math.sin(angle) * HALF;
+					letter.position.y = low + Math.cos(angle) * HALF;
+				});
 			},
 			poke() {
 				open = open > 0.4 ? 0.05 : 2.6;
-				badge.velocity += 9;
+				tick.velocity += 9;
 				sound.pop(open > 1 ? 4 : 1);
 				if (open > 1) {
-					setTimeout(() => sound.boing(0.45, 260), 190);
+					setTimeout(() => sound.pop(6), 110);
+					setTimeout(() => sound.pop(8), 220);
 				}
 			},
 		};
@@ -350,6 +392,7 @@ export class Toy implements View {
 	private readonly coil: Coil;
 	private readonly collar: THREE.Mesh;
 	private readonly trick: Trick;
+	private readonly lamp: THREE.DirectionalLight;
 	private readonly leanX = new Spring(0, { stiffness: 95, damping: 3.6 });
 	private readonly leanZ = new Spring(0, { stiffness: 95, damping: 3.6 });
 	private readonly press = new Spring(0, { stiffness: 190, damping: 5.5 });
@@ -368,7 +411,7 @@ export class Toy implements View {
 
 	constructor({ canvas, button, name, parts, stand, coil, notify }: ToyOptions) {
 		this.canvas = canvas;
-		lamps(this.scene, name === 'nobody' ? 1.6 : 0.8);
+		this.lamp = lamps(this.scene, name === 'nobody' ? 1.6 : 0.8).key;
 		const make = (from: Parts) => Object.fromEntries(Object.entries(from).map(([key, data]) => [key, new THREE.Mesh(toGeometry(data), plastic(key === 'glass' || key === 'glasses' || key === 'hat' ? { roughness: 0.2, clearcoat: 1 } : {}))])) as Meshes;
 		const meshes = make(parts);
 		const base = make({ plate: stand.plate!, collar: stand.collar! });
@@ -377,11 +420,11 @@ export class Toy implements View {
 		this.collar = base.collar!;
 		this.coil = new Coil({ turns: 3.6, radius: 0.36, wire: 0.088, color: coil, segments: 34, sides: 12 });
 		this.scene.add(this.group, base.plate!, base.collar!, this.coil.mesh);
-		const fit = { lynx: 0.98, mail: 1.04, calendar: 1.04, flats: 0.84, nobody: 1.02, tram: 0.92 }[name];
+		const fit = { lynx: 0.92, mail: 0.95, calendar: 1.04, flats: 0.84, nobody: 1.02, tram: 0.92 }[name];
 		this.view = { lynx: 4.7, mail: 3.9, calendar: 3.9, flats: 4.75, nobody: 4.55, tram: 3.9 }[name];
 		this.inner.scale.setScalar(fit);
 		this.trick = tricks[name](notify);
-		this.trick.place(meshes, this.inner);
+		this.trick.place(meshes, this.inner, parts);
 		if (isCalm()) {
 			this.appear.jump(1);
 		}
@@ -418,7 +461,9 @@ export class Toy implements View {
 				this.leanZ.target = clamp(dy / r.height, -0.5, 0.5) * 1.8;
 				this.press.target = clamp(dy / r.height, -0.4, 0.4) * -1.6;
 			} else if (e.pointerType === 'mouse') {
-				this.turn.target = -0.35 + ((e.clientX - r.left) / r.width - 0.5) * 1.1;
+				const [x, y] = [(e.clientX - r.left) / r.width - 0.5, (e.clientY - r.top) / r.height - 0.5];
+				this.turn.target = -0.35 + x * 1.1;
+				this.trick.look?.(x * 2.4, y * -2.4);
 			}
 		};
 		const up = (e: PointerEvent) => {
@@ -434,6 +479,7 @@ export class Toy implements View {
 		};
 		const leave = () => {
 			this.turn.target = -0.35;
+			this.trick.look?.(0, 0);
 		};
 		const click = () => this.poke();
 		button.addEventListener('pointerdown', down);
@@ -486,6 +532,9 @@ export class Toy implements View {
 		this.c.set(this.d.x - Math.sin(-this.group.rotation.z) * lift, this.d.y - Math.cos(this.group.rotation.z) * lift, this.d.z - Math.sin(this.group.rotation.x) * lift);
 		bend(this.coil.points, this.a, this.b, this.c, this.d);
 		this.trick.step(dt, time);
+		const dark = this.trick.dark?.() ?? 0;
+		this.lamp.intensity = 2 - dark * 1.55;
+		this.scene.environmentIntensity = 1 - dark * 0.62;
 	}
 
 	dispose() {

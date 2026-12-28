@@ -128,17 +128,18 @@ export class Mascot {
 		};
 		const quiff = this.add(meshes.hair, hair);
 
-		const plastic = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.34, clearcoat: 0.7, clearcoatRoughness: 0.2 });
-		const phones = new THREE.Mesh(toGeometry(meshes.headphones), plastic);
-		this.gear.add(phones);
+		const matt = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.5, clearcoat: 0.22, clearcoatRoughness: 0.45 });
+		const phones = new THREE.Mesh(toGeometry(meshes.headphones), matt);
+		const gold = new THREE.Mesh(toGeometry(meshes.gold), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: 0.32 }));
+		this.gear.add(phones, gold);
 		this.phones.add(this.gear);
 		this.head.add(this.phones);
-		const ears = new THREE.Mesh(toGeometry(meshes.ears), plastic);
+		const ears = new THREE.Mesh(toGeometry(meshes.ears), matt);
 		this.lynxEars.add(ears);
 		this.lynxEars.visible = false;
 		this.gear.add(this.lynxEars);
 		if (light) {
-			for (const [mesh, data] of [[face, light.skin], [quiff, light.hair], [phones, light.headphones], [ears, light.ears]] as const) {
+			for (const [mesh, data] of [[face, light.skin], [quiff, light.hair], [phones, light.headphones], [gold, light.gold], [ears, light.ears]] as const) {
 				this.swaps.push({ mesh, full: mesh.geometry, light: toGeometry(data) });
 			}
 		}

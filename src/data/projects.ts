@@ -106,7 +106,7 @@ export const featured: (Project | Twins)[] = [
 		},
 		toy: 'lynx',
 		play: { es: 'Apagar la luz', en: 'Turn the lights off' },
-		color: 'pink',
+		color: 'paper',
 		links: [
 			{ label: { es: 'Ver los componentes', en: 'See the components' }, href: 'https://lnx.dmoya.dev/' },
 			{ label: same('npm'), href: 'https://www.npmjs.com/package/lnxjs-components' },
@@ -174,7 +174,7 @@ export const shots: Project[] = [
 		},
 		toy: 'nobody',
 		play: { es: 'Saludar a Nadie', en: 'Wave at Nobody' },
-		color: 'paper',
+		color: 'pink',
 		links: [
 			{ label: { es: 'Hablar con Nadie', en: 'Talk to Nobody' }, href: 'https://evenross.com/' },
 			{ label: code, href: 'https://github.com/dmoyadev/evenross' },

@@ -5,7 +5,7 @@ import { useText } from '../i18n';
 import { bars, digits } from '../lib/barcode';
 import { cardBack } from '../lib/cardback';
 import { model } from '../lib/models';
-import { bubble, hush, say } from '../lib/say';
+import { hush, say } from '../lib/say';
 import { secrets } from '../lib/secrets';
 import { inTurn, settled } from '../lib/turns';
 import { whenNear } from '../lib/wake';
@@ -24,7 +24,7 @@ import Card from './TradingCard.vue';
 const TradingCard = inTurn(async () => Card);
 const SillyThings = inTurn(async () => Things);
 
-const { t, lang, fill } = useText();
+const { t, pick, lang, fill } = useText();
 const table = useTemplateRef<HTMLElement>('table');
 const canvas = useTemplateRef<HTMLCanvasElement>('canvas');
 const deck = useTemplateRef<HTMLElement>('deck');
@@ -70,9 +70,9 @@ const idle = () => new Promise<void>(resolve => ('requestIdleCallback' in window
 
 async function print() {
 	const [{ paintLabel, paintBack }, head] = await Promise.all([import('../stage/label'), model('head'), document.fonts?.load('400 60px "Tilt Warp"').catch(() => null), document.fonts?.load('800 30px "Recursive"').catch(() => null)]);
-	const { title, tearHere, inside, back: small } = t.value.box;
+	const { title, tearHere, inside, set, traces } = t.value.box;
 	paintLabel(front!, head, { title, tear: tearHere, cards: inside });
-	paintBack(back!, { title, tear: tearHere, small });
+	paintBack(back!, { title: set, tear: tearHere, small: traces, cards: cards.map(({ name, suit, rarity }) => ({ name: pick(name), suit, rarity })) });
 }
 
 async function prepare() {
@@ -179,9 +179,8 @@ async function open() {
 		return;
 	}
 	busy.value = true;
-	if (bubble.value?.passing) {
-		hush();
-	}
+	/* Whatever he was saying, it would end up on top of the cards */
+	hush();
 	await (ready ??= prepare());
 	if (!pack || !show || isCalm()) {
 		/* Straight to the table */
@@ -398,7 +397,6 @@ onBeforeUnmount(() => {
 					<svg viewBox="-11 -4 113 62" aria-hidden="true"><path :d="bars" /><text x="-9" y="54">{{ digits[0] }}</text><text x="4" y="54" textLength="40">{{ digits.slice(1, 7) }}</text><text x="51" y="54" textLength="40">{{ digits.slice(7) }}</text></svg>
 					<i aria-hidden="true" />
 				</button>
-				<p class="box__print">{{ t.box.small }}</p>
 				<SillyThings />
 			</div>
 		</div>

@@ -16,7 +16,8 @@ for (const [color, power, x, y, z] of [['#fff4e8', 2.2, -3, 7, 9], ['#5ebaff', 2
 	light.position.set(x, y, z);
 	scene.add(light);
 }
-const cats = [new Cat(buildCat(1, 'orange')), new Cat(buildCat(1, 'calico')), new Cat(buildCat(1, 'calico'))];
+const kinds = (new URLSearchParams(location.search).get('kinds') ?? 'orange,calico,calico').split(',') as ('orange' | 'calico' | 'lynx')[];
+const cats = kinds.map(kind => new Cat(buildCat(1, kind)));
 cats.forEach((cat, i) => {
 	cat.group.position.x = (i - 1) * 2.9;
 	cat.group.rotation.y = [0.25, -0.25, 0.7][i]!;

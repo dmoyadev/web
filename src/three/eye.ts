@@ -26,12 +26,14 @@ export interface EyeOptions {
 	iris: readonly [string, string];
 	/** Cats: no white and a slit for a pupil. */
 	cat?: boolean;
+	/** A dark line all around, as if they had their eyes done. */
+	liner?: boolean;
 }
 
 const ball = new THREE.SphereGeometry(1, 40, 32);
 
 /** One eye: white, iris, pupil, shine, eyelid and lashes, all painted by the shader on a single ball. */
-export function makeEye({ side, look, lid, skin, line = '#271a18', iris, cat = false }: EyeOptions) {
+export function makeEye({ side, look, lid, skin, line = '#271a18', iris, cat = false, liner = false }: EyeOptions) {
 	const material = new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.22, clearcoat: 0.7, clearcoatRoughness: 0.08 });
 	material.onBeforeCompile = (shader) => {
 		Object.assign(shader.uniforms, look, {
@@ -42,6 +44,7 @@ export function makeEye({ side, look, lid, skin, line = '#271a18', iris, cat = f
 			uIrisA: { value: new THREE.Color(iris[0]) },
 			uIrisB: { value: new THREE.Color(iris[1]) },
 			uCat: { value: cat ? 1 : 0 },
+			uLiner: { value: liner ? 1 : 0 },
 		});
 		shader.vertexShader = shader.vertexShader
 			.replace('#include <common>', '#include <common>\nvarying vec3 vBall;')
@@ -51,7 +54,7 @@ export function makeEye({ side, look, lid, skin, line = '#271a18', iris, cat = f
 				#include <common>
 				varying vec3 vBall;
 				uniform vec2 uGaze;
-				uniform float uPupil, uDizzy, uTime, uLid, uSide, uCat, uGlow, uArc;
+				uniform float uPupil, uDizzy, uTime, uLid, uSide, uCat, uGlow, uArc, uLiner;
 				uniform vec3 uSkin, uLine, uIrisA, uIrisB;
 				float lidMask;
 				vec3 eyeColor;
@@ -90,7 +93,8 @@ export function makeEye({ side, look, lid, skin, line = '#271a18', iris, cat = f
 					/* A thick line on top, like the ones drawn with a marker */
 					vec3 ink = vec3(0.02, 0.009, 0.008);
 					float outline = smoothstep(0.865 - aa, 0.865 + aa, rim) * smoothstep(-0.05, 0.4, e.y);
-					c = mix(c, ink, outline * (1.0 - uCat * 0.4));
+					outline = max(outline * (1.0 - uCat * 0.4), uLiner * smoothstep(0.83 - aa, 0.83 + aa, rim + 0.05 * e.y));
+					c = mix(c, ink, outline);
 					float bend = mix(-0.1, mix(-0.42, 0.42, uArc * 0.5 + 0.5), smoothstep(0.45, 1.0, uLid));
 					float edge = mix(1.14, -0.36, uLid) + bend * e.x * e.x;
 					float shut = smoothstep(0.8, 0.98, uLid);

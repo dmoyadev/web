@@ -22,6 +22,16 @@ const COUNT = 6;
 const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const soft = (t: number) => t * t * (3 - 2 * t);
+const TURN = Math.PI * 2;
+/** The closest whole turn, or half turn. */
+const whole = (v: number, step = TURN) => Math.round(v / step) * step;
+/** How much it turns for each unit the finger goes: from one side of a phone to the other, almost once around. */
+const GRIP = 2.2;
+/** With a finger on it, it goes where the finger goes. Once let go, it is a spring again. */
+const FIRM = { stiffness: 900, damping: 52 };
+const LOOSE = { stiffness: 58, damping: 8.4 };
+/** On the table it rests a bit to one side. */
+const ASIDE = -0.22;
 
 /** Phones that can, tremble a little. */
 const buzz = (ms: number) => {
@@ -170,12 +180,15 @@ export class Pack implements View {
 	/** Where its middle is. */
 	private readonly mid = { x: 0, y: 0 };
 	private ppu = 100;
-	private held: { id: number; x: number; y: number; cut: boolean; on: boolean; way: boolean; far: number; yaw: number; last: number; speed: number } | null = null;
+	/** What a finger is doing. Next to the line it takes a moment to tell whether it wants to cut or to turn it. */
+	private held: { id: number; x: number; y: number; does: 'wait' | 'cut' | 'turn'; on: boolean; way: boolean; far: number; yaw: number; pitch: number; last: { x: number; y: number; at: number }; vx: number; vy: number } | null = null;
+	/** Which side was up, to notice when it goes by. */
+	private side = 0;
 	private ripped = 0;
 	private knock = 3;
 	private readonly fly = { x: 0, y: 0, z: 0, vx: 0, vy: 0, spin: 0, turn: 0 };
-	private readonly turnX = new Spring(0, { stiffness: 90, damping: 9 });
-	private readonly turnY = new Spring(-0.3, { stiffness: 90, damping: 9 });
+	private readonly turnX = new Spring(0, LOOSE);
+	private readonly turnY = new Spring(-0.3, LOOSE);
 	private readonly turnZ = new Spring(0, { stiffness: 190, damping: 6 });
 	private readonly squash = new Spring(1, { stiffness: 260, damping: 9 });
 	private readonly mouth = new Spring(0, { stiffness: 150, damping: 10 });
@@ -258,12 +271,15 @@ export class Pack implements View {
 				this.state = 'sealed';
 				this.y = this.vy = 0;
 			}
+			/* Even if it was lying on its face, it arrives ready to be cut */
+			this.ahead();
 		} else {
 			for (const s of [this.shiftX, this.shiftY]) {
 				s.jump(0);
 			}
 			this.shiftS.jump(1);
-			this.turnY.jump(-0.22);
+			this.turnX.jump(0);
+			this.turnY.jump(ASIDE);
 		}
 		this.dirty = true;
 		this.listen();
@@ -328,12 +344,10 @@ export class Pack implements View {
 			if (e.button || this.held || this.auto || !closed || (!this.show && !over)) {
 				return;
 			}
-			const cut = Boolean(this.show) && Math.abs(p.y - TEAR) < 0.55;
-			this.held = { id: e.pointerId, x: p.x, y: p.y, cut, on: !this.progress, way: false, far: 0, yaw: this.turnY.target, last: p.x, speed: 0 };
-			if (cut) {
-				/* To cut it, it has to look ahead */
-				this.turnY.target = Math.round(this.turnY.target / (Math.PI * 2)) * Math.PI * 2;
-				this.turnX.target = 0;
+			const near = Boolean(this.show) && this.faces && Math.abs(p.y - TEAR) < (e.pointerType === 'touch' ? 0.36 : 0.44);
+			this.held = { id: e.pointerId, x: p.x, y: p.y, does: near ? 'wait' : 'turn', on: !this.progress, way: false, far: 0, yaw: this.turnY.value, pitch: this.turnX.value, last: { ...p, at: e.timeStamp }, vx: 0, vy: 0 };
+			if (!near) {
+				this.grip();
 			}
 			this.squash.velocity -= over ? 1.6 : 0;
 			canvas.setPointerCapture(e.pointerId);
@@ -343,22 +357,33 @@ export class Pack implements View {
 			const p = at(e);
 			const { held } = this;
 			if (held?.id === e.pointerId) {
-				held.far = Math.max(held.far, Math.hypot(p.x - held.x, p.y - held.y));
-				held.speed = held.speed * 0.6 + (p.x - held.last) * 0.4;
-				held.last = p.x;
-				if (held.cut) {
+				const [dx, dy] = [p.x - held.x, p.y - held.y];
+				const dt = Math.max(1, e.timeStamp - held.last.at) / 1000;
+				held.far = Math.max(held.far, Math.hypot(dx, dy));
+				held.vx = mix(held.vx, (p.x - held.last.x) / dt, 0.45);
+				held.vy = mix(held.vy, (p.y - held.last.y) / dt, 0.45);
+				held.last = { ...p, at: e.timeStamp };
+				if (held.does === 'wait' && held.far > 0.05) {
+					held.does = Math.abs(dx) > Math.abs(dy) ? 'cut' : 'turn';
+					if (held.does === 'cut') {
+						this.ahead();
+					} else {
+						this.grip();
+					}
+				}
+				if (held.does === 'cut') {
 					this.follow(p.x);
-				} else {
-					this.turnY.target = held.yaw + (p.x - held.x) * (this.show ? 1.25 : 0.8);
-					this.turnX.target = clamp((held.y - p.y) * 0.5, -0.6, 0.6);
+				} else if (held.does === 'turn') {
+					/* Head over heels, left is right */
+					this.turnY.target = held.yaw + dx * GRIP * (Math.cos(held.pitch) < 0 ? -1 : 1);
+					/* On the page, up and down is for the page */
+					this.turnX.target = this.show ? held.pitch - dy * GRIP : clamp(-dy * 0.5, -0.5, 0.5);
 				}
 			} else if (e.pointerType === 'mouse' && this.state === 'sealed') {
-				const round = Math.round(this.turnY.target / (Math.PI * 2)) * Math.PI * 2;
-				const back = Math.abs(this.turnY.target - round) > 1.6;
-				if (!back) {
-					this.turnY.target = round + clamp(p.x / 3, -1, 1) * 0.5;
-				}
-				this.turnX.target = clamp(-p.y / 3, -1, 1) * 0.26;
+				/* Whichever side is up, it leans towards the pointer */
+				const side = whole(this.turnY.target, Math.PI);
+				this.turnY.target = side + clamp(p.x / 3, -1, 1) * 0.5;
+				this.turnX.target = whole(this.turnX.target) + clamp(-p.y / 3, -1, 1) * 0.26;
 			}
 		};
 		const up = (e: PointerEvent) => {
@@ -367,25 +392,34 @@ export class Pack implements View {
 				return;
 			}
 			this.held = null;
+			this.turnX.config = this.turnY.config = LOOSE;
 			if (held.far < 0.07 && e.type === 'pointerup') {
+				this.settle();
 				if (this.show) {
 					this.turnZ.velocity += 2.6;
 					this.tell.touch();
 				} else {
 					this.tell.pick();
 				}
-			} else if (!held.cut) {
-				sound.boing(Math.min(1, held.far / 2), 200);
-				this.turnX.target = 0;
-				/* Whichever side is closer. If it was going fast, one more turn */
-				const side = this.show ? Math.PI : Math.PI * 2;
-				this.turnY.target = Math.round((this.turnY.target + (this.show ? held.speed * 14 : 0)) / side) * side - (this.show ? 0 : 0.22);
+			} else if (held.does === 'turn') {
+				/* It goes on turning for as long as it was thrown */
+				const late = e.type !== 'pointerup' || e.timeStamp - held.last.at > 90;
+				const over = Math.cos(held.pitch) < 0 ? -1 : 1;
+				const spin = late ? 0 : clamp(held.vx * GRIP * over, -24, 24);
+				const tip = late || !this.show ? 0 : clamp(-held.vy * GRIP, -24, 24);
+				this.turnY.velocity = spin;
+				this.turnX.velocity = tip;
+				this.settle(spin * 0.27, tip * 0.27);
+				if (Math.hypot(spin, tip) > 9) {
+					sound.whoosh();
+				} else {
+					sound.boing(Math.min(1, held.far / 2), 200);
+				}
 			}
 		};
-		const leave = () => {
-			if (!this.held && !this.show) {
-				this.turnX.target = 0;
-				this.turnY.target = -0.22;
+		const leave = (e: PointerEvent) => {
+			if (!this.held && !this.show && e.pointerType === 'mouse') {
+				this.settle();
 			}
 		};
 		const pairs = [['pointerdown', down], ['pointermove', move], ['pointerup', up], ['pointercancel', up], ['pointerleave', leave]] as const;
@@ -393,6 +427,31 @@ export class Pack implements View {
 			canvas.addEventListener(name, run);
 		}
 		this.cleanups.push(() => pairs.forEach(([name, run]) => canvas.removeEventListener(name, run)));
+	}
+
+	/** Whether it is looking this way and the right way up. */
+	private get faces() {
+		return Math.cos(this.turnY.value) * Math.cos(this.turnX.value) > 0.4;
+	}
+
+	private grip() {
+		this.turnX.config = this.turnY.config = FIRM;
+		this.turnX.jump(this.turnX.value);
+		this.turnY.jump(this.turnY.value);
+	}
+
+	/** It always ends up showing one of its two sides, the right way up. `spin` and `tip` are how far it would still go. */
+	private settle(spin = 0, tip = 0) {
+		const aside = this.show ? 0 : ASIDE;
+		this.turnY.target = whole(this.turnY.target + spin - aside, Math.PI) + aside;
+		this.turnX.target = whole(this.turnX.target + tip);
+	}
+
+	/** Looks ahead, by the shortest way. */
+	private ahead() {
+		this.turnX.config = this.turnY.config = LOOSE;
+		this.turnX.target = whole(this.turnX.target);
+		this.turnY.target = whole(this.turnY.target);
 	}
 
 	private deafen() {
@@ -455,8 +514,7 @@ export class Pack implements View {
 			this.state = 'cutting';
 			this.tell.start();
 		}
-		this.turnX.target = 0;
-		this.turnY.target = Math.round(this.turnY.target / (Math.PI * 2)) * Math.PI * 2;
+		this.ahead();
 		this.auto = this.state === 'cutting';
 	}
 
@@ -626,14 +684,21 @@ export class Pack implements View {
 		const off = this.state === 'off';
 		const charge = off ? clamp(this.clock / CHARGE) : 0;
 		if (off) {
-			turnX.target = 0;
-			turnY.target = Math.round(turnY.target / (Math.PI * 2)) * Math.PI * 2;
+			this.ahead();
 			if (!this.banged) {
 				turnZ.velocity += (Math.random() - 0.5) * 9 * charge;
 			}
 		}
 		for (const s of [turnX, turnY, turnZ, squash, mouth, shiftX, shiftY, shiftS]) {
 			s.step(dt);
+		}
+		/* Every time a side goes by, a tick */
+		const side = whole(turnY.value, Math.PI) + whole(turnX.value, Math.PI);
+		if (side !== this.side) {
+			this.side = side;
+			if (this.state === 'sealed') {
+				buzz(5);
+			}
 		}
 
 		if (off && charge >= 1 && !this.banged) {
@@ -663,7 +728,7 @@ export class Pack implements View {
 		if (show) {
 			show.power = this.banged ? Math.max(0, 1 - after * 1.3) : charge * 0.9 + (this.state === 'cutting' ? this.progress * 0.22 : 0);
 			const u = show.seam.material.uniforms;
-			const ahead = Math.cos(turnY.value) > 0.25;
+			const ahead = this.faces;
 			u.uFrom!.value = this.from;
 			u.uFront!.value = this.from * (-1 + this.progress * 2);
 			u.uPower!.value = ahead && this.state !== 'sealed' && this.state !== 'falling' ? (0.95 + 0.12 * Math.sin(time * 31)) * Math.max(0, 1 - after * 5) : 0;

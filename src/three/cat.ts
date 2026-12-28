@@ -24,6 +24,7 @@ export class Cat {
 	private asleep = false;
 
 	constructor(meshes: CatMeshes) {
+		const isWild = meshes.kind === 'lynx';
 		const coat = furry(meshes.kind);
 		/* A bit of light of its own, like his face */
 		coat.onBeforeCompile = (shader) => {
@@ -33,13 +34,13 @@ export class Cat {
 		const fur = new THREE.Mesh(toGeometry(meshes.fur), coat);
 		const nose = new THREE.Mesh(toGeometry(meshes.nose), new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.3, clearcoat: 0.8 }));
 		this.tufts = new THREE.Mesh(toGeometry(meshes.tufts), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }));
-		this.tufts.visible = false;
+		this.tufts.visible = isWild;
 		this.group.add(fur, this.tufts, nose);
 		this.look.uArc.value = -1;
 		const { lid: skin, line: closed, iris } = EYES[meshes.kind];
 		for (const side of [-1, 1] as const) {
-			const eye = makeEye({ side, look: this.look, lid: this.lid, skin, line: closed, iris, cat: true });
-			eye.scale.set(0.225, 0.25, 0.09);
+			const eye = makeEye({ side, look: this.look, lid: this.lid, skin, line: closed, iris, cat: true, liner: isWild });
+			eye.scale.set(isWild ? 0.245 : 0.225, isWild ? 0.265 : 0.25, 0.09);
 			eye.position.set(side * 0.385, 0.1, 0.735);
 			eye.rotation.set(-0.06, side * 0.42, side * -0.06);
 			this.group.add(eye);
@@ -56,6 +57,16 @@ export class Cat {
 				new THREE.Vector3(side * 0.24, -0.355, 0.865),
 			]);
 			this.group.add(new THREE.Mesh(new THREE.TubeGeometry(path, 14, 0.016, 6), line));
+			if (isWild) {
+				/* The line of the eye goes on a bit, outwards and up */
+				const flick = new THREE.CatmullRomCurve3([
+					new THREE.Vector3(side * 0.575, 0.13, 0.665),
+					new THREE.Vector3(side * 0.67, 0.19, 0.61),
+					new THREE.Vector3(side * 0.75, 0.29, 0.52),
+				]);
+				const tip = new THREE.Mesh(new THREE.TubeGeometry(flick, 8, 0.019, 6), new THREE.MeshStandardMaterial({ color: '#1c110e', roughness: 0.6 }));
+				this.group.add(tip);
+			}
 			for (let i = 0; i < 2; i++) {
 				const y = -0.28 - i * 0.1;
 				const whisker = new THREE.CatmullRomCurve3([

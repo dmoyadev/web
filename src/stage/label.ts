@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { type Rarity, SIGNS, type Suit } from '../data/cards';
 import { bars, digits } from '../lib/barcode';
 import { Coil, bend } from '../three/coil';
 import { Mascot } from '../three/mascot';
@@ -104,22 +105,11 @@ function welds(c: CanvasRenderingContext2D) {
 	}
 }
 
-/** Cuts a text into lines that fit. */
-function wrap(c: CanvasRenderingContext2D, text: string, width: number) {
-	const lines = [''];
-	for (const word of text.split(' ')) {
-		const longer = `${lines.at(-1)} ${word}`.trim();
-		if (c.measureText(longer).width > width && lines.at(-1)) {
-			lines.push(word);
-		} else {
-			lines[lines.length - 1] = longer;
-		}
-	}
-	return lines;
-}
+/** The colour of each suit, the same ones the cards have. */
+const TINTS: Record<Suit, string> = { screen: '#5fd98a', code: '#63b6ff', server: '#a793ff', pocket: '#ff86dc', street: '#ffb15c', spring: '#ffd83d' };
 
-/** The side that nobody reads. */
-export function paintBack(canvas: HTMLCanvasElement, words: { title: string; tear: string; small: [string, string][] }) {
+/** The side with the list of everything that can come out. */
+export function paintBack(canvas: HTMLCanvasElement, words: { title: string; tear: string; small: string; cards: { name: string; suit: Suit; rarity: Rarity }[] }) {
 	const { w, h, tear } = LABEL;
 	canvas.width = w;
 	canvas.height = h;
@@ -134,8 +124,7 @@ export function paintBack(canvas: HTMLCanvasElement, words: { title: string; tea
 		}
 	}
 
-	/* What it is made of */
-	const [x, y, wide, tall] = [w * 0.09, top + 50, w * 0.82, h * 0.72];
+	const [x, y, wide, tall] = [w * 0.08, top + 34, w * 0.84, h * 0.752];
 	c.fillStyle = '#131415';
 	c.beginPath();
 	c.roundRect(x - 7, y - 7, wide + 14, tall + 14, 40);
@@ -146,30 +135,52 @@ export function paintBack(canvas: HTMLCanvasElement, words: { title: string; tea
 	c.fill();
 	c.fillStyle = '#131415';
 	c.textAlign = 'left';
-	let line = y + 78;
 	c.font = '400 56px "Tilt Warp", sans-serif';
 	const fits = Math.min(1, (wide - 72) / c.measureText(words.title).width);
 	c.font = `400 ${56 * fits}px "Tilt Warp", sans-serif`;
-	c.fillText(words.title, x + 36, line);
-	line += 26;
-	c.fillRect(x + 36, line, wide - 72, 7);
-	line += 50;
-	for (const [name, text] of words.small) {
-		c.font = '800 27px "Recursive", sans-serif';
-		c.fillText(name, x + 36, line);
-		line += 36;
-		c.font = '500 27px "Recursive", sans-serif';
-		for (const row of wrap(c, text, wide - 72)) {
-			c.fillText(row, x + 36, line);
-			line += 35;
+	c.fillText(words.title, x + 32, y + 68);
+
+	/* One line for each card, with its number, its suit and how hard it is to get */
+	const row = 38;
+	words.cards.forEach(({ name, suit, rarity }, i) => {
+		const line = y + 122 + i * row;
+		if (i % 2 === 0) {
+			c.fillStyle = 'rgb(19 20 21 / .07)';
+			c.beginPath();
+			c.roundRect(x + 20, line - 27, wide - 40, row, 11);
+			c.fill();
 		}
-		line += 17;
-	}
+		c.fillStyle = '#131415';
+		c.font = '600 21px "Recursive", monospace';
+		c.fillText(String(i + 1).padStart(3, '0'), x + 36, line);
+		c.beginPath();
+		c.arc(x + 105, line - 8, 12, 0, Math.PI * 2);
+		c.fill();
+		c.fillStyle = TINTS[suit];
+		c.beginPath();
+		c.arc(x + 105, line - 8, 8.5, 0, Math.PI * 2);
+		c.fill();
+		c.fillStyle = '#131415';
+		c.font = '700 28px "Recursive", sans-serif';
+		c.fillText(name, x + 132, line);
+		c.save();
+		c.translate(x + wide - 60, line - 20);
+		c.scale(2, 2);
+		const sign = new Path2D(SIGNS[rarity]);
+		if (rarity === 'legend') {
+			c.fillStyle = '#f2b705';
+			c.lineWidth = 1.6;
+			c.stroke(sign);
+		}
+		c.fill(sign);
+		c.restore();
+	});
 
 	/* The barcode is a real one */
-	const size = 3.1;
+	const size = 2.6;
 	c.save();
-	c.translate(w / 2 - (95 * size) / 2, y + tall - 60 * size);
+	c.translate(x + wide - 124 * size, y + tall - 66 * size);
+	c.rotate(-0.035);
 	c.scale(size, size);
 	c.fillStyle = '#ffffff';
 	c.beginPath();
@@ -183,8 +194,25 @@ export function paintBack(canvas: HTMLCanvasElement, words: { title: string; tea
 	c.fillText(digits.slice(1, 7), 24.5, 54);
 	c.fillText(digits.slice(7), 71, 54);
 	c.restore();
+	c.fillStyle = '#131415';
+	c.font = '600 23px "Recursive", sans-serif';
+	wrap(c, words.small, wide - 124 * size - 84).forEach((text, i, all) => c.fillText(text, x + 34, y + tall - 34 - (all.length - 1 - i) * 30));
 	strip(c, words.tear);
 	welds(c);
+}
+
+/** Cuts a text into lines that fit. */
+function wrap(c: CanvasRenderingContext2D, text: string, width: number) {
+	const lines = [''];
+	for (const word of text.split(' ')) {
+		const longer = `${lines.at(-1)} ${word}`.trim();
+		if (c.measureText(longer).width > width && lines.at(-1)) {
+			lines.push(word);
+		} else {
+			lines[lines.length - 1] = longer;
+		}
+	}
+	return lines;
 }
 
 export function paintLabel(canvas: HTMLCanvasElement, meshes: HeadMeshes, words: { title: string; tear: string; cards: string }) {

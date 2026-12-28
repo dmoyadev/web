@@ -238,7 +238,6 @@ canvas, svg, img { display: block; }
 .box__open { display: grid; justify-items: start; gap: 12px; margin-top: 26px; }
 .box__open p { min-height: 1.5em; font-size: .94rem; font-weight: 600; line-height: 1.45; }
 .box__small { display: grid; gap: 22px; }
-.box__print { max-width: 34em; font-size: .86rem; line-height: 1.5; }
 .barcode { position: relative; justify-self: start; width: 176px; padding: 8px; border: 0; border-radius: 10px; background: #fff; color: var(--ink); overflow: hidden; transition: rotate var(--spring-time) var(--spring), scale var(--spring-time) var(--spring); rotate: -3deg; }
 .barcode text { font: 600 11px var(--text); font-variation-settings: "MONO" 1; }
 .barcode i { position: absolute; inset: 0 0 auto; height: 4px; background: #ff2a2a; box-shadow: 0 0 14px 4px rgb(255 42 42 / .7); translate: 0 -12px; }

@@ -1,4 +1,4 @@
-import { type Sdf, box, capsule, chain, clamp, cylinder, ellipsoid, gradient, lock, mirrorX, mix, rotate, smoothSubtract, smoothUnion, smoothstep, sphere, torus, union } from '../sdf';
+import { type Sdf, box, capsule, chain, clamp, cylinder, ellipsoid, gradient, lock, mirrorX, mix, rotate, smoothIntersect, smoothSubtract, smoothUnion, smoothstep, sphere, torus, union } from '../sdf';
 import { type MeshData, join, linear, mesh } from '../mesher';
 
 /**
@@ -68,20 +68,39 @@ export const browShape: Sdf = (x, y, z) => {
 	return (Math.hypot(px, y - arch, (z - depth) * 1.25) - thick) * 0.8;
 };
 
-/* ---------- Headphones ---------- */
+/* ---------- Headphones: his own. Matt grey, with a sand lining and a touch of gold ---------- */
 
-const bandR = 1.2;
-const band: Sdf = (x, y, z) => {
-	/* Half a hoop, a bit taller than round, that turns into two straight arms at the ears */
+/** Half a hoop, a bit taller than round, that turns into two arms at the ears and opens up there. */
+const hoop = (r: number, thick: number, wide: number, round: number): Sdf => (x, y, z) => {
 	const dy = Math.max(y - 0.14, 0);
-	const radial = Math.abs(Math.hypot(x, dy * 0.84) - bandR) - 0.012;
-	const wide = Math.abs(z + 0.12) - 0.1;
+	const radial = Math.abs(Math.hypot(x, dy * 0.84) - r - 0.06 * smoothstep(0.7, 0.1, y)) - thick + round;
+	const side = Math.abs(z + 0.12) - wide + round;
 	const low = Math.max(-0.02 - y, 0);
-	return (Math.min(Math.max(radial, wide), 0) + Math.hypot(Math.max(radial, 0), Math.max(wide, 0), low) - 0.065) * 0.84;
+	return (Math.min(Math.max(radial, side), 0) + Math.hypot(Math.max(radial, 0), Math.max(side, 0), low) - round) * 0.84;
 };
-const cushion = mirrorX(torus('x', [1.03, -0.06, -0.06], 0.215, 0.13));
-const cup = mirrorX(cylinder('x', [1.21, -0.06, -0.06], 0.37, 0.13, 0.11));
-const cupDisc = mirrorX(cylinder('x', [1.33, -0.06, -0.06], 0.2, 0.05, 0.045));
+
+const TURN = 0.24;
+const [turnC, turnS] = [Math.cos(TURN), Math.sin(TURN)];
+/** Both cups at once, each in its own space: x outwards, y up and z to the front. They look forward a little, as the head gets narrower. */
+const cups = (shape: Sdf, sided = false): Sdf => (x, y, z) => {
+	const px = Math.abs(x) - 1.095;
+	const pz = z + 0.07;
+	const front = pz * turnC - px * turnS;
+	return shape(px * turnC + pz * turnS, y + 0.05, sided && x < 0 ? -front : front);
+};
+
+const cushion = cups(torus('x', [-0.1, 0, 0], 0.25, 0.14));
+const cup = cups(cylinder('x', [0.045, 0, 0], 0.405, 0.075, 0.07));
+const seam = cups(torus('x', [0.138, 0, 0], 0.326, 0.027));
+/** The arms melt into the plates, in one piece and flat on the outside */
+const FLAT = 0.236;
+const shell = smoothIntersect(0.05, smoothUnion(0.2, hoop(1.225, 0.05, 0.185, 0.042), cups(cylinder('x', [0.2, 0, 0], 0.33, 0.045, 0.036))), cups(x => x - FLAT));
+const lining = hoop(1.15, 0.045, 0.155, 0.04);
+const groove = cups(torus('x', [FLAT - 0.004, 0, 0], 0.222, 0.011));
+/** The hinges, one on each arm */
+const hinge: Sdf = (x, y, z) => Math.max(hoop(1.224, 0.066, 0.2, 0.03)(x, y, z), Math.abs(Math.atan2((y - 0.14) * 0.84, Math.abs(x)) - 0.4) * 1.2 - 0.05);
+/** A d, for Dani, that reads well from both sides */
+const initial = cups(union(torus('x', [FLAT + 0.018, -0.038, 0.014], 0.07, 0.025), capsule([FLAT + 0.018, -0.04, -0.056], [FLAT + 0.018, 0.13, -0.026], 0.025)), true);
 
 /* ---------- For those who earn the lynx eyes ---------- */
 
@@ -98,6 +117,7 @@ export interface HeadMeshes {
 	hair: MeshData;
 	brow: MeshData;
 	headphones: MeshData;
+	gold: MeshData;
 	mouth: { position: Float32Array; normal: Float32Array; index: Uint32Array };
 }
 
@@ -166,19 +186,27 @@ export function buildHead(quality = 1): HeadMeshes {
 		},
 	}, scene, 0.7);
 	const brow = mesh({ shape: browShape, min: [-0.32, -0.16, -0.3], max: [0.32, 0.16, 0.14], cell: 0.022 / quality, color: BROW });
-	const cups = linear('#fff05e');
-	const dark = linear('#2f3337');
-	const pink = linear('#ff5ed6');
-	const phones = union(band, cushion, cup, cupDisc);
+	const GOLD = linear('#f4bd45');
+	const grey = linear('#777a82');
+	const dark = linear('#474a51');
+	const sand = linear('#e8cfb4');
+	const phones = union(shell, lining, cushion, cup, seam);
 	const headphones = join([
-		mesh({ shape: band, min: [-1.4, -0.15, -0.35], max: [1.4, 1.85, 0.12], cell: 0.036 / quality, color: cups }, phones),
-		mesh({ shape: cushion, min: [-1.24, -0.46, -0.46], max: [1.24, 0.34, 0.34], cell: 0.042 / quality, color: dark }, phones),
-		mesh({ shape: cup, min: [-1.4, -0.48, -0.5], max: [1.4, 0.38, 0.36], cell: 0.04 / quality, color: cups }, phones),
-		mesh({ shape: cupDisc, min: [-1.44, -0.32, -0.32], max: [1.44, 0.2, 0.2], cell: 0.03 / quality, color: pink }, phones),
+		mesh({ shape: shell, min: [-1.5, -0.42, -0.5], max: [1.5, 1.85, 0.36], cell: 0.036 / quality, color: grey }, phones),
+		mesh({ shape: lining, min: [-1.28, -0.15, -0.32], max: [1.28, 1.72, 0.08], cell: 0.036 / quality, color: sand }, phones),
+		mesh({ shape: cushion, min: [-1.3, -0.46, -0.52], max: [1.3, 0.36, 0.4], cell: 0.042 / quality, color: dark }, phones),
+		mesh({ shape: cup, min: [-1.42, -0.48, -0.54], max: [1.42, 0.38, 0.42], cell: 0.04 / quality, color: grey }, phones),
+		mesh({ shape: seam, min: [-1.42, -0.42, -0.48], max: [1.42, 0.32, 0.36], cell: 0.026 / quality, color: sand }, phones),
+		mesh({ shape: groove, min: [-1.5, -0.3, -0.36], max: [1.5, 0.2, 0.3], cell: 0.013 / quality, color: dark }),
 	]);
+	const gold = join([
+		mesh({ shape: hinge, min: [-1.34, 0.45, -0.36], max: [1.34, 0.95, 0.12], cell: 0.026 / quality, color: GOLD }),
+		mesh({ shape: initial, min: [-1.5, -0.22, -0.2], max: [1.5, 0.14, 0.2], cell: 0.014 / quality, color: GOLD }),
+	]);
+	const pink = linear('#ff5ed6');
 	const ears = join([
-		mesh({ shape: lynxEar, min: [-1.12, 1.0, -0.42], max: [1.12, 2.14, 0.2], cell: 0.036 / quality, color: (_x, _y, z) => (z > -0.02 ? pink : cups) }),
+		mesh({ shape: lynxEar, min: [-1.12, 1.0, -0.42], max: [1.12, 2.14, 0.2], cell: 0.036 / quality, color: (_x, _y, z) => (z > -0.02 ? pink : grey) }),
 		mesh({ shape: lynxTuft, min: [-1.22, 1.9, -0.24], max: [1.22, 2.5, 0], cell: 0.026 / quality, color: linear('#17181a') }),
 	]);
-	return { skin, ears, hair, brow, headphones, mouth: mouthPatch() };
+	return { skin, ears, hair, brow, headphones, gold, mouth: mouthPatch() };
 }

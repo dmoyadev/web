@@ -26,7 +26,8 @@ const POSTER = `.top, .talk, .binding, .hero__side { display: none !important; }
 .hero__text { display: block !important; max-width: none !important; margin: 15px 0 0 !important; text-align: center; }
 .hero__title { font-size: 58px !important; }
 .share { display: flex; justify-content: space-between; align-items: center; margin: 15px auto 0; font-size: 33px; line-height: 1; }
-.share .spring-button { font-size: 28px; }`;
+.share .spring-button { font-size: 28px; }
+.share i { display: inline-block; width: 12px; height: 12px; margin: 0 15px 4px; border-radius: 50%; background: var(--pink); }`;
 
 async function icon(browser) {
 	const page = await browser.newPage({ viewport: { width: 1024, height: 1024 } });
@@ -68,17 +69,21 @@ async function share(browser, lang) {
 	if (lang === 'en') {
 		await page.evaluate(() => document.querySelector('.lang a[lang=en]').click());
 	}
-	await page.evaluate(() => {
+	await page.evaluate(async (lang) => {
+		const { dictionaries } = await import('/src/i18n/index.ts');
 		const line = document.createElement('div');
 		const button = document.querySelector('.hero .spring-button').cloneNode(true);
 		button.querySelector('.spring-button__cap').textContent = 'dmoya.dev';
 		line.className = 'share';
-		line.append(document.title, button);
+		const dot = document.createElement('i');
+		const who = document.createElement('span');
+		who.append('Dani Moya', dot, dictionaries[lang].meta.job);
+		line.append(who, button);
 		/* As wide as the headline */
 		const words = [...document.querySelectorAll('.hero__title .tilt__word')].map(word => word.getBoundingClientRect());
 		line.style.width = `${Math.max(...words.map(r => r.right)) - Math.min(...words.map(r => r.left))}px`;
 		document.querySelector('.hero__text').append(line);
-	});
+	}, lang);
 	await page.waitForTimeout(900);
 	await smile(page);
 	await page.waitForTimeout(600);

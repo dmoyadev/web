@@ -74,6 +74,9 @@ export function head(lang: Lang, up: string) {
 	const description = escape(meta.description);
 	const picture = `${site}/img/og-${lang}.jpg`;
 	const card = escape(meta.card);
+	/* What people see when somebody sends them the link: who he is, and that is it */
+	const who = escape(`Dani Moya · ${meta.job}`);
+	const share = escape(meta.share);
 	return [
 		`<title>${title}</title>`,
 		`<meta name="description" content="${description}">`,
@@ -86,16 +89,16 @@ export function head(lang: Lang, up: string) {
 		`<meta property="og:url" content="${address[lang]}">`,
 		`<meta property="og:locale" content="${locale[lang]}">`,
 		`<meta property="og:locale:alternate" content="${locale[other(lang)]}">`,
-		`<meta property="og:title" content="${title}">`,
-		`<meta property="og:description" content="${description}">`,
+		`<meta property="og:title" content="${who}">`,
+		`<meta property="og:description" content="${share}">`,
 		`<meta property="og:image" content="${picture}">`,
 		`<meta property="og:image:type" content="image/jpeg">`,
 		`<meta property="og:image:width" content="1200">`,
 		`<meta property="og:image:height" content="630">`,
 		`<meta property="og:image:alt" content="${card}">`,
 		`<meta name="twitter:card" content="summary_large_image">`,
-		`<meta name="twitter:title" content="${title}">`,
-		`<meta name="twitter:description" content="${description}">`,
+		`<meta name="twitter:title" content="${who}">`,
+		`<meta name="twitter:description" content="${share}">`,
 		`<meta name="twitter:image" content="${picture}">`,
 		`<meta name="twitter:image:alt" content="${card}">`,
 		`<link rel="manifest" href="${up}site.webmanifest">`,

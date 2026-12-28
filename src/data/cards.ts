@@ -6,6 +6,9 @@ export type CardId = 'typescript' | 'vitest' | 'server' | 'nuxt' | 'vue' | 'dani
 /** As in any card game, everything belongs to a suit. The spring is only for him. */
 export type Suit = 'screen' | 'code' | 'server' | 'pocket' | 'street' | 'spring';
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'legend';
+const STAR = 'm6 .3 1.700 3.700 4 .5-3 2.700.8 4L6 9.200 2.500 11.200l.8-4-3-2.700 4-.5z';
+/** The little sign of each rarity, in a square of 12. */
+export const SIGNS: Record<Rarity, string> = { common: 'M6 2a4 4 0 1 0 0 8 4 4 0 0 0 0-8z', uncommon: 'M6 .8 11.200 6 6 11.200.8 6z', rare: STAR, legend: STAR };
 
 export interface Attack {
 	/** Price in springs. Some things come for free. */
