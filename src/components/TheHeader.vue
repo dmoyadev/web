@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import { type Lang, useText } from '../i18n';
-import { isCalm, onCalm, setCalm } from '../motion/calm';
+import { labOpen, toggleLab } from '../lib/lab';
 import { initSound, isSoundOn, onSound, setSound, sound } from '../sound';
 import LangSwitch from './LangSwitch.vue';
 import LogoMark from './LogoMark.vue';
@@ -10,18 +10,13 @@ import LynxSwitch from './LynxSwitch.vue';
 const emit = defineEmits<{ language: [Lang] }>();
 const { t } = useText();
 const on = ref(true);
-const still = ref(false);
 const active = ref('');
-const sections = [['about', 'quien-soy'], ['projects', 'proyectos'], ['lab', 'taller'], ['talks', 'charlas'], ['contact', 'contacto']] as const;
+const sections = [['about', 'quien-soy'], ['projects', 'proyectos'], ['work', 'experiencia'], ['talks', 'charlas'], ['contact', 'contacto']] as const;
 
 onMounted(() => {
 	on.value = initSound();
 	onSound((v) => {
 		on.value = v;
-	});
-	still.value = isCalm();
-	onCalm((v) => {
-		still.value = v;
 	});
 	const watch = new IntersectionObserver((entries) => {
 		for (const e of entries) {
@@ -45,13 +40,9 @@ function toggle() {
 	sound.pop(3);
 }
 
-function freeze() {
-	setCalm(!isCalm());
-	if (isCalm()) {
-		sound.thud();
-	} else {
-		sound.boing(0.4, 240);
-	}
+function lab() {
+	toggleLab();
+	sound.boing(labOpen.value ? 0.45 : 0.2, labOpen.value ? 220 : 160);
 }
 </script>
 
@@ -67,8 +58,8 @@ function freeze() {
 			<LynxSwitch />
 			<LangSwitch @language="emit('language', $event)" />
 			<div class="knobs pill">
-				<button class="knob" type="button" :aria-pressed="!still" :aria-label="t.header.motion" :title="still ? t.header.motionOff : t.header.motionOn" @click="freeze">
-					<svg class="wobble" :class="{ 'is-still': still }" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.500 21h13M8 17.500l8-3-8-3.400 8-3.400L8 4.300" /></svg>
+				<button class="knob" type="button" :aria-expanded="labOpen" :aria-controls="labOpen ? 'taller' : undefined" :aria-label="t.header.lab" :title="t.header.lab" @click="lab">
+					<svg class="wobble" :class="{ 'is-open': labOpen }" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.500 21h13M8 17.500l8-3-8-3.400 8-3.400L8 4.300" /></svg>
 				</button>
 				<button class="knob" type="button" :aria-pressed="on" :aria-label="t.header.sound" :title="on ? t.header.soundOn : t.header.soundOff" @click="toggle">
 					<span class="bars" :class="{ 'is-on': on }" aria-hidden="true"><i /><i /><i /><i /></span>

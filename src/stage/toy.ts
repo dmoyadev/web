@@ -68,7 +68,7 @@ const tricks: Record<ToyName, (notify: (on: boolean) => void) => Trick> = {
 		let coil: Coil;
 		let open = 0;
 		const flap = new Spring(0, { stiffness: 130, damping: 9 });
-		const letter = new Spring(0, { stiffness: 150, damping: 6 });
+		const letter = new Spring(0, { stiffness: 150, damping: 9 });
 		const badge = new Spring(1, { stiffness: 300, damping: 8 });
 		return {
 			place(p, group) {
@@ -87,14 +87,14 @@ const tricks: Record<ToyName, (notify: (on: boolean) => void) => Trick> = {
 				const f = Math.max(-0.05, flap.value + (isOpen ? 0 : Math.max(0, Math.sin(time * 1.6)) * 0.05));
 				parts.flap!.position.set(0, 1.44, 0.24 - Math.min(1, f / 2.75) * 0.24);
 				parts.flap!.rotation.x = -f;
-				const y = 0.62 + Math.max(0, letter.value) * 1.55;
+				const y = 0.62 + Math.max(0, letter.value) * 1.02;
 				parts.letter!.position.set(Math.sin(time * 2.1) * 0.05 * letter.value, y, 0);
 				parts.letter!.rotation.set(-0.12 * letter.value, Math.sin(time * 1.7) * 0.16 * letter.value, Math.sin(time * 2.3) * 0.07 * letter.value);
 				coil.mesh.visible = letter.value > 0.1;
 				coil.points.forEach((v, i) => v.set(parts.letter!.position.x * (i / 15), 0.3 + (i / 15) * Math.max(0.1, y - 0.75), 0));
 				const b = badge.value * (1 + Math.sin(time * 3.2) * 0.035);
 				parts.badge!.scale.setScalar(Math.max(0, b));
-				parts.badge!.position.set(1.02, 1.42, 0.3);
+				parts.badge!.position.set(1.08, 1.2, 0.36);
 				parts.badge!.rotation.set(0, 0.2 + Math.sin(time * 1.2) * 0.3, 0);
 			},
 			poke() {
@@ -159,7 +159,7 @@ const tricks: Record<ToyName, (notify: (on: boolean) => void) => Trick> = {
 	},
 	nobody: () => {
 		let parts: Meshes;
-		const hat = new Spring(0, { stiffness: 120, damping: 6 });
+		const hat = new Spring(0, { stiffness: 120, damping: 8 });
 		const tilt = new Spring(0, { stiffness: 120, damping: 7 });
 		const slip = new Spring(0, { stiffness: 160, damping: 7 });
 		let bowing = 0;
@@ -169,7 +169,7 @@ const tricks: Record<ToyName, (notify: (on: boolean) => void) => Trick> = {
 			},
 			step(dt, time) {
 				bowing = Math.max(0, bowing - dt);
-				hat.target = bowing > 0 ? 0.62 : 0;
+				hat.target = bowing > 0 ? 0.4 : 0;
 				tilt.target = bowing > 0 ? 0.5 : 0;
 				slip.target = bowing > 0 ? -0.1 : 0;
 				hat.step(dt);
@@ -222,44 +222,112 @@ const tricks: Record<ToyName, (notify: (on: boolean) => void) => Trick> = {
 			},
 		};
 	},
-	shop: (notify) => {
-		let parts: Meshes;
-		let open = 0;
-		let was = false;
-		const roll = new Spring(0, { stiffness: 60, damping: 9 });
-		const glow = new THREE.PointLight('#ffc36b', 0, 6, 1.6);
+	calendar: () => {
+		const today = new Date().getDate();
+		const sheets = [sheet(), sheet()] as const;
+		let day = today;
+		const turn = new Spring(0, { stiffness: 46, damping: 9 });
+		let turning = false;
+		const W = 1.72;
+		const H = 1.3;
+		const top = 1.6;
+		const write = () => {
+			sheets[0].draw(day);
+			sheets[1].draw((day % 31) + 1);
+		};
 		return {
-			place(p, group) {
-				parts = p as Meshes;
-				glow.position.set(0, 1.05, 0.35);
-				group.add(glow);
-				parts.goods!.material.emissive = new THREE.Color('#ffb65c');
-				parts.goods!.material.emissiveIntensity = 0;
+			place(_, group) {
+				const wire = new Coil({ turns: 13, radius: 0.085, wire: 0.026, color: '#fff05e', segments: 16, sides: 7 });
+				wire.points.forEach((v, i) => v.set(-0.78 + (i / 15) * 1.56, top + 0.02, 0.16));
+				group.add(sheets[1].mesh, sheets[0].mesh, wire.mesh);
+				write();
 			},
-			step(dt, time) {
-				open = Math.max(0, open - dt);
-				const isOpen = open > 0;
-				if (isOpen !== was) {
-					was = isOpen;
-					notify(isOpen);
+			step(dt) {
+				turn.target = turning ? 1 : 0;
+				const t = clamp(turn.step(dt), 0, 1);
+				if (turning && t > 0.985) {
+					turning = false;
+					turn.jump(0);
+					day = (day % 31) + 1;
+					write();
 				}
-				roll.target = isOpen ? 1 : 0;
-				roll.step(dt);
-				const v = clamp(roll.value, 0, 1.02);
-				const s = parts.shutter!;
-				s.scale.y = Math.max(0.06, 1 - v * 0.94);
-				s.position.y = 1.42 * (1 - s.scale.y);
-				const flicker = 0.92 + Math.sin(time * 13) * 0.03 + Math.sin(time * 5.3) * 0.05;
-				glow.intensity = v * 9 * flicker;
-				parts.goods!.material.emissiveIntensity = v * 0.35;
+				/* The hinge goes first and the paper follows: it bends while it moves */
+				sheets.forEach(({ mesh }, index) => {
+					const at = mesh.geometry.attributes.position as THREE.BufferAttribute;
+					const angle = index ? 0 : (turning ? t : 0) * 3.05;
+					const lag = index ? 0 : Math.sin(Math.PI * (turning ? t : 0)) * 1.15;
+					const rows = at.count / 2;
+					let y = top;
+					let z = 0.135 + (index ? 0 : 0.012);
+					for (let i = 0; i < rows; i++) {
+						const s = i / (rows - 1);
+						if (i) {
+							const a = angle - lag * s + 0.045;
+							y -= Math.cos(a) * (H / (rows - 1));
+							z += Math.sin(a) * (H / (rows - 1));
+						}
+						at.setXYZ(i * 2, -W / 2, y, z);
+						at.setXYZ(i * 2 + 1, W / 2, y, z);
+					}
+					at.needsUpdate = true;
+					mesh.geometry.computeVertexNormals();
+				});
 			},
 			poke() {
-				open = open > 0.3 ? 0.01 : 5;
-				sound.shutter();
+				if (turning) {
+					return;
+				}
+				turning = true;
+				sound.page();
 			},
 		};
 	},
 };
+
+/** One sheet of the calendar: a ribbon of paper with the day painted on it. */
+function sheet() {
+	const rows = 12;
+	const g = new THREE.BufferGeometry();
+	g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(rows * 6), 3));
+	g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(Array.from({ length: rows }, (_, i) => [0, 1 - i / (rows - 1), 1, 1 - i / (rows - 1)]).flat()), 2));
+	g.setIndex(Array.from({ length: rows - 1 }, (_, i) => [i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 1, i * 2 + 2, i * 2 + 3]).flat());
+	const paper = document.createElement('canvas');
+	paper.width = 430;
+	paper.height = 325;
+	const map = new THREE.CanvasTexture(paper);
+	map.colorSpace = THREE.SRGBColorSpace;
+	map.anisotropy = 4;
+	const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map, roughness: 0.75, side: THREE.DoubleSide }));
+	mesh.frustumCulled = false;
+	const colors = ['#ff5ed6', '#3ea6ff', '#4fd634', '#ffb31a'];
+	return {
+		mesh,
+		draw(day: number) {
+			const c = paper.getContext('2d')!;
+			c.fillStyle = '#fbf6ea';
+			c.fillRect(0, 0, 430, 325);
+			c.fillStyle = '#17181a';
+			c.font = '400 188px "Tilt Warp", sans-serif';
+			c.textAlign = 'center';
+			c.textBaseline = 'alphabetic';
+			c.fillText(String(day), 215, 206);
+			/* What there is that day, each account in its colour */
+			for (let i = 0; i < 4; i++) {
+				const n = (day * 7 + i * 13) % 4;
+				c.fillStyle = colors[(i + day) % 4]!;
+				c.beginPath();
+				c.roundRect(34 + i * 93, 250, 82, 16 + (n ? 0 : 20), 8);
+				c.fill();
+				if (n > 1) {
+					c.beginPath();
+					c.roundRect(34 + i * 93, 274, 30 + n * 14, 16, 8);
+					c.fill();
+				}
+			}
+			map.needsUpdate = true;
+		},
+	};
+}
 
 export interface ToyOptions {
 	canvas: HTMLCanvasElement;
@@ -275,7 +343,6 @@ export interface ToyOptions {
 /** A toy on a spring. Tap it, or pull it and let go. */
 export class Toy implements View {
 	readonly canvas: HTMLCanvasElement;
-	private readonly button: HTMLElement;
 	readonly scene = new THREE.Scene();
 	readonly camera = new THREE.PerspectiveCamera(24, 1, 0.1, 60);
 	private readonly group = new THREE.Group();
@@ -296,11 +363,11 @@ export class Toy implements View {
 	private readonly d = new THREE.Vector3();
 	private readonly cleanups: (() => void)[] = [];
 	private readonly rest = 0.95;
-	private readonly floor: number;
+	/** How many units have to fit from top to bottom. */
+	private readonly view: number;
 
 	constructor({ canvas, button, name, parts, stand, coil, notify }: ToyOptions) {
 		this.canvas = canvas;
-		this.button = button;
 		lamps(this.scene, name === 'nobody' ? 1.6 : 0.8);
 		const make = (from: Parts) => Object.fromEntries(Object.entries(from).map(([key, data]) => [key, new THREE.Mesh(toGeometry(data), plastic(key === 'glass' || key === 'glasses' || key === 'hat' ? { roughness: 0.2, clearcoat: 1 } : {}))])) as Meshes;
 		const meshes = make(parts);
@@ -310,9 +377,9 @@ export class Toy implements View {
 		this.collar = base.collar!;
 		this.coil = new Coil({ turns: 3.6, radius: 0.36, wire: 0.088, color: coil, segments: 34, sides: 12 });
 		this.scene.add(this.group, base.plate!, base.collar!, this.coil.mesh);
-		const fit = { lynx: 0.98, mail: 1.08, flats: 0.84, nobody: 1.02, tram: 0.92, shop: 1 }[name];
+		const fit = { lynx: 0.98, mail: 1.04, calendar: 1.04, flats: 0.84, nobody: 1.02, tram: 0.92 }[name];
+		this.view = { lynx: 4.7, mail: 3.9, calendar: 3.9, flats: 4.75, nobody: 4.55, tram: 3.9 }[name];
 		this.inner.scale.setScalar(fit);
-		this.floor = name === 'shop' ? 0.1 : 0;
 		this.trick = tricks[name](notify);
 		this.trick.place(meshes, this.inner);
 		if (isCalm()) {
@@ -323,14 +390,11 @@ export class Toy implements View {
 	}
 
 	resized(w: number, h: number) {
-		/* Fits 3.5 units across and 4.75 up. The canvas is taller than its button, so what jumps sticks out of the card */
-		const room = this.button.clientHeight;
-		const view = Math.max(4.75, 3.5 / (w / room));
+		const view = Math.max(this.view, 3.3 / (w / h));
 		const distance = view / 2 / Math.tan((this.camera.fov * Math.PI) / 360);
-		this.camera.position.set(0, 1.9 + distance * 0.17, distance);
-		this.camera.lookAt(0, 1.95, 0);
-		this.camera.aspect = w / room;
-		this.camera.setViewOffset(w, room, 0, room - h, w, h);
+		const middle = this.view / 2 - 0.36;
+		this.camera.position.set(0, middle + distance * 0.17, distance);
+		this.camera.lookAt(0, middle, 0);
 	}
 
 	private listen(button: HTMLElement) {
@@ -410,8 +474,7 @@ export class Toy implements View {
 		this.group.position.set(x * 0.85, y * s + 0.08, z * 0.7);
 		this.group.rotation.set(z * 0.42, turn.value, -x * 0.46, 'ZXY');
 		this.group.scale.setScalar(s);
-		this.inner.position.x = 0;
-		this.inner.position.y = this.floor;
+		this.inner.position.set(0, 0, 0);
 		this.collar.position.copy(this.group.position);
 		this.collar.rotation.copy(this.group.rotation);
 		this.collar.scale.setScalar(s);

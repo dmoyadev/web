@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, useTemplateRef, watch } from 'vue';
+import { hasRoom } from '../lib/room';
 import { bubble, hush, stage } from '../lib/say';
 import { onFrame } from '../motion/frame';
 import { sound } from '../sound';
@@ -18,15 +19,22 @@ function follow() {
 	const inner = el.firstElementChild as HTMLElement | null;
 	const h = inner?.offsetHeight ?? 60;
 	const w = inner?.offsetWidth ?? 200;
-	/* On the rail he talks towards the page; on the i, over his shoulder. If there is no room, above his head */
+	/* On the rail he talks towards the page; on the i, over his shoulder. If there is no room, from above his head */
 	const right = x - size * (mode === 'rail' ? 1.35 : 1.42);
 	const above = right < 150;
-	const bx = above ? Math.max(12 + w, Math.min(innerWidth - 12, x + w * 0.4)) : right;
-	const by = above ? Math.max(66, y - size * 1.75 - h) : Math.max(70, Math.min(innerHeight - h - 12, y - h * (mode === 'rail' ? 0.5 : 0.8)));
+	/* On the other side there are no letters, so that one is better if there is room */
+	const beyond = innerWidth - x - size * 1.42;
+	const after = mode === 'end' ? beyond > 212 : mode === 'hero' && hasRoom(beyond);
+	const bx = after ? x + size * 1.42 : above ? Math.max(12 + w, Math.min(innerWidth - 12, x + w * 0.4)) : right;
+	const by = above && !after ? Math.max(66, y - size * 1.75 - h) : Math.max(70, Math.min(innerHeight - h - 12, y - h * (mode === 'hero' ? 0.8 : 0.5)));
 	el.style.transform = `translate(${bx.toFixed(1)}px, ${by.toFixed(1)}px)`;
-	el.dataset.side = above ? 'top' : 'left';
+	el.dataset.side = after ? 'right' : above ? 'top' : 'left';
+	stage.value!.makeRoom(bubble.value && mode === 'hero' ? { x: after ? bx : bx - w, y: by, w, h } : null);
 	el.style.setProperty('--tail', above ? `${Math.round(w - (bx - x))}px` : '');
-	el.style.setProperty('--room', above ? '62vw' : `${Math.round(right - 12)}px`);
+	/* The d reaches up to his mouth: a narrower bubble does not cover it */
+	const d = mode === 'hero' && !after && !above ? stage.value!.tallest : null;
+	const wall = d && by + h > d.y && right - d.x > 160 ? d.x + 6 : 12;
+	el.style.setProperty('--room', after ? `${Math.round(beyond - 12)}px` : above ? '62vw' : `${Math.round(right - wall)}px`);
 }
 
 watch(bubble, (b) => {

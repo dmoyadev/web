@@ -3,7 +3,7 @@ import { useText } from '../i18n';
 import { sound } from '../sound';
 
 /** A plastic button on two real springs. They squash when you press it and overshoot when you let go. */
-withDefaults(defineProps<{ href?: string; color?: 'yellow' | 'pink' | 'green' | 'blue' | 'paper' | 'ink'; small?: boolean; pressed?: boolean }>(), { href: undefined, color: 'yellow', pressed: undefined });
+withDefaults(defineProps<{ href?: string; color?: 'yellow' | 'pink' | 'green' | 'blue' | 'paper' | 'ink'; small?: boolean; pressed?: boolean; disabled?: boolean }>(), { href: undefined, color: 'yellow', pressed: undefined });
 defineEmits<{ click: [MouseEvent] }>();
 const { t } = useText();
 
@@ -19,6 +19,7 @@ const outside = (href?: string) => (href && /^https?:/.test(href) ? { target: '_
 		class="spring-button"
 		:class="[`is-${color}`, { 'is-small': small }]"
 		:aria-pressed="pressed"
+		:aria-disabled="disabled || undefined"
 		@pointerdown="sound.press()"
 		@pointerup="sound.release()"
 		@pointerenter="($event as PointerEvent).pointerType === 'mouse' && sound.hover()"

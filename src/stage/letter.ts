@@ -107,6 +107,17 @@ export class Letter {
 		}
 	}
 
+	/** Which of its points is the highest, to sit something there. */
+	get summit() {
+		let best = 0;
+		this.glyph.forEach((p, i) => {
+			if (p.y > this.glyph[best]!.y) {
+				best = i;
+			}
+		});
+		return best;
+	}
+
 	nearest(x: number, y: number) {
 		let best = 0;
 		let distance = Infinity;

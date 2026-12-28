@@ -15,7 +15,7 @@ const RADIUS = 0.145;
 const WIDTH = 0.98 + 0.42 + 1.5 + 0.42 + 0.98;
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
-/** The 404: a four, his head and another four. With the lights off there is nothing to see but eyes. */
+/** The 404: a four, his head and another four. With the lights off there is nothing to see but eyes: his and the cats'. */
 export class Dark {
 	private readonly renderer: THREE.WebGLRenderer;
 	private readonly scene = new THREE.Scene();
@@ -25,12 +25,12 @@ export class Dark {
 	private readonly fours = [new Letter('4', '#fff05e'), new Letter('4', '#ff5ed6')] as const;
 	private readonly neck = new Coil({ turns: 5, radius: 1, wire: 1, color: '#5ebaff', segments: 24, sides: 10 });
 	private mascot: Mascot | null = null;
-	private cat: Cat | null = null;
+	/** One on each four. */
+	private cats: { cat: Cat; four: number; roll: Spring; glance: { x: number; y: number } }[] = [];
 	private readonly x = new Spring(0, { stiffness: 150, damping: 8 });
 	private readonly y = new Spring(0, { stiffness: 150, damping: 8 });
 	private readonly roll = new Spring(0, { stiffness: 130, damping: 7 });
 	private readonly squash = new Spring(1, { stiffness: 420, damping: 11 });
-	private readonly catRoll = new Spring(0, { stiffness: 110, damping: 6 });
 	private xh = 100;
 	private size = 60;
 	private home = { x: 0, y: 0 };
@@ -74,11 +74,11 @@ export class Dark {
 		this.cleanups.push(onFrame(dt => this.update(dt)));
 	}
 
-	arrive(head: HeadMeshes, cat: CatMeshes) {
+	arrive(head: HeadMeshes, cats: CatMeshes[]) {
 		this.mascot = new Mascot(head);
-		this.cat = new Cat(cat);
 		this.scene.add(this.mascot.group);
-		this.word.add(this.cat.group);
+		this.cats = cats.map((meshes, four) => ({ cat: new Cat(meshes), four, roll: new Spring(0, { stiffness: 110, damping: 6 }), glance: { x: 0, y: 0 } }));
+		this.word.add(...this.cats.map(c => c.cat.group));
 	}
 
 	/** The lights take a moment to make up their mind. */
@@ -89,7 +89,9 @@ export class Dark {
 			this.feel('surprised', 1.1);
 			this.y.velocity += this.xh * 5;
 			this.fours.forEach((four, i) => four.pluck(1 - i, 1.2));
-			this.catRoll.velocity += 5;
+			for (const { roll } of this.cats) {
+				roll.velocity += 5;
+			}
 		} else {
 			this.feel('curious', 1.4);
 		}
@@ -162,10 +164,11 @@ export class Dark {
 			}
 			const lx = p.x - this.origin.x;
 			const ly = p.y - this.origin.y;
-			if (this.cat && Math.hypot(lx - this.cat.group.position.x, ly - this.cat.group.position.y) < this.xh * 0.42) {
-				this.cat.purr();
-				this.catRoll.velocity += 9;
-				this.fours[1].pluck(0.4, 1);
+			const petted = this.cats.find(({ cat }) => Math.hypot(lx - cat.group.position.x, ly - cat.group.position.y) < this.xh * 0.42);
+			if (petted) {
+				petted.cat.purr();
+				petted.roll.velocity += 9;
+				this.fours[petted.four]!.pluck(0.4, 1);
 				sound.meow();
 				return;
 			}
@@ -206,7 +209,7 @@ export class Dark {
 	private update(dt: number) {
 		this.time += dt;
 		this.since += dt;
-		const { time, x, y, roll, squash, size, xh, mascot, cat } = this;
+		const { time, x, y, roll, squash, size, xh, mascot } = this;
 		const calm = isCalm();
 
 		/* Two sparks, and on */
@@ -225,24 +228,28 @@ export class Dark {
 			(mesh.material as THREE.MeshPhysicalMaterial).emissiveIntensity = 0.05 + this.level * 0.25;
 		}
 
-		/* The cat, on top of the last four */
+		/* The cats, one on top of each four. Without a pointer to follow, each one looks at her own things */
 		const recent = time - this.pointer.at < 5;
 		if (!recent) {
 			this.glance.next -= dt;
 			if (this.glance.next < 0) {
-				this.glance = { x: (Math.random() - 0.5) * 1.5, y: (Math.random() - 0.5) * 0.9, next: 1.2 + Math.random() * 2.2 };
+				const around = () => ({ x: (Math.random() - 0.5) * 1.5, y: (Math.random() - 0.5) * 0.9 });
+				this.glance = { ...around(), next: 1.2 + Math.random() * 2.2 };
+				for (const c of this.cats) {
+					c.glance = around();
+				}
 			}
 		}
-		if (cat) {
-			const [top, before] = [this.fours[1].coil.points[5]!, this.fours[1].coil.points[3]!];
+		for (const { cat, four, roll: turn, glance } of this.cats) {
+			const [top, before] = [this.fours[four]!.coil.points[5]!, this.fours[four]!.coil.points[3]!];
 			const own = xh * 0.36;
-			this.catRoll.target = clamp((before.x - top.x) * 0.01, -0.4, 0.4) + (calm ? 0 : Math.sin(time * 1.3) * 0.05);
-			const r = this.catRoll.step(dt);
+			turn.target = clamp((before.x - top.x) * 0.01, -0.4, 0.4) + (calm ? 0 : Math.sin(time * 1.3 + four * 2) * 0.05);
+			const r = turn.step(dt);
 			cat.group.position.set(top.x - Math.sin(r) * own * 0.8 + own * 0.1, top.y + Math.cos(r) * own * 0.86, top.z);
 			const cx = this.origin.x + cat.group.position.x;
 			const cy = this.origin.y + cat.group.position.y;
-			const gx = recent ? clamp((this.pointer.x - cx) / (this.W * 0.24), -1, 1) : this.glance.x;
-			const gy = recent ? clamp((this.pointer.y - cy) / (this.H * 0.3), -1, 1) : this.glance.y;
+			const gx = recent ? clamp((this.pointer.x - cx) / (this.W * 0.24), -1, 1) : glance.x;
+			const gy = recent ? clamp((this.pointer.y - cy) / (this.H * 0.3), -1, 1) : glance.y;
 			cat.gaze(gx, gy);
 			cat.glow(1 - this.level);
 			cat.update(dt, calm);

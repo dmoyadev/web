@@ -18,7 +18,7 @@ mascot.look(Number(params.get('x') ?? 0.15), Number(params.get('y') ?? 0.1));
 for (let i = 0; i < 120; i++) {
 	mascot.update(1 / 60, true);
 }
-mascot.group.rotation.set(0.02, Number(params.get('ry') ?? 0.22), -0.07);
+mascot.group.rotation.set(0.02, Number(params.get('ry') ?? 0.2), -0.07);
 const neck = new Coil({ turns: 6, radius: 0.36, wire: 0.095, color: '#5ebaff', segments: 34, sides: 14 });
 neck.points.forEach((p, i) => p.set(0.06, -0.7 - (i / 15) * 1.5, -0.05));
 scene.add(mascot.group, neck.mesh);
@@ -28,8 +28,8 @@ for (const [color, power, x, y, z] of [['#fff4e8', 2.2, -3, 5, 6], ['#5ebaff', 2
 	scene.add(light);
 }
 const camera = new THREE.PerspectiveCamera(22, innerWidth / innerHeight, 0.1, 100);
-const d = Number(params.get('d') ?? 9.6);
-const cy = Number(params.get('cy') ?? 0.02);
+const d = Number(params.get('d') ?? 12.6);
+const cy = Number(params.get('cy') ?? 0.16);
 camera.position.set(0, cy + 0.25, d);
 camera.lookAt(0, cy, 0);
 renderer.render(scene, camera);

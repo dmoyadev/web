@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { HAIRLINE_GLSL, type HeadMeshes } from './models/head';
+import { HAIRLINE_GLSL, type HeadMeshes, MOUTH, SKIN_COLOR } from './models/head';
 import type { MeshData } from './mesher';
 import { Spring } from '../motion/spring';
 import { makeEye, makeLook } from './eye';
@@ -21,21 +21,24 @@ export interface Face {
 	/** Pupil size. */
 	pupil: number;
 	dizzy: number;
+	/** Shut eyes: 1 asleep, -1 laughing. */
+	arc: number;
 }
 
-const base: Face = { lidL: 0.12, lidR: 0.12, browUp: 0, browTilt: 0.05, wide: 0.25, smile: 0.075, open: 0, grit: 0, wave: 0, pupil: 1, dizzy: 0 };
+const base: Face = { lidL: 0, lidR: 0, browUp: 0, browTilt: 0.08, wide: 0.2, smile: 0.1, open: 0, grit: 0, wave: 0, pupil: 1, dizzy: 0, arc: 1 };
 
 export const faces = {
 	calm: base,
-	happy: { ...base, lidL: 0.06, lidR: 0.06, browUp: 0.05, browTilt: 0.1, wide: 0.31, smile: 0.11, open: 0.17 },
-	curious: { ...base, lidL: 0, lidR: 0.1, browUp: 0.07, wide: 0.17, smile: 0.03, open: 0.02 },
-	surprised: { ...base, lidL: -0.05, lidR: -0.05, browUp: 0.13, browTilt: 0.12, wide: 0.115, smile: 0, open: 0.17, pupil: 0.72 },
-	pulled: { ...base, lidL: 0.16, lidR: 0.16, browUp: 0.02, browTilt: 0.3, wide: 0.3, smile: -0.01, open: 0.105, grit: 1, pupil: 0.8 },
-	flying: { ...base, lidL: -0.05, lidR: -0.05, browUp: 0.16, browTilt: 0.2, wide: 0.26, smile: 0.05, open: 0.3, pupil: 0.65 },
-	dizzy: { ...base, lidL: 0.1, lidR: 0.1, browUp: 0.04, browTilt: 0.25, wide: 0.22, smile: 0, open: 0.02, wave: 1, dizzy: 1 },
-	asleep: { ...base, lidL: 1, lidR: 1, browUp: -0.03, browTilt: 0.05, wide: 0.075, smile: 0, open: 0.05 },
-	wink: { ...base, lidR: 1, browUp: 0.04, wide: 0.29, smile: 0.12, open: 0.05 },
-	smug: { ...base, lidL: 0.38, lidR: 0.38, browUp: 0.03, wide: 0.27, smile: 0.1 },
+	happy: { ...base, browUp: 0.05, browTilt: 0.12, wide: 0.25, smile: 0.07, open: 0.2 },
+	curious: { ...base, lidR: 0.14, browUp: 0.05, wide: 0.12, smile: 0.05 },
+	surprised: { ...base, browUp: 0.12, browTilt: 0.14, wide: 0.085, smile: 0, open: 0.16, pupil: 0.8 },
+	pulled: { ...base, lidL: 0.12, lidR: 0.12, browUp: 0.03, browTilt: 0.34, wide: 0.24, smile: -0.01, open: 0.13, grit: 1, pupil: 0.82 },
+	flying: { ...base, browUp: 0.13, browTilt: 0.2, wide: 0.23, smile: 0.05, open: 0.3, pupil: 0.76 },
+	dizzy: { ...base, browUp: 0.04, browTilt: 0.26, wide: 0.19, smile: 0, open: 0, wave: 1, dizzy: 1 },
+	asleep: { ...base, lidL: 1, lidR: 1, browUp: -0.02, browTilt: 0.1, wide: 0.055, smile: 0, open: 0.06 },
+	laughing: { ...base, lidL: 1, lidR: 1, arc: -1, browUp: 0.08, browTilt: 0.12, wide: 0.26, smile: 0.06, open: 0.26 },
+	wink: { ...base, lidR: 1, arc: -1, browUp: 0.04, wide: 0.24, smile: 0.13 },
+	smug: { ...base, lidL: 0.42, lidR: 0.42, browUp: 0.02, browTilt: 0.02, wide: 0.21, smile: 0.12 },
 } satisfies Record<string, Face>;
 
 export type FaceName = keyof typeof faces;
@@ -49,16 +52,13 @@ export function toGeometry(m: MeshData) {
 	return g;
 }
 
-const SKIN_COLOR = '#eeae8b';
-const EYE = { x: 0.355, y: 0.12, z: 0.82, rx: 0.178, ry: 0.225, rz: 0.115, turn: 0.3 } as const;
-const BROW = { x: 0.37, y: 0.485, z: 0.9 } as const;
+const EYE = { x: 0.335, y: 0.105, z: 0.872, rx: 0.205, ry: 0.275, rz: 0.08, turn: 0.3, tilt: 0.05 } as const;
+const BROW = { x: 0.36, y: 0.52, z: 0.9 } as const;
 
 export class Mascot {
 	readonly group = new THREE.Group();
 	readonly head = new THREE.Group();
 	readonly phones = new THREE.Group();
-	/** Loose groups, for taking him apart. */
-	readonly parts = { hair: new THREE.Group(), brows: new THREE.Group(), eyes: new THREE.Group() };
 	private readonly gear = new THREE.Group();
 	private readonly brows: THREE.Mesh[] = [];
 	private readonly springs: Record<keyof Face, Spring>;
@@ -69,6 +69,8 @@ export class Mascot {
 		uMouthMore: { value: new THREE.Vector4() },
 	};
 	private readonly sway = { value: new THREE.Vector3() };
+	/** The light of its own that his face has. It goes out with the rest. */
+	private readonly awake = { value: 1 };
 	readonly gazeX = new Spring(0, { stiffness: 220, damping: 22 });
 	readonly gazeY = new Spring(0, { stiffness: 220, damping: 22 });
 	private readonly phonesOn = new Spring(1, { stiffness: 260, damping: 13 });
@@ -79,58 +81,61 @@ export class Mascot {
 	private blink = 0;
 	private talk = 0;
 	private time = 0;
-	readonly solid: THREE.Mesh[] = [];
 
 	private readonly swaps: { mesh: THREE.Mesh; full: THREE.BufferGeometry; light: THREE.BufferGeometry }[] = [];
 	private readonly lynxEars = new THREE.Group();
 	private readonly lynxOn = new Spring(0, { stiffness: 210, damping: 9 });
 	private isLight = false;
+	private readonly neckerchief = new THREE.Group();
+	private readonly dressed = new Spring(0, { stiffness: 190, damping: 11 });
 
 	constructor(meshes: HeadMeshes, light?: HeadMeshes) {
 		this.springs = Object.fromEntries(Object.entries(base).map(([k, v]) => [k, new Spring(v, { stiffness: 320, damping: 20 })])) as Record<keyof Face, Spring>;
 
-		const skin = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.52, sheen: 0.45, sheenRoughness: 0.5, sheenColor: new THREE.Color('#ff9b7a') });
+		const skin = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.62, sheen: 0.3, sheenRoughness: 0.6, sheenColor: new THREE.Color('#ffb48f'), envMapIntensity: 0.85 });
 		skin.onBeforeCompile = (shader) => {
 			shader.vertexShader = shader.vertexShader
 				.replace('#include <common>', '#include <common>\nvarying vec3 vLocal;')
 				.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLocal = position;');
 			shader.fragmentShader = shader.fragmentShader
-				.replace('#include <common>', `#include <common>\nvarying vec3 vLocal;\n${HAIRLINE_GLSL}`)
+				.replace('#include <common>', `#include <common>\nvarying vec3 vLocal;\nuniform float uAwake;\nfloat hairMask;\n${HAIRLINE_GLSL}`)
 				.replace('#include <color_fragment>', /* glsl */`
-					float ao = max(vColor.r, max(vColor.g, vColor.b)) / 0.86;
+					float ao = max(vColor.r, max(vColor.g, vColor.b)) / 0.9;
 					#include <color_fragment>
 					{
 						float edge = vLocal.y - hairline(vLocal);
-						float soft = mix(0.012, 0.2, smoothstep(0.1, -0.5, vLocal.z)) + 0.1 * smoothstep(0.2, -0.2, vLocal.y);
-						float hair = smoothstep(-soft * 0.2, soft, edge) * step(abs(vLocal.x), 1.02);
-						diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.023, 0.0125, 0.0105) * min(ao, 1.0), hair * 0.97);
+						float soft = fwidth(edge) * 0.8 + 0.002;
+						hairMask = smoothstep(-soft, soft, edge) * step(abs(vLocal.x), 1.04);
+						diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.034, 0.0165, 0.0125) * min(ao, 1.0), hairMask);
 					}
-				`);
+				`)
+				.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.sheenColor *= 1.0 - hairMask;')
+				/* A bit of light of its own: cartoons have no dark sides */
+				.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(0.2, 0.15, 0.15) * uAwake;');
+			shader.uniforms.uAwake = this.awake;
 		};
 		const face = this.add(meshes.skin, skin);
 
-		const hair = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.44, clearcoat: 0.35, clearcoatRoughness: 0.42 });
+		const hair = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.5, clearcoat: 0.18, clearcoatRoughness: 0.5 });
 		hair.onBeforeCompile = (shader) => {
 			shader.uniforms.uSway = this.sway;
 			shader.vertexShader = shader.vertexShader
 				.replace('#include <common>', '#include <common>\nuniform vec3 uSway;')
-				.replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat loose = smoothstep(0.75, 1.7, position.y);\ntransformed += uSway * loose * loose;');
+				.replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat loose = smoothstep(0.75, 1.85, position.y);\ntransformed += uSway * loose * loose;');
+			shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * 0.22 * uAwake;').replace('#include <common>', '#include <common>\nuniform float uAwake;');
+			shader.uniforms.uAwake = this.awake;
 		};
 		const quiff = this.add(meshes.hair, hair);
-		this.parts.hair.add(quiff);
-		this.head.add(this.parts.hair, this.parts.brows, this.parts.eyes);
 
 		const plastic = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.34, clearcoat: 0.7, clearcoatRoughness: 0.2 });
 		const phones = new THREE.Mesh(toGeometry(meshes.headphones), plastic);
 		this.gear.add(phones);
 		this.phones.add(this.gear);
 		this.head.add(this.phones);
-		this.solid.push(phones);
 		const ears = new THREE.Mesh(toGeometry(meshes.ears), plastic);
 		this.lynxEars.add(ears);
 		this.lynxEars.visible = false;
 		this.gear.add(this.lynxEars);
-		this.solid.push(ears);
 		if (light) {
 			for (const [mesh, data] of [[face, light.skin], [quiff, light.hair], [phones, light.headphones], [ears, light.ears]] as const) {
 				this.swaps.push({ mesh, full: mesh.geometry, light: toGeometry(data) });
@@ -142,26 +147,35 @@ export class Mascot {
 			const brow = new THREE.Mesh(browGeometry, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, side: THREE.DoubleSide }));
 			brow.scale.x = side;
 			this.brows.push(brow);
-			this.parts.brows.add(brow);
-			this.solid.push(brow);
-			this.parts.eyes.add(this.makeEye(side));
+			this.head.add(brow);
+			this.head.add(this.makeEye(side));
 		}
 		this.head.add(this.makeMouth(meshes.mouth));
-		this.group.add(this.head);
+		this.neckerchief.visible = false;
+		this.group.add(this.head, this.neckerchief);
+	}
+
+	/** Hands him the neckerchief of his scout group. */
+	dress(parts: Record<string, MeshData>) {
+		const cloth = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.72, sheen: 0.4, sheenRoughness: 0.5, envMapIntensity: 0.9 });
+		this.neckerchief.add(...Object.values(parts).map(data => new THREE.Mesh(toGeometry(data), cloth)));
+	}
+
+	scarf(on: boolean) {
+		this.dressed.target = on ? 1 : 0;
 	}
 
 	private add(data: MeshData, material: THREE.Material) {
 		const m = new THREE.Mesh(toGeometry(data), material);
 		this.head.add(m);
-		this.solid.push(m);
 		return m;
 	}
 
 	private makeEye(side: -1 | 1) {
-		const eye = makeEye({ side, look: this.eye, lid: this.lids[side === -1 ? 0 : 1], skin: SKIN_COLOR });
+		const eye = makeEye({ side, look: this.eye, lid: this.lids[side === -1 ? 0 : 1], skin: SKIN_COLOR, iris: ['#2b1510', '#a8633a'] });
 		eye.scale.set(EYE.rx, EYE.ry, EYE.rz);
 		eye.position.set(side * EYE.x, EYE.y, EYE.z);
-		eye.rotation.y = side * EYE.turn;
+		eye.rotation.set(EYE.tilt, side * EYE.turn, 0);
 		return eye;
 	}
 
@@ -187,7 +201,7 @@ export class Mascot {
 				.replace('#include <color_fragment>', /* glsl */`
 					#include <color_fragment>
 					{
-						vec2 m = vMouth - vec2(0.0, -0.485);
+						vec2 m = vMouth - vec2(0.0, ${MOUTH.y.toFixed(3)});
 						float w = uMouth.x;
 						float n = m.x / w;
 						float inside = clamp(n, -1.0, 1.0);
@@ -200,21 +214,21 @@ export class Mascot {
 						float k = inversesqrt(1.0 + slope * slope);
 						float d = max(m.y - up, down - m.y) * k;
 						vec2 end = vec2(m.x - clamp(m.x, -w, w), m.y - (abs(n) < 1.0 ? clamp(m.y, down, up) : centre));
-						float line = 0.0165;
+						float line = 0.021;
 						d = abs(n) < 1.0 ? d : length(end);
 						float aa = fwidth(m.y) * 0.9 + 0.001;
 						float ink = 1.0 - smoothstep(line - aa, line + aa, d);
-						float hole = 1.0 - smoothstep(-aa, aa, d + line * 0.35);
-						vec3 lips = vec3(0.105, 0.022, 0.02);
-						vec3 dark = vec3(0.055, 0.008, 0.014);
-						vec3 tongue = vec3(0.72, 0.13, 0.15);
-						float t = 1.0 - smoothstep(0.92, 1.08, length((m - vec2(0.0, down - 0.01)) / vec2(w * 0.62, max(uMouth.z * 0.5, 0.001))));
-						vec3 c = mix(dark, tongue, t * step(0.06, uMouth.z) * (1.0 - uMouth.w));
-						float teethDepth = mix(0.05, 1.0, uMouth.w);
-						float teeth = smoothstep(up - teethDepth - aa, up - teethDepth + aa, m.y) * smoothstep(0.05, 0.09, uMouth.z);
-						vec3 tooth = vec3(0.9, 0.87, 0.82);
-						float gaps = smoothstep(0.42, 0.5, abs(fract(m.x / 0.085 + 0.5) - 0.5)) + smoothstep(0.012, 0.004, abs(m.y - (up + down) * 0.5));
-						tooth *= 1.0 - 0.55 * clamp(gaps, 0.0, 1.0) * uMouth.w;
+						float hole = 1.0 - smoothstep(-aa, aa, d + line * 0.2);
+						vec3 lips = vec3(0.13, 0.025, 0.022);
+						vec3 dark = vec3(0.16, 0.012, 0.02);
+						vec3 tongue = vec3(0.95, 0.2, 0.22);
+						float t = 1.0 - smoothstep(0.94, 1.06, length((m - vec2(0.0, down - 0.015)) / vec2(w * 0.7, max(uMouth.z * 0.56, 0.001))));
+						vec3 c = mix(dark, tongue, t * step(0.05, uMouth.z) * (1.0 - uMouth.w));
+						/* One white band for the teeth. Nobody wants to count them */
+						float depth = mix(0.055, 1.0, uMouth.w);
+						float teeth = smoothstep(up - depth - aa, up - depth + aa, m.y) * smoothstep(0.08, 0.13, uMouth.z);
+						vec3 tooth = vec3(0.95, 0.93, 0.9);
+						tooth *= 1.0 - 0.5 * smoothstep(0.014, 0.006, abs(m.y - (up + down) * 0.5)) * uMouth.w;
 						c = mix(c, tooth, teeth);
 						c = mix(lips, c, hole * step(0.02, uMouth.z));
 						diffuseColor = vec4(c, ink);
@@ -238,6 +252,7 @@ export class Mascot {
 	/** Eyes that shine in the dark. */
 	glow(amount: number) {
 		this.eye.uGlow.value = amount * 0.8;
+		this.awake.value = 1 - amount * 0.94;
 	}
 
 	/** Where he looks, from -1 to 1 on each axis. */
@@ -303,8 +318,9 @@ export class Mascot {
 		this.eye.uGaze.value.set(this.gazeX.value, this.gazeY.value);
 		this.eye.uPupil.value = v('pupil');
 		this.eye.uDizzy.value = Math.max(0, Math.min(1, v('dizzy')));
+		this.eye.uArc.value = Math.max(-1, Math.min(1, v('arc')));
 		this.eye.uTime.value = this.time;
-		const droop = Math.max(0, -this.gazeY.value) * 0.16;
+		const droop = Math.max(0, -this.gazeY.value - 0.35) * 0.2;
 		this.lids[0].value = Math.min(1, Math.max(v('lidL') + droop, shut));
 		this.lids[1].value = Math.min(1, Math.max(v('lidR') + droop, shut));
 		this.mouth.uMouth.value.set(Math.max(0.03, v('wide') - chatter * 0.03), v('smile'), Math.max(0, v('open')), Math.max(0, Math.min(1, v('grit'))));
@@ -326,6 +342,10 @@ export class Mascot {
 		this.lynxEars.visible = l > 0.02;
 		this.lynxEars.scale.set(1, Math.max(0.01, l), 1);
 		this.lynxEars.position.y = (1 - l) * 1.3;
+		const d = calm ? this.dressed.target : this.dressed.step(dt);
+		this.neckerchief.visible = d > 0.02;
+		this.neckerchief.scale.setScalar(Math.max(0.01, d));
+		this.neckerchief.rotation.z = this.swayX.value * -0.5 + (1 - Math.min(1, d)) * 1.2;
 		this.swayX.step(dt);
 		this.swayY.step(dt);
 		this.sway.value.set(this.swayX.value, this.swayY.value * 0.7, 0);

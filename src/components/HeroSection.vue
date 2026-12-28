@@ -13,7 +13,7 @@ defineExpose({ section, word });
 <template>
 	<section id="inicio" ref="section" class="hero">
 		<div ref="word" class="hero__word">
-			<img class="hero__poster" src="../assets/img/dani.webp" width="1240" height="700" alt="" decoding="async" loading="lazy">
+			<img class="hero__poster" src="../assets/img/dani.webp" width="1600" height="572" alt="" decoding="async" loading="lazy">
 		</div>
 		<div class="hero__text">
 			<TiltTitle tag="h1" class="hero__title" :text="t.hero.title" />

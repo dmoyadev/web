@@ -226,6 +226,12 @@ export const sound = {
 		osc.start(s.now);
 		osc.stop(s.now + 0.5);
 	},
+	/** A cat that likes it. */
+	purr: () => {
+		for (let i = 0; i < 26; i++) {
+			hiss(0.045, 0.13 * Math.sin((i / 26) * Math.PI) + 0.02, 130, 95, 0.9, i * 0.048);
+		}
+	},
 	blow: () => hiss(0.55, 0.36, 700, 1900, 0.6),
 	whoosh: () => hiss(1.1, 0.45, 260, 2400, 0.7),
 	click: () => {
@@ -239,14 +245,42 @@ export const sound = {
 		}
 	},
 	beep: () => tone('square', 1760, 1760, 0.09, 0.09),
+	/** Paper: a sheet that turns, a card on the table and a wrapper that tears. */
+	page: () => {
+		hiss(0.16, 0.2, 1400, 3600, 0.9);
+		hiss(0.09, 0.16, 3000, 1300, 1.1, 0.24);
+	},
+	card: (delay = 0) => {
+		hiss(0.05, 0.2, 2600, 1500, 1.1, delay);
+		tone('sine', 240, 170, 0.05, 0.14, delay);
+	},
+	rip: (amount = 1) => {
+		for (let i = 0; i < Math.round(3 + amount * 9); i++) {
+			hiss(0.028, 0.13 + Math.random() * 0.12, 2400 + Math.random() * 1800, 1700, 1.4, i * 0.032 + Math.random() * 0.012);
+		}
+	},
+	/** Something shiny. */
+	shine: () => [4, 6, 7, 9, 11].forEach((s, i) => {
+		const f = note(s, 523.2);
+		tone('sine', f, f, 0.5, 0.07, i * 0.055);
+	}),
+	/** A log that cracks. */
+	crackle: () => {
+		for (let i = 0; i < 7; i++) {
+			hiss(0.02 + Math.random() * 0.03, 0.12 + Math.random() * 0.2, 900 + Math.random() * 2200, 600, 1.6, Math.random() * 0.7);
+		}
+		hiss(0.9, 0.16, 300, 900, 0.5);
+	},
+	/** A slinky going down one step. */
+	slinky: (step = 0) => {
+		for (let i = 0; i < 4; i++) {
+			tone('triangle', 1500 - step * 90 - i * 60, 900 - step * 50, 0.03, 0.045, i * 0.022);
+		}
+		tone('sine', note(9 - step), note(9 - step), 0.22, 0.12, 0.07);
+	},
 	thud: () => {
 		tone('sine', 120, 55, 0.16, 0.6);
 		hiss(0.05, 0.16, 500, 200);
-	},
-	shutter: () => {
-		for (let i = 0; i < 6; i++) {
-			hiss(0.03, 0.16, 1500 + i * 120, 900, 1.4, i * 0.05);
-		}
 	},
 	tada: () => [0, 2, 4, 5].forEach((s, i) => {
 		const f = note(s, 392);

@@ -1,16 +1,26 @@
 # Dani Moya (dmoyadev)
 
-> Desarrollador frontend sénior en Jaén, especializado en Vue. Senior frontend developer from Jaén, Spain, who specialises in Vue.
+> Ingeniero de software en Jaén, especializado en frontend y en Vue. Software engineer from Jaén, Spain, who specialises in frontend and Vue.
 
-- [Web en español](./): quién es, proyectos, taller de muelles, charlas y contacto.
+- [Web en español](./): quién es, proyectos, experiencia, charlas y contacto.
 - [Website in English](./en/): the same, in English.
 
 ## Proyectos / Projects
 
+- [gobernança](https://dmoyadev.github.io/gobernansa/): el programa del administrador de fincas y la app del vecino, en uno. The property manager's software and the neighbours' app, in one.
 - [lnx](https://lnx.dmoya.dev/): librería de componentes accesibles para Vue. Accessible component library for Vue.
-- [Multi-Inbox Checker Pro](https://multi-inbox.dmoya.dev/): extensión que junta las bandejas de Gmail y Outlook en el panel lateral. Browser extension that brings Gmail and Outlook inboxes into the side panel.
-- [gobernança](https://dmoyadev.github.io/gobernansa/): gestión de comunidades de vecinos. Tool for running blocks of flats.
+- [Multi-Inbox](https://multi-inbox.dmoya.dev/): extensión de Chrome que junta los correos de Gmail y Outlook en el panel lateral. Chrome extension that brings Gmail and Outlook mail into the side panel.
+- [Multi-Calendar](https://multi-calendar.dmoya.dev/): extensión de Chrome que junta varios calendarios de Google. Chrome extension that brings several Google calendars together.
+- [Tranvía de Jaén](https://tranviajaen.webya.es/): horarios, paradas y precios. Times, stops and fares of the Jaén tram.
+- [Even Ross](https://evenross.com/): la empresa que dirige Nadie. The company run by Nobody.
 - [Charlas / Talks](https://github.com/dmoyadev/talks): Vue, TypeScript y Slidev.
+
+## Experiencia / Experience
+
+- Quiktrak, Lead Frontend Engineer (2026-07 / hoy, now)
+- Europcar Mobility Group, Senior Frontend Developer (2023-09 / 2026-07)
+- PandaGo, Senior Frontend Developer (2022-02 / 2023-09)
+- TKS, Senior Full-stack Developer (2018-09 / 2022-02)
 
 ## Contacto / Contact
 

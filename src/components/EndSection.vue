@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue';
 import { useText } from '../i18n';
+import { email, hasEmail } from '../lib/email';
+import { labOpen, toggleLab } from '../lib/lab';
 import { stage } from '../lib/say';
 import { sound } from '../sound';
 import CoilLink from './CoilLink.vue';
@@ -9,9 +11,12 @@ import SpringButton from './SpringButton.vue';
 const { t, lang, fill } = useText();
 const section = useTemplateRef<HTMLElement>('section');
 const word = useTemplateRef<HTMLElement>('word');
+const strip = useTemplateRef<HTMLElement>('strip');
 const neck = ref(9600);
 const lost = ref('404.html');
+const copied = ref('');
 let timer: ReturnType<typeof setInterval> | undefined;
+let forget: ReturnType<typeof setTimeout> | undefined;
 
 const line = computed(() => {
 	const n = new Intl.NumberFormat(lang.value === 'es' ? 'es-ES' : 'en-GB', { useGrouping: 'always' } as Intl.NumberFormatOptions);
@@ -28,6 +33,28 @@ function letGo() {
 	}
 }
 
+/** To the clipboard. If the browser will not have it, at least the address stays there to be read. */
+async function copy() {
+	const mail = email();
+	try {
+		await navigator.clipboard.writeText(mail);
+		copied.value = fill(t.value.end.mailCopied, { mail });
+		sound.tada();
+	} catch {
+		copied.value = mail;
+		sound.pop(3);
+	}
+	clearTimeout(forget);
+	forget = setTimeout(() => {
+		copied.value = '';
+	}, 6000);
+}
+
+function lab() {
+	toggleLab(true);
+	sound.boing(0.45, 220);
+}
+
 onMounted(() => {
 	/* From wherever the scripts are, because the page can be at / or at /en/ */
 	lost.value = import.meta.env.DEV ? '/404.html' : new URL(/* @vite-ignore */ '../404.html', import.meta.url).href;
@@ -38,13 +65,16 @@ onMounted(() => {
 		}
 	}, 250);
 });
-onBeforeUnmount(() => clearInterval(timer));
-defineExpose({ section, word });
+onBeforeUnmount(() => {
+	clearInterval(timer);
+	clearTimeout(forget);
+});
+defineExpose({ section, word, strip });
 </script>
 
 <template>
 	<footer id="contacto" ref="section" class="end">
-		<div ref="word" class="end__word" aria-hidden="true"><img class="end__poster" src="../assets/img/ea.webp" width="1200" height="700" alt="" decoding="async" loading="lazy"></div>
+		<div ref="word" class="end__word" aria-hidden="true"><img class="end__poster" src="../assets/img/ea.webp" width="1095" height="612" alt="" decoding="async" loading="lazy"></div>
 		<div class="end__text">
 			<div class="end__say">
 				<h2>{{ t.end.title }}</h2>
@@ -52,6 +82,8 @@ defineExpose({ section, word });
 				<p class="end__ask">{{ t.end.text }}</p>
 				<div class="buttons">
 					<SpringButton href="https://www.linkedin.com/in/dmoyadev/">{{ t.end.linkedin }}</SpringButton>
+					<SpringButton v-if="hasEmail" class="end__mail" color="ink" @click="copy">{{ copied || t.end.mail }}</SpringButton>
+					<span class="visually-hidden" role="status">{{ copied }}</span>
 					<CoilLink href="https://github.com/dmoyadev">{{ t.end.github }}</CoilLink>
 					<CoilLink href="https://buymeacoffee.com/dmoyadev">{{ t.end.coffee }}</CoilLink>
 				</div>
@@ -61,6 +93,9 @@ defineExpose({ section, word });
 				<SpringButton color="pink" @click="letGo">{{ t.end.letGo }}</SpringButton>
 			</div>
 		</div>
-		<p class="end__made">{{ t.end.made }} <a :href="lost" @pointerdown="sound.press()" @pointerup="sound.release()">{{ t.end.lost }}</a></p>
+		<div ref="strip" class="strip">
+			<p>{{ t.end.made }} <button type="button" :aria-expanded="labOpen" :aria-controls="labOpen ? 'taller' : undefined" @click="lab">{{ t.end.springs }}</button>. {{ t.end.rest }}</p>
+			<p><a :href="lost" @pointerdown="sound.press()" @pointerup="sound.release()">{{ t.end.lost }}</a></p>
+		</div>
 	</footer>
 </template>

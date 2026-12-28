@@ -15,10 +15,10 @@ interface Body {
 	slot: number;
 }
 
-const TINTS = ['#fff05e', '#ff5ed6', '#7bff5e', '#5ebaff'];
+export const TINTS = ['#fff05e', '#ff5ed6', '#7bff5e', '#5ebaff'];
 
 /** A spring frozen as plain triangles, so ninety of them cost one draw call per colour. */
-function spring(turns = 4.2, radius = 0.82, wire = 0.25, length = 1.9) {
+export function spring(turns = 4.2, radius = 0.82, wire = 0.25, length = 1.9) {
 	const steps = Math.round(turns * 15);
 	const sides = 7;
 	const position: number[] = [];
@@ -122,6 +122,10 @@ export class Pile {
 
 	get active() {
 		return this.rained;
+	}
+
+	get ground() {
+		return this.floor;
 	}
 
 	push(x: number, y: number, vx: number, vy: number, reach = 74) {

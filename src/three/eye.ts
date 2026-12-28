@@ -8,9 +8,11 @@ export interface EyeLook {
 	uTime: { value: number };
 	/** How much they shine on their own, for when the lights go out. */
 	uGlow: { value: number };
+	/** How the closed eye curves: 1 asleep, like a U, and -1 laughing, the other way round. */
+	uArc: { value: number };
 }
 
-export const makeLook = (): EyeLook => ({ uGaze: { value: new THREE.Vector2() }, uPupil: { value: 1 }, uDizzy: { value: 0 }, uTime: { value: 0 }, uGlow: { value: 0 } });
+export const makeLook = (): EyeLook => ({ uGaze: { value: new THREE.Vector2() }, uPupil: { value: 1 }, uDizzy: { value: 0 }, uTime: { value: 0 }, uGlow: { value: 0 }, uArc: { value: 1 } });
 
 export interface EyeOptions {
 	side: -1 | 1;
@@ -18,38 +20,36 @@ export interface EyeOptions {
 	lid: { value: number };
 	/** Colour of the eyelid. */
 	skin: string;
-	/** Cats: coloured iris and a slit for a pupil. */
-	iris?: string;
+	/** Dark and light side of the iris. */
+	iris: readonly [string, string];
+	/** Cats: no white and a slit for a pupil. */
+	cat?: boolean;
 }
 
-const ball = new THREE.SphereGeometry(1, 44, 36);
+const ball = new THREE.SphereGeometry(1, 40, 32);
 
 /** One eye: white, iris, pupil, shine, eyelid and lashes, all painted by the shader on a single ball. */
-export function makeEye({ side, look, lid, skin, iris }: EyeOptions) {
-	const material = new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.05 });
+export function makeEye({ side, look, lid, skin, iris, cat = false }: EyeOptions) {
+	const material = new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.22, clearcoat: 0.7, clearcoatRoughness: 0.08 });
 	material.onBeforeCompile = (shader) => {
 		Object.assign(shader.uniforms, look, {
 			uLid: lid,
 			uSkin: { value: new THREE.Color(skin) },
 			uSide: { value: side },
-			uIris: { value: new THREE.Color(iris ?? '#000000') },
-			uCat: { value: iris ? 1 : 0 },
+			uIrisA: { value: new THREE.Color(iris[0]) },
+			uIrisB: { value: new THREE.Color(iris[1]) },
+			uCat: { value: cat ? 1 : 0 },
 		});
 		shader.vertexShader = shader.vertexShader
-			.replace('#include <common>', '#include <common>\nvarying vec3 vBall;\nuniform float uLid;')
-			.replace('#include <begin_vertex>', /* glsl */`
-				#include <begin_vertex>
-				vBall = position;
-				float lidEdge = mix(1.02, -0.62, uLid) - 0.12 * position.x * position.x;
-				transformed *= 1.0 + 0.075 * smoothstep(lidEdge - 0.02, lidEdge + 0.06, position.y);
-			`);
+			.replace('#include <common>', '#include <common>\nvarying vec3 vBall;')
+			.replace('#include <begin_vertex>', '#include <begin_vertex>\nvBall = position;');
 		shader.fragmentShader = shader.fragmentShader
 			.replace('#include <common>', /* glsl */`
 				#include <common>
 				varying vec3 vBall;
 				uniform vec2 uGaze;
-				uniform float uPupil, uDizzy, uTime, uLid, uSide, uCat, uGlow;
-				uniform vec3 uSkin, uIris;
+				uniform float uPupil, uDizzy, uTime, uLid, uSide, uCat, uGlow, uArc;
+				uniform vec3 uSkin, uIrisA, uIrisB;
 				float lidMask;
 				vec3 eyeColor;
 			`)
@@ -57,40 +57,53 @@ export function makeEye({ side, look, lid, skin, iris }: EyeOptions) {
 				#include <color_fragment>
 				{
 					vec2 e = vBall.xy;
-					float aa = fwidth(e.y) * 1.2 + 0.004;
-					vec3 white = vec3(0.93, 0.905, 0.875) * mix(1.0, 0.72, smoothstep(0.35, 1.0, length(e)));
-					vec2 g = uGaze * vec2(0.36, 0.34) * mix(1.0, 0.62, uCat);
-					vec2 p = (e - g) / (vec2(0.56, 0.585) * uPupil);
+					float aa = fwidth(e.y) * 1.1 + 0.004;
+					float rim = length(e);
+					vec3 white = vec3(0.96, 0.945, 0.925) * mix(0.8, 1.0, smoothstep(1.0, 0.2, e.y));
+					vec2 g = uGaze * vec2(0.24, 0.2);
+					vec2 p = (e - g) / (0.735 * mix(uPupil, 1.0, uCat));
 					float r = length(p);
-					vec3 iris = mix(vec3(0.006, 0.004, 0.004), vec3(0.075, 0.032, 0.016), smoothstep(0.62, 1.0, r));
-					vec3 c = mix(iris, white, smoothstep(1.0 - aa * 1.8, 1.0 + aa * 1.8, r));
+					/* Darker at the top and lit from below, as if there were a window in front */
+					vec3 colour = mix(uIrisB, uIrisA, smoothstep(-0.75, 0.55, p.y));
+					colour *= mix(1.0, 0.35, smoothstep(0.8, 0.98, r));
+					float hole = 1.0 - smoothstep(0.5 - aa * 1.6, 0.5 + aa * 1.6, r);
 					if (uCat > 0.5) {
-						float slit = length((e - g) / vec2(0.2 * uPupil, 0.68));
-						c = uIris * mix(1.0, 0.45, smoothstep(0.55, 1.0, length(e - g * 0.4)));
-						c = mix(vec3(0.004), c, smoothstep(1.0 - aa * 4.0, 1.0 + aa * 4.0, slit));
+						colour = mix(uIrisB, uIrisA, smoothstep(-0.7, 0.8, e.y));
+						hole = 1.0 - smoothstep(1.0 - aa * 4.0, 1.0 + aa * 4.0, length((e - g) / vec2(0.2 * uPupil, 0.66)));
+						r = 0.0;
 					}
-					float shineSize = mix(uPupil, 1.1, uCat);
-					float shine = 1.0 - smoothstep(0.9, 1.1, length((e - g - vec2(-0.17, 0.24) * shineSize) / (vec2(0.135, 0.15) * shineSize)));
-					shine = max(shine, 0.6 * (1.0 - smoothstep(0.8, 1.2, length((e - g - vec2(0.17, -0.22) * shineSize) / (0.065 * shineSize)))));
+					vec3 c = mix(colour, vec3(0.006, 0.004, 0.005), hole);
+					c = mix(c, white, smoothstep(1.0 - aa * 1.6, 1.0 + aa * 1.6, r));
+					vec2 q = e - g;
+					float shine = 1.0 - smoothstep(0.88, 1.12, length((q - vec2(-0.21, 0.3)) / vec2(0.2, 0.19)));
+					shine = max(shine, 0.85 * (1.0 - smoothstep(0.82, 1.18, length((q - vec2(0.24, -0.27)) / 0.095))));
 					c = mix(c, vec3(1.0), shine);
 					if (uDizzy > 0.01) {
 						float a = atan(e.y, e.x) * uSide;
-						float turns = fract(length(e) * 2.6 - a / 6.2831853 - uTime * 0.9);
+						float turns = fract(rim * 2.4 - a / 6.2831853 - uTime * 0.9);
 						float line = smoothstep(0.24, 0.3, abs(turns - 0.5));
 						c = mix(c, mix(white, vec3(0.01), line), uDizzy);
 					}
-					float lidEdge = mix(1.02, -0.62, uLid) - 0.12 * e.x * e.x;
-					lidMask = smoothstep(lidEdge - aa, lidEdge + aa, e.y);
-					float lash = smoothstep(lidEdge - 0.12 - aa, lidEdge - 0.12 + aa, e.y) * (1.0 - lidMask);
+					/* A thick line on top, like the ones drawn with a marker */
+					vec3 ink = vec3(0.02, 0.009, 0.008);
+					float outline = smoothstep(0.865 - aa, 0.865 + aa, rim) * smoothstep(-0.05, 0.4, e.y);
+					c = mix(c, ink, outline * (1.0 - uCat * 0.4));
+					float bend = mix(-0.1, mix(-0.42, 0.42, uArc * 0.5 + 0.5), smoothstep(0.45, 1.0, uLid));
+					float edge = mix(1.14, -0.36, uLid) + bend * e.x * e.x;
+					float shut = smoothstep(0.8, 0.98, uLid);
+					lidMask = max(smoothstep(edge - aa, edge + aa, e.y), shut);
+					lidMask *= smoothstep(0.0, 0.03, uLid);
+					float lash = smoothstep(edge - 0.17 - aa, edge - 0.17 + aa, e.y) * (1.0 - smoothstep(edge - aa, edge + aa, e.y)) * smoothstep(0.02, 0.08, uLid);
+					lash *= mix(1.0, 1.0 - smoothstep(0.8, 0.88, rim), shut);
 					eyeColor = c;
-					c *= mix(1.0, 0.45, smoothstep(lidEdge - 0.5, lidEdge, e.y));
-					c = mix(c, vec3(0.018, 0.009, 0.008), lash);
-					c = mix(c, uSkin * mix(0.78, 1.0, smoothstep(lidEdge, lidEdge + 0.5, e.y)), lidMask);
+					c *= mix(1.0, 0.62, smoothstep(edge - 0.45, edge, e.y) * smoothstep(0.0, 0.1, uLid));
+					c = mix(c, uSkin, lidMask);
+					c = mix(c, ink, lash);
 					diffuseColor.rgb = c;
 				}
 			`)
-			.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += eyeColor * uGlow * (1.0 - lidMask);')
-			.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.55, lidMask);')
+			.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += eyeColor * uGlow * (1.0 - lidMask) + diffuseColor.rgb * 0.14 * (1.0 - uGlow);')
+			.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.62, lidMask);')
 			.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat *= 1.0 - lidMask;');
 	};
 	return new THREE.Mesh(ball, material);

@@ -50,14 +50,14 @@ onMounted(async () => {
 		document.title = t.value.lost.meta;
 	});
 	lang.value = guess();
-	const [{ Dark: Make }, head, cat] = await Promise.all([import('./stage/dark'), model('head'), model('cat')]);
+	const [{ Dark: Make }, head, orange, calico] = await Promise.all([import('./stage/dark'), model('head'), model('orange'), model('calico')]);
 	try {
 		dark = new Make(canvas.value!, word.value!, section.value!);
 	} catch {
 		document.documentElement.classList.add('no-webgl');
 		return;
 	}
-	dark.arrive(head, cat);
+	dark.arrive(head, [calico, orange]);
 	document.documentElement.classList.add('is-ready');
 });
 onBeforeUnmount(() => dark?.dispose());

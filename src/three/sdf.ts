@@ -60,6 +60,77 @@ export const chain = (points: ReadonlyArray<readonly [number, number, number, nu
 	return k > 0 ? smoothUnion(k, ...links) : union(...links);
 };
 
+/**
+ * A tapered sausage along a smooth curve through a list of [x, y, z, r]. It looks for the closest point of the curve
+ * itself, not of a polyline, so there are no joints to be seen.
+ */
+export const lock = (points: ReadonlyArray<readonly [number, number, number, number]>): Sdf => {
+	const n = points.length - 1;
+	const at = (i: number, axis: number) => points[i]![axis]!;
+	/* Catmull-Rom: four cubics (x, y, z and r) for each span */
+	const spans = Array.from({ length: n }, (_, i) => [0, 1, 2, 3].map((axis) => {
+		const p1 = at(i, axis);
+		const p2 = at(i + 1, axis);
+		const p0 = i > 0 ? at(i - 1, axis) : 2 * p1 - p2;
+		const p3 = i < n - 1 ? at(i + 2, axis) : 2 * p2 - p1;
+		return [p1, (p2 - p0) / 2, (2 * p0 - 5 * p1 + 4 * p2 - p3) / 2, (3 * p1 - p0 - 3 * p2 + p3) / 2] as const;
+	}));
+	const c = new Float64Array(4);
+	const d1 = new Float64Array(4);
+	const d2 = new Float64Array(3);
+	const look = (u: number, more: boolean) => {
+		const i = min(n - 1, max(0, Math.floor(u)));
+		const t = u - i;
+		const span = spans[i]!;
+		for (let k = 0; k < 4; k++) {
+			const q = span[k]!;
+			c[k] = q[0] + t * (q[1] + t * (q[2] + t * q[3]));
+			if (more) {
+				d1[k] = q[1] + t * (2 * q[2] + t * 3 * q[3]);
+				if (k < 3) {
+					d2[k] = 2 * q[2] + 6 * q[3] * t;
+				}
+			}
+		}
+	};
+	const probes = Array.from({ length: n * 3 + 1 }, (_, i) => {
+		look(i / 3, false);
+		return [c[0]!, c[1]!, c[2]!, c[3]!, i / 3] as const;
+	});
+	const middle = [0, 1, 2].map(axis => probes.reduce((sum, p) => sum + p[axis]!, 0) / probes.length) as [number, number, number];
+	const reach = max(...probes.map(p => hypot(p[0] - middle[0], p[1] - middle[1], p[2] - middle[2]) + p[3])) + 0.02;
+	return (x, y, z) => {
+		const far = sqrt((x - middle[0]) ** 2 + (y - middle[1]) ** 2 + (z - middle[2]) ** 2) - reach;
+		if (far > 0.35) {
+			return far;
+		}
+		let best = Infinity;
+		let u = 0;
+		for (const p of probes) {
+			const v = sqrt((x - p[0]) ** 2 + (y - p[1]) ** 2 + (z - p[2]) ** 2) - p[3];
+			if (v < best) {
+				best = v;
+				u = p[4];
+			}
+		}
+		/* Newton, towards where |p - c(u)| - r(u) stops going down */
+		for (let k = 0; k < 4; k++) {
+			look(u, true);
+			const px = c[0]! - x, py = c[1]! - y, pz = c[2]! - z;
+			const far2 = sqrt(px * px + py * py + pz * pz) + 1e-9;
+			const slope = px * d1[0]! + py * d1[1]! + pz * d1[2]! - far2 * d1[3]!;
+			const curve = d1[0]! ** 2 + d1[1]! ** 2 + d1[2]! ** 2 + px * d2[0]! + py * d2[1]! + pz * d2[2]!;
+			const next = clamp(u - clamp(slope / max(curve, 0.02), -0.34, 0.34), 0, n);
+			if (abs(next - u) < 1e-5) {
+				break;
+			}
+			u = next;
+		}
+		look(u, false);
+		return sqrt((x - c[0]!) ** 2 + (y - c[1]!) ** 2 + (z - c[2]!) ** 2) - c[3]!;
+	};
+};
+
 /** Cylinder along an axis, with rounded edges. h is half its length. */
 export const cylinder = (axis: 'x' | 'y' | 'z', c: Vec3, r: number, h: number, round = 0): Sdf => (x, y, z) => {
 	const px = x - c[0];

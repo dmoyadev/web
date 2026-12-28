@@ -5,12 +5,16 @@ import { type FaceName, Mascot } from '../three/mascot';
 import { Cat } from '../three/cat';
 import type { CatMeshes } from '../three/models/cat';
 import type { HeadMeshes } from '../three/models/head';
+import type { Parts } from '../three/models/toys';
 import { isCalm, onCalm } from '../motion/calm';
 import { Spring } from '../motion/spring';
 import { sound } from '../sound';
 import { Letter } from './letter';
 import { Bit, scatter } from './bits';
+import { Party } from './party';
 import { Pile } from './pile';
+import { type Tread, Walker } from './walker';
+import { hasRoom } from '../lib/room';
 import { wire } from './workshop';
 
 export const INK = '#131415';
@@ -26,6 +30,12 @@ export interface StageElements {
 	endWord: HTMLElement;
 	/** The invisible button over his head. */
 	handle: HTMLElement;
+	/** The small print under the goodbye. The springs that rain there land on top of it. */
+	strip: HTMLElement;
+	/** The staircase, one step per job. */
+	stairs: HTMLElement;
+	/** The camp, where he puts his neckerchief on. */
+	camp: HTMLElement;
 }
 
 export type StageEvent =
@@ -56,6 +66,17 @@ const RADIUS = 0.145;
 const NAME = ['d', 'a', 'n'] as const;
 const NAME_COLORS = [colors.yellow, colors.pink, colors.green];
 
+/** Where an element is on the page, whatever transform it is wearing right now. */
+const page = (el: HTMLElement): Box => {
+	let x = 0;
+	let y = 0;
+	for (let e: HTMLElement | null = el; e; e = e.offsetParent as HTMLElement | null) {
+		x += e.offsetLeft;
+		y += e.offsetTop;
+	}
+	return { x, y, w: el.offsetWidth, h: el.offsetHeight };
+};
+
 const clamp = (v: number, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const smooth = (a: number, b: number, v: number) => {
@@ -75,11 +96,17 @@ export class Stage {
 	private readonly bye = new THREE.Group();
 	private readonly bits: Bit[] = [];
 	private readonly pile = new Pile();
+	private readonly confetti = new Party();
+	private readonly walker = new Walker();
+	private camp: Box = { x: 0, y: 0, w: 1, h: 1 };
 	private readonly neck: Coil;
 	private readonly neckDrop = { y: 0, v: 0, state: 'waiting' as 'waiting' | 'falling' | 'landed', squash: new Spring(1, { stiffness: 210, damping: 7 }) };
 	private mascot: Mascot | null = null;
 	private cat: Cat | null = null;
 	private readonly catRoll = new Spring(0, { stiffness: 110, damping: 6 });
+	/** The cat sits on the first letter of the goodbye, and hops to the next one when there is no "¡" to sit on. */
+	private perch = 0;
+	private hop: { x: number; y: number; t: number } | null = null;
 	private neckRest = 100;
 	private spanish = true;
 
@@ -155,7 +182,7 @@ export class Stage {
 		const rimB = new THREE.DirectionalLight(colors.pink, 2.2);
 		rimB.position.set(-9, 2, -6);
 		this.lights.push(key, rimA, rimB);
-		this.scene.add(...this.lights, this.name, this.bye, this.pile.group);
+		this.scene.add(...this.lights, this.name, this.bye, this.pile.group, this.confetti.group, this.walker.coil.mesh);
 
 		this.calm = isCalm();
 		for (const letter of this.letters) {
@@ -194,10 +221,6 @@ export class Stage {
 		this.vh = innerHeight;
 		this.scroll = scrollY;
 		this.pageHeight = document.documentElement.scrollHeight;
-		const page = (e: HTMLElement): Box => {
-			const r = e.getBoundingClientRect();
-			return { x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height };
-		};
 		this.hero = page(word);
 		this.end = page(endWord);
 		if (changed) {
@@ -246,7 +269,11 @@ export class Stage {
 		this.neckRest = Math.hypot(this.home.x - this.base.x, this.base.y - this.home.y - this.home.size * 0.62) * 1.04;
 		this.layoutGoodbye();
 
-		this.pile.resize(W, this.pageHeight);
+		this.pile.resize(W, page(this.el.strip).y);
+		this.camp = page(this.el.camp);
+		const steps = [...this.el.stairs.querySelectorAll<HTMLElement>('.step')].map(page);
+		const room = steps.length > 1 ? steps[0]!.x - steps[1]!.x : 80;
+		this.walker.layout(steps.map((b): Tread => ({ x: b.x + room / 2, y: b.y })), room);
 
 		/* The rail */
 		const wide = W >= 1000;
@@ -256,8 +283,9 @@ export class Stage {
 		this.rail.bottom = this.vh - (wide ? 96 : 84);
 
 		if (changed || !this.bits.length) {
-			this.placeBits();
+			this.makeBits();
 		}
+		this.placeBits();
 	}
 
 	private sharpen(sharpness: number) {
@@ -299,9 +327,9 @@ export class Stage {
 		const e = this.end;
 		const opening = this.spanish ? 0.42 + 0.54 : RADIUS;
 		const widths = opening + 0.92 + GAP * 0.9 + 0.9 + 0.72 + 0.55;
-		/* The foot of the "¡" hangs below the line. Without it, everything can be bigger and lower */
-		const foot = this.spanish ? 0.66 : 0.36;
-		this.endXh = Math.min(e.w / widths, e.h / (1.46 + foot));
+		/* The foot of the "¡" hangs below the line. Without it there is nothing down there, but the cat is on top of the "e" */
+		const foot = this.spanish ? 0.66 : 0.34;
+		this.endXh = Math.min(e.w / widths, e.h / ((this.spanish ? 1.46 : 1.9) + foot));
 		const xh = this.endXh;
 		const left = e.x + (e.w - widths * xh) / 2;
 		const floor = e.y + e.h - xh * foot;
@@ -336,20 +364,78 @@ export class Stage {
 		}
 	}
 
-	private placeBits() {
+	private makeBits() {
+		const specs = scatter(this.tall);
+		const zoom = this.tall ? 0.56 : clamp(this.W / 1440, 0.7, 1.15);
+		if (this.bits.length === specs.length && this.bits.every((bit, i) => bit.spec === specs[i] && Math.abs(bit.zoom / zoom - 1) < 0.02)) {
+			return;
+		}
 		for (const bit of this.bits) {
 			this.scene.remove(bit.coil.mesh);
 			bit.coil.dispose();
 		}
 		this.bits.length = 0;
-		const box = this.el.hero.getBoundingClientRect();
-		for (const spec of scatter(this.tall)) {
-			const bit = new Bit(spec, box.width, this.hero.y + this.hero.h - (box.top + scrollY), this.tall ? 0.56 : clamp(box.width / 1440, 0.7, 1.15));
+		for (const spec of specs) {
+			const bit = new Bit(spec, zoom);
 			this.bits.push(bit);
 			this.scene.add(bit.coil.mesh);
 			if (this.entered) {
 				bit.enter(0);
 			}
+		}
+	}
+
+	/**
+	 * Every loose spring looks for a gap around the place it was drawn in: not over the texts, nor the buttons, nor the
+	 * name, nor another spring. If there is no room for one, it stays at home.
+	 */
+	private placeBits() {
+		const section = page(this.el.hero);
+		const { xh, home, base, W } = this;
+		const name = this.name.userData as { x: number; y: number };
+		const busy: Box[] = [...this.el.hero.querySelectorAll<HTMLElement>('.tilt__word, p, .spring-button')].map(page);
+		busy.push({ x: 0, y: 0, w: W, h: W < 700 ? 66 : 84 });
+		for (const letter of this.letters) {
+			const tall = letter.char === 'd' ? 1.52 : 1.02;
+			busy.push({ x: name.x + letter.left - RADIUS * xh, y: name.y - tall * xh - RADIUS * xh, w: letter.width * xh + RADIUS * xh * 2, h: (tall + RADIUS * 2) * xh });
+		}
+		busy.push({ x: home.x - home.size * 1.42, y: home.y - home.size * 1.95, w: home.size * 2.84, h: home.size * 3 });
+		busy.push({ x: Math.min(home.x, base.x) - RADIUS * xh * 1.3, y: home.y, w: Math.abs(home.x - base.x) + RADIUS * xh * 2.6, h: base.y - home.y + RADIUS * xh });
+		if (W >= 700) {
+			/* And what he says goes here. On a phone there is no room to spare, so they step aside when he talks */
+			const ear = home.size * 1.42;
+			busy.push({ x: hasRoom(W - home.x - ear) ? home.x + ear : home.x - ear - 262, y: home.y - 72, w: 262, h: 100 });
+		}
+
+		const placed: { x: number; y: number; r: number }[] = [];
+		const floor = this.hero.y + this.hero.h;
+		for (const bit of this.bits) {
+			const { spec, reach: r } = bit;
+			const x0 = spec.x * section.w;
+			const y0 = spec.y * (floor - section.y) + section.y;
+			let found: { x: number; y: number } | null = null;
+			for (let i = 0; i < 420 && !found; i++) {
+				const far = Math.sqrt(i) * 13;
+				const x = clamp(x0 + Math.cos(i * 2.4) * far, r * 0.8, W - r * 0.8);
+				const y = y0 + Math.sin(i * 2.4) * far;
+				if (y < section.y + r || y > floor - r * 0.4) {
+					continue;
+				}
+				/* It does not scroll quite like the page, so on its way out it needs a bit more room */
+				const drift = spec.depth * y;
+				const top = y - r - Math.max(0, drift) - 6;
+				const bottom = y + r + Math.max(0, -drift) + 6;
+				const clear = busy.every(b => x + r + 5 < b.x || x - r - 5 > b.x + b.w || bottom < b.y || top > b.y + b.h)
+					&& placed.every(p => Math.hypot(p.x - x, p.y - y) > p.r + r + 8);
+				if (clear) {
+					found = { x, y };
+				}
+			}
+			if (found) {
+				placed.push({ ...found, r });
+				bit.moveTo(found.x, found.y);
+			}
+			bit.homeless = !found;
 		}
 	}
 
@@ -409,7 +495,7 @@ export class Stage {
 			this.grabbed.moved = Math.max(this.grabbed.moved, Math.hypot(e.clientX - this.grabbed.startX, e.clientY - this.grabbed.startY));
 			if (this.grabbed.mode === 'rail' && this.grabbed.moved > 5) {
 				const p = clamp((e.clientY + this.grabbed.dy - this.rail.top) / (this.rail.bottom - this.rail.top));
-				scrollTo(0, p * (this.pageHeight - this.vh));
+				scrollTo({ top: p * (this.pageHeight - this.vh), behavior: 'instant' });
 			}
 		};
 		const up = () => {
@@ -435,12 +521,20 @@ export class Stage {
 			}
 		};
 		handle.addEventListener('click', onKey);
+		/* With the keyboard you get to him from the last link, and by then he may be above the window */
+		const onFocus = () => {
+			if (handle.matches(':focus-visible') && (this.y.value < 80 || this.y.value > this.vh - 60)) {
+				scrollTo({ top: (this.mode === 'end' ? this.endHome.y : this.home.y) - this.vh * 0.45, behavior: 'instant' });
+			}
+		};
+		handle.addEventListener('focus', onFocus);
 		this.cleanups.push(() => {
 			handle.removeEventListener('pointerdown', down);
 			handle.removeEventListener('pointermove', move);
 			handle.removeEventListener('pointerup', up);
 			handle.removeEventListener('pointercancel', up);
 			handle.removeEventListener('click', onKey);
+			handle.removeEventListener('focus', onFocus);
 		});
 
 		/* Letters and loose springs can be grabbed too. They live in the canvas, so the sections do the listening */
@@ -472,7 +566,9 @@ export class Stage {
 					hit.letter.pluck(hit.index / 15, 1);
 					held = { letter: hit.letter, index: hit.i, far: 0, id: e.pointerId };
 					sound.pluck(hit.i * 2 + Math.round((hit.index / 15) * 2));
-					this.tell({ type: 'letter', index: hit.i });
+					if (section === hero) {
+						this.tell({ type: 'letter', index: hit.i });
+					}
 					if (e.pointerType !== 'touch') {
 						section.setPointerCapture(e.pointerId);
 						e.preventDefault();
@@ -484,7 +580,12 @@ export class Stage {
 					}
 				} else if (section === hero) {
 					const bit = this.bits.find(b => b.hit(e.clientX, e.clientY));
-					if (bit) {
+					if (this.isStem(e.clientX, e.clientY)) {
+						this.neckKick(0.7);
+						this.squash.velocity -= 4;
+						sound.pluck(6);
+						this.tell({ type: 'letter', index: 3 });
+					} else if (bit) {
 						bit.jump();
 						sound.pluck(5 + Math.floor(Math.random() * 6), 0.3);
 						this.tell({ type: 'bit' });
@@ -520,6 +621,12 @@ export class Stage {
 				section.removeEventListener('pointercancel', stop);
 			});
 		}
+	}
+
+	/** The stem of the i is his neck, and it plays its note like the other letters. */
+	private isStem(x: number, y: number) {
+		const reach = this.neck.uniforms.uRadius.value * 1.3;
+		return this.neck.points.some(p => Math.hypot(p.x + this.W / 2 - x, this.H / 2 - p.y - y) < reach);
 	}
 
 	private touched() {
@@ -562,6 +669,7 @@ export class Stage {
 	setLynx(on: boolean) {
 		this.lynx = on;
 		this.mascot?.lynx(on);
+		this.cat?.lynx(on);
 		wire(this.scene, on);
 		this.nudge(0.6);
 		this.squash.velocity -= 6;
@@ -569,6 +677,34 @@ export class Stage {
 
 	wear(headphones: boolean) {
 		this.mascot?.wear(headphones);
+	}
+
+	/** The neckerchief of his scout group. */
+	dress(scarf: Parts) {
+		this.mascot?.dress(scarf);
+		if (this.lynx) {
+			wire(this.scene, true);
+		}
+	}
+
+	/** Springs everywhere, out of his head. */
+	party() {
+		if (!this.calm) {
+			this.confetti.start(this.x.value, this.y.value, this.W);
+		}
+		this.feel('laughing', 3);
+		this.squash.velocity += 8;
+	}
+
+	/** Gives the spring of the staircase a push: down to the last step, and back. */
+	pushSlinky() {
+		this.walker.push();
+		this.lastTouch = this.time;
+	}
+
+	/** Where that spring is, for the button that goes with it. In pixels of the page. */
+	get slinky() {
+		return this.walker.place;
 	}
 
 	/** A tap on the head. On the headphones, it is the sound switch. */
@@ -625,11 +761,11 @@ export class Stage {
 			return;
 		}
 		if (this.calm) {
-			scrollTo(0, 0);
+			scrollTo({ top: 0, behavior: 'instant' });
 			this.tell({ type: 'home' });
 			return;
 		}
-		this.pile.burst(this.x.value, this.pageHeight, 1.5, 700);
+		this.pile.burst(this.x.value, this.pile.ground, 1.5, 700);
 		this.flight = { from: scrollY, t: 0, length: clamp(0.9 + scrollY / 9000, 1.1, 1.9) };
 		this.feel('flying', this.flight.length + 0.9);
 		this.squash.velocity -= 8;
@@ -655,6 +791,7 @@ export class Stage {
 		this.cat.group.visible = false;
 		this.bye.add(this.cat.group);
 		if (this.lynx) {
+			this.cat.lynx(true);
 			wire(this.cat.group, true);
 		}
 	}
@@ -742,6 +879,20 @@ export class Stage {
 	/** Where his head is, for whoever wants to go next to it. */
 	get place() {
 		return { x: this.x.value, y: this.y.value, size: this.size.value, mode: this.mode };
+	}
+
+	/** The loose springs hide while there is something to read where they are. In pixels of the window. */
+	makeRoom(box: Box | null) {
+		for (const bit of this.bits) {
+			bit.shy = box !== null && bit.touches(box);
+		}
+	}
+
+	/** The top right corner of the d, the only letter as tall as his words. */
+	get tallest() {
+		const { x, y } = this.name.userData as { x: number; y: number };
+		const d = this.letters[0]!;
+		return { x: x + d.left + d.width * this.xh + RADIUS * this.xh, y: y - 1.52 * this.xh - RADIUS * this.xh - this.scroll };
 	}
 
 	get flying() {
@@ -862,6 +1013,19 @@ export class Stage {
 			}
 		}
 
+		/* The spring on the stairs */
+		const { walker } = this;
+		const { span } = walker;
+		const walking = !!span && span.top < this.scroll + this.H + 60 && span.bottom > this.scroll - 60;
+		walker.coil.mesh.visible = walking;
+		if (walking) {
+			walker.step(dt, this.scroll + this.vh * 0.6, calm);
+			walker.coil.mesh.position.set(-this.W / 2, this.H / 2 + this.scroll, 0);
+		}
+		if (this.confetti.active) {
+			this.confetti.step(dt, this.W, this.vh, this.H);
+		}
+
 		/* The goodbye */
 		const near = this.end.y - this.scroll < this.vh;
 		this.bye.visible = near;
@@ -897,22 +1061,58 @@ export class Stage {
 
 	private updateCat(dt: number) {
 		const { cat } = this;
-		const mark = this.goodbye[0]!;
 		if (!cat) {
 			return;
 		}
-		cat.group.visible = mark.coil.mesh.visible;
+		const [mark, e] = [this.goodbye[0]!, this.goodbye[1]!];
+		if (this.perch === 0 && !this.spanish) {
+			this.jumpTo(1);
+		} else if (this.perch === 1 && this.spanish && (mark.state === 'letter' || !cat.group.visible)) {
+			this.jumpTo(0);
+		}
+		const letter = this.perch ? e : mark;
+		cat.group.visible = letter.coil.mesh.visible;
 		if (!cat.group.visible) {
+			this.hop = null;
 			return;
 		}
-		const [top, under] = [mark.coil.points[15]!, mark.coil.points[12]!];
+		const at = this.perch ? e.summit : 15;
+		const top = letter.coil.points[at]!;
 		const size = this.endXh * 0.36;
-		const angle = Math.atan2(under.x - top.x, top.y - under.y);
+		let angle: number;
+		let sit = 0.7;
+		if (this.perch) {
+			/* On top of the "e" there is a curve, and she sits across it */
+			const [before, after] = [letter.coil.points[at - 1]!, letter.coil.points[at + 1]!];
+			angle = Math.atan2(after.y - before.y, after.x - before.x);
+			angle = Math.abs(angle) > Math.PI / 2 ? angle - Math.sign(angle) * Math.PI : angle;
+			sit = 0.86;
+		} else {
+			const under = letter.coil.points[12]!;
+			angle = Math.atan2(under.x - top.x, top.y - under.y);
+		}
 		this.catRoll.target = clamp(angle, -1.2, 1.2) + (this.calm ? 0 : Math.sin(this.time * 1.3 + 1) * 0.05);
 		this.catRoll.step(dt);
 		const r = this.catRoll.value;
-		const x = top.x - Math.sin(r) * size * 0.7;
-		const y = top.y + Math.cos(r) * size * 0.7;
+		let x = top.x - Math.sin(r) * size * sit;
+		let y = top.y + Math.cos(r) * size * sit;
+		let turn = 0;
+		if (this.hop) {
+			const { hop } = this;
+			hop.t += dt / 0.62;
+			const from = { x: hop.x - this.bye.userData.x, y: this.bye.userData.y - hop.y };
+			const t = clamp(hop.t);
+			const ease = t * t * (3 - 2 * t);
+			x = mix(from.x, x, ease);
+			y = mix(from.y, y, ease) + Math.sin(Math.PI * t) * this.endXh * 0.7;
+			turn = Math.sin(Math.PI * t) * -0.5 * Math.sign(top.x - from.x);
+			if (hop.t >= 1) {
+				this.hop = null;
+				letter.shake(0, -this.endXh * 4);
+				letter.pluck(this.perch ? 0.4 : 1, 0.8);
+				sound.pluck(this.perch ? 4 : 7, 0.3);
+			}
+		}
 		cat.group.position.set(x, y, top.z);
 		const sx = this.bye.position.x + x + this.W / 2;
 		const sy = this.H / 2 - (this.bye.position.y + y);
@@ -923,9 +1123,15 @@ export class Stage {
 		const gy = clamp((sy - toY) / (this.vh * 0.36), -1, 1);
 		cat.gaze(gx, gy);
 		cat.update(dt, this.calm);
-		cat.group.rotation.set(-gy * 0.25, gx * 0.45, r);
+		cat.group.rotation.set(-gy * 0.25, gx * 0.45, r + turn);
 		cat.group.scale.setScalar(size);
 		this.catAt = { x: sx, y: sy, r: size };
+	}
+
+	private jumpTo(perch: number) {
+		const seen = this.cat!.group.visible && !this.calm;
+		this.hop = seen ? { x: this.catAt.x, y: this.catAt.y + this.scroll, t: 0 } : null;
+		this.perch = perch;
 	}
 
 	private catAt = { x: -999, y: -999, r: 0 };
@@ -933,8 +1139,8 @@ export class Stage {
 	private pet() {
 		this.cat?.purr();
 		this.catRoll.velocity += (Math.random() < 0.5 ? -1 : 1) * 9;
-		this.goodbye[0]!.shake(0, -this.endXh * 5);
-		this.goodbye[0]!.pluck(1, 1);
+		this.goodbye[this.perch]!.shake(0, -this.endXh * 5);
+		this.goodbye[this.perch]!.pluck(1, 1);
 		sound.meow();
 		this.tell({ type: 'cat' });
 	}
@@ -996,7 +1202,7 @@ export class Stage {
 			}
 			k = 520;
 			c = 34;
-			this.shaken += (Math.hypot(this.pointer.vx, this.pointer.vy) / 9000) * dt * 5;
+			this.shaken += (Math.hypot(this.pointer.vx, this.pointer.vy) / 5400) * dt * 5;
 		}
 		if (this.flight) {
 			const p = Math.sin(Math.PI * clamp(this.flight.t));
@@ -1034,7 +1240,7 @@ export class Stage {
 		this.squash.target = 1 + clamp(-y.velocity / 9000, -0.12, 0.16) * (loose ? 1 : 0.4);
 		this.squash.step(dt);
 		this.bow.step(dt);
-		this.shaken = Math.max(0, this.shaken - dt * 0.42);
+		this.shaken = Math.max(0, this.shaken - dt * 0.26);
 		if (this.shaken > 2.6) {
 			this.shaken = 0;
 			this.feel('dizzy', 3.2);
@@ -1138,6 +1344,8 @@ export class Stage {
 			}
 		}
 		mascot.set(face);
+		const middle = this.scroll + this.vh * 0.5;
+		mascot.scarf(this.mode === 'rail' && middle > this.camp.y - this.vh * 0.2 && middle < this.camp.y + this.camp.h + this.vh * 0.2);
 		mascot.detail(this.lynx || size.value < 44);
 		mascot.jolt((x.velocity - wasX) / 900, (y.velocity - wasY) / -900);
 		mascot.update(dt, calm);
@@ -1157,13 +1365,16 @@ export class Stage {
 
 	private draw() {
 		const { renderer, W, H, mode } = this;
-		const all = mode !== 'rail' || this.name.visible || this.bye.visible;
+		const all = mode !== 'rail' || this.name.visible || this.bye.visible || this.confetti.active;
 		if (all) {
 			renderer.setScissorTest(false);
 		} else {
 			/* Halfway down the page only the edge is painted */
 			const reach = this.size.value * 2.2 + 14;
-			const left = Math.max(0, Math.min(this.x.value, this.rail.x) - reach);
+			let left = Math.max(0, Math.min(this.x.value, this.rail.x) - reach);
+			if (this.walker.coil.mesh.visible) {
+				left = Math.max(0, Math.min(left, this.walker.place.x - this.walker.place.r * 9));
+			}
 			if (!this.wasStrip) {
 				renderer.setScissorTest(false);
 				renderer.clear();

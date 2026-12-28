@@ -21,28 +21,27 @@ const G = '#7bff5e';
 const B = '#5ebaff';
 
 const wide: BitSpec[] = [
-	{ x: 0.052, y: 0.335, angle: 24, turns: 5, size: 1.1, color: B, depth: 0.12 },
-	{ x: 0.135, y: 0.603, angle: -52, turns: 4, size: 0.8, color: P, depth: -0.12 },
-	{ x: 0.05, y: 0.771, angle: 78, turns: 6, size: 1, color: G, depth: 0.05 },
-	{ x: 0.155, y: 0.235, angle: -14, turns: 4, size: 0.7, color: Y, depth: -0.2 },
-	{ x: 0.024, y: 1.1, angle: -38, turns: 5, size: 1.2, color: P, depth: 0.2 },
-	{ x: 0.272, y: 0.193, angle: 62, turns: 5, size: 0.75, color: G, depth: -0.1 },
-	{ x: 0.42, y: 0.268, angle: -28, turns: 5, size: 0.95, color: B, depth: 0.1 },
-	{ x: 0.53, y: 0.453, angle: 40, turns: 4, size: 0.72, color: Y, depth: -0.18 },
-	{ x: 0.955, y: 0.402, angle: -30, turns: 5, size: 1.15, color: Y, depth: 0.16 },
-	{ x: 0.89, y: 0.704, angle: 48, turns: 4, size: 0.8, color: G, depth: -0.14 },
-	{ x: 0.97, y: 0.838, angle: 8, turns: 6, size: 1.05, color: P, depth: 0.08 },
-	{ x: 0.862, y: 0.251, angle: 84, turns: 4, size: 0.7, color: P, depth: -0.2 },
-	{ x: 0.856, y: 0.915, angle: 64, turns: 5, size: 0.95, color: B, depth: 0.12 },
+	{ x: 0.052, y: 0.335, angle: 24, turns: 5, size: 1.1, color: B, depth: 0.05 },
+	{ x: 0.135, y: 0.603, angle: -52, turns: 4, size: 0.8, color: P, depth: -0.04 },
+	{ x: 0.05, y: 0.8, angle: 78, turns: 6, size: 1, color: G, depth: 0.03 },
+	{ x: 0.165, y: 0.235, angle: -14, turns: 4, size: 0.7, color: Y, depth: -0.05 },
+	{ x: 0.2, y: 0.86, angle: -38, turns: 5, size: 0.95, color: Y, depth: 0.04 },
+	{ x: 0.272, y: 0.193, angle: 62, turns: 5, size: 0.75, color: G, depth: -0.04 },
+	{ x: 0.42, y: 0.268, angle: -28, turns: 5, size: 0.95, color: B, depth: 0.04 },
+	{ x: 0.53, y: 0.3, angle: 40, turns: 4, size: 0.72, color: Y, depth: -0.05 },
+	{ x: 0.955, y: 0.402, angle: -30, turns: 5, size: 1.15, color: Y, depth: 0.05 },
+	{ x: 0.86, y: 0.66, angle: 48, turns: 4, size: 0.8, color: G, depth: -0.05 },
+	{ x: 0.965, y: 0.8, angle: 8, turns: 6, size: 1.05, color: P, depth: 0.03 },
+	{ x: 0.862, y: 0.251, angle: 84, turns: 4, size: 0.7, color: P, depth: -0.05 },
+	{ x: 0.8, y: 0.9, angle: 64, turns: 5, size: 0.9, color: B, depth: 0.04 },
 ];
 
 const tall: BitSpec[] = [
-	{ x: 0.1, y: 0.302, angle: 28, turns: 5, size: 1.1, color: B, depth: 0.12 },
-	{ x: 0.3, y: 0.231, angle: -58, turns: 4, size: 0.85, color: G, depth: -0.12 },
-	{ x: 0.93, y: 0.342, angle: -26, turns: 5, size: 1.1, color: Y, depth: 0.14 },
-	{ x: 0.14, y: 0.543, angle: 74, turns: 4, size: 0.8, color: P, depth: -0.1 },
-	{ x: 0.945, y: 0.663, angle: 40, turns: 4, size: 0.85, color: P, depth: -0.14 },
-	{ x: 0.52, y: 0.201, angle: -48, turns: 5, size: 0.85, color: B, depth: 0.16 },
+	{ x: 0.1, y: 0.302, angle: 28, turns: 5, size: 1.05, color: B, depth: 0.04 },
+	{ x: 0.3, y: 0.231, angle: -58, turns: 4, size: 0.85, color: G, depth: -0.04 },
+	{ x: 0.93, y: 0.3, angle: -26, turns: 5, size: 1, color: Y, depth: 0.04 },
+	{ x: 0.42, y: 0.42, angle: 74, turns: 4, size: 0.8, color: P, depth: -0.04 },
+	{ x: 0.52, y: 0.201, angle: -48, turns: 5, size: 0.85, color: Y, depth: 0.05 },
 ];
 
 export const scatter = (isTall: boolean) => (isTall ? tall : wide);
@@ -58,11 +57,18 @@ export class Bit {
 	private delay = -1;
 	private screenX = 0;
 	private screenY = 0;
-	private readonly homeX: number;
-	private readonly homeY: number;
+	private homeX = 0;
+	private homeY = 0;
 	private readonly r: number;
+	/** Half of what it takes up, whichever way it is turned. */
+	readonly reach: number;
+	/** There is no room for it on this screen. */
+	homeless = false;
+	/** Somebody needs the place for a while. */
+	shy = false;
+	private out = false;
 
-	constructor(private readonly spec: BitSpec, w: number, h: number, private readonly zoom: number) {
+	constructor(readonly spec: BitSpec, readonly zoom: number) {
 		const size = spec.size * zoom;
 		const radius = 19 * size;
 		this.r = radius;
@@ -73,17 +79,33 @@ export class Bit {
 			this.coil.points[i]!.set(0, (i / (POINTS - 1) - 0.5) * length, 0);
 		}
 		this.coil.mesh.visible = false;
-		this.homeX = spec.x * w;
-		this.homeY = spec.y * h;
+		this.reach = Math.max(radius, Math.hypot(radius * 0.6, length * 0.5)) + wire + 4;
 		this.turn = new Spring((spec.angle * Math.PI) / 180, { stiffness: 50, damping: 5 });
 	}
 
+	/** Goes to live somewhere else. If it was already out, it springs there. */
+	moveTo(x: number, y: number) {
+		if (this.out) {
+			this.px.value += this.homeX - x;
+			this.py.value += this.homeY - y;
+		}
+		this.homeX = x;
+		this.homeY = y;
+	}
+
 	enter(delay: number) {
-		this.delay = delay;
+		if (!this.out) {
+			this.delay = delay;
+		}
 	}
 
 	hit(x: number, y: number) {
-		return Math.hypot(x - this.screenX, y - this.screenY) < 34 * this.spec.size * this.zoom + 14;
+		return !this.homeless && Math.hypot(x - this.screenX, y - this.screenY) < 34 * this.spec.size * this.zoom + 14;
+	}
+
+	touches(box: { x: number; y: number; w: number; h: number }) {
+		const near = this.reach + (this.shy ? 14 : 4);
+		return this.screenX > box.x - near && this.screenX < box.x + box.w + near && this.screenY > box.y - near && this.screenY < box.y + box.h + near;
 	}
 
 	jump() {
@@ -117,11 +139,12 @@ export class Bit {
 		if (this.delay >= 0) {
 			this.delay -= dt;
 			if (this.delay < 0) {
-				this.scale.target = 1;
-				if (calm) {
-					this.scale.jump(1);
-				}
+				this.out = true;
 			}
+		}
+		this.scale.target = this.out && !this.shy ? 1 : 0;
+		if (calm) {
+			this.scale.jump(this.scale.target);
 		}
 		const { px, py, turn, length, scale, spec, phase } = this;
 		px.step(dt);
@@ -130,11 +153,11 @@ export class Bit {
 		length.step(dt);
 		scale.step(dt);
 		const float = calm ? 0 : 1;
-		this.screenX = this.homeX + px.value + Math.sin(time * 0.5 + phase) * 5 * float;
-		this.screenY = this.homeY + py.value + Math.sin(time * 0.72 + phase * 1.7) * 9 * float - scroll * (1 + spec.depth);
+		this.screenX = this.homeX + px.value + Math.sin(time * 0.5 + phase) * 4 * float;
+		this.screenY = this.homeY + py.value + Math.sin(time * 0.72 + phase * 1.7) * 6 * float - scroll * (1 + spec.depth);
 		const mesh = this.coil.mesh;
 		const s = Math.max(0, scale.value);
-		mesh.visible = s > 0.01 && this.screenY > -120 && this.screenY < H + 120;
+		mesh.visible = !this.homeless && s > 0.01 && this.screenY > -120 && this.screenY < H + 120;
 		mesh.position.set(this.screenX - W / 2, H / 2 - this.screenY, spec.depth * 160);
 		mesh.rotation.set(Math.sin(time * 0.6 + phase) * 0.35 * float + 0.2, Math.cos(time * 0.45 + phase) * 0.4 * float, turn.value + Math.sin(time * 0.38 + phase) * 0.12 * float);
 		const l = Math.max(0.45, length.value * (1 + 0.05 * Math.sin(time * 1.3 + phase) * float * ratio.m));

@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue';
-import { drawer, featured } from '../data/projects';
+import { onBeforeUnmount, onMounted, useTemplateRef } from 'vue';
+import { featured, main, shots } from '../data/projects';
 import { useText } from '../i18n';
 import { isCalm } from '../motion/calm';
-import { sound } from '../sound';
-import CoilLink from './CoilLink.vue';
+import ChestOfDrawers from './ChestOfDrawers.vue';
 import ProjectCard from './ProjectCard.vue';
 import TiltTitle from './TiltTitle.vue';
+import TwinCard from './TwinCard.vue';
 
-const { t, pick } = useText();
-const cards = useTemplateRef<InstanceType<typeof ProjectCard>[]>('cards');
-const open = ref(false);
+const { t } = useText();
+const first = useTemplateRef<InstanceType<typeof ProjectCard>>('first');
+const cards = useTemplateRef<(InstanceType<typeof ProjectCard> | InstanceType<typeof TwinCard>)[]>('cards');
 let nodes: HTMLElement[] = [];
 let resize: ResizeObserver | undefined;
 
@@ -54,18 +54,8 @@ function uncover(index: number) {
 	scrollTo({ top: list.getBoundingClientRect().top + scrollY + before - Number.parseFloat(getComputedStyle(el).top), behavior: 'instant' });
 }
 
-function toggle() {
-	open.value = !open.value;
-	if (open.value) {
-		sound.thud();
-		sound.boing(0.3, 150);
-	} else {
-		sound.thud();
-	}
-}
-
 onMounted(() => {
-	nodes = (cards.value ?? []).map(c => c.root!).filter(Boolean);
+	nodes = [first.value, ...(cards.value ?? [])].map(c => c?.root).filter(el => el instanceof HTMLElement);
 	resize = new ResizeObserver(measure);
 	for (const el of nodes) {
 		resize.observe(el);
@@ -86,26 +76,17 @@ onBeforeUnmount(() => {
 			<TiltTitle class="title" :text="t.projects.title" />
 			<p class="lead">{{ t.projects.text }}</p>
 			<div class="cards">
-				<ProjectCard v-for="(project, i) in featured" :key="project.id" ref="cards" :project="project" @focusin="uncover(i)" />
+				<ProjectCard ref="first" :project="main" :sides="main.sides" :label="t.projects.main" @focusin="uncover(0)" />
+				<template v-for="(project, i) in featured" :key="project.id">
+					<TwinCard v-if="'twins' in project" ref="cards" :project="project" @focusin="uncover(i + 1)" />
+					<ProjectCard v-else ref="cards" :project="project" @focusin="uncover(i + 1)" />
+				</template>
 			</div>
-			<div class="drawer" :class="{ 'is-open': open }">
-				<div id="cajon" class="drawer__inside" :inert="!open">
-					<div class="drawer__clip">
-						<ul class="drawer__list" role="list">
-							<li v-for="(item, i) in drawer" :key="item.name" :style="{ '--i': i }">
-								<h4><a v-if="item.href" :href="item.href" target="_blank" rel="noopener" @pointerenter="$event.pointerType === 'mouse' && sound.hover(i % 9)">{{ item.name }}<span class="visually-hidden">{{ t.meta.newTab }}</span></a><template v-else>{{ item.name }}</template></h4>
-								<span class="drawer__year">{{ item.year }}</span>
-								<p>{{ pick(item.text) }}</p>
-							</li>
-						</ul>
-						<p class="drawer__all"><CoilLink href="https://github.com/dmoyadev?tab=repositories">{{ t.projects.all }}</CoilLink></p>
-					</div>
-				</div>
-				<div class="drawer__front">
-					<div><h3>{{ t.projects.drawer }}</h3><p>{{ t.projects.drawerText }}</p></div>
-					<button type="button" class="drawer__knob" :aria-expanded="open" aria-controls="cajon" @click="toggle"><span class="visually-hidden">{{ open ? t.projects.close : t.projects.open }}</span><i aria-hidden="true" /></button>
-				</div>
+			<div class="shots">
+				<div class="shots__say"><h3>{{ t.projects.shots }}</h3><p>{{ t.projects.shotsText }}</p></div>
+				<div class="shots__list"><ProjectCard v-for="project in shots" :key="project.id" :project="project" small /></div>
 			</div>
+			<ChestOfDrawers />
 		</div>
 	</section>
 </template>

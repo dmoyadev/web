@@ -28,13 +28,14 @@ export interface CoilUniforms {
 	uTurns: { value: number };
 	uPhase: { value: number };
 	uShade: { value: number };
+	uTaper: { value: number };
 }
 
 const PARS = /* glsl */`
 	attribute vec3 coil; /* along the wire 0..1, angle around it, cap scale */
 	uniform vec3 uPoints[${POINTS}];
 	uniform float uSlide[${SLIDES}];
-	uniform float uRadius, uWire, uTurns, uPhase;
+	uniform float uRadius, uWire, uTurns, uPhase, uTaper;
 	varying float vBack;
 	varying float vAlong;
 
@@ -69,6 +70,10 @@ const PARS = /* glsl */`
 	void coilVertex() {
 		float t = coil.x;
 		float s = t + slideAt(t);
+		/* Flames end in a point; the rest of the springs do not */
+		float thin = uTaper > 0.0 ? pow(max(1.0 - s, 0.0), uTaper) : 1.0;
+		float R = uRadius * (uTaper > 0.0 ? thin * (0.55 + 2.3 * s * thin) + 0.03 : 1.0);
+		float wire = uWire * (uTaper > 0.0 ? 0.42 + 0.58 * thin : 1.0);
 		vec3 c, d;
 		centreAt(s, c, d);
 		float speed = max(length(d), 1e-4);
@@ -79,14 +84,14 @@ const PARS = /* glsl */`
 		float a = turn * t + uPhase;
 		vec3 radial = cos(a) * N + sin(a) * B;
 		vec3 around = -sin(a) * N + cos(a) * B;
-		vec3 centre = c + radial * uRadius;
-		vec3 W = normalize(d + around * uRadius * turn);
+		vec3 centre = c + radial * R;
+		vec3 W = normalize(d + around * R * turn);
 		vec3 side = cross(W, radial);
 		vec3 n = cos(coil.y) * radial + sin(coil.y) * side;
 		float cap = coil.z;
 		vec3 endDir = W * (t < 0.5 ? -1.0 : 1.0);
 		float round = sqrt(max(0.0, 1.0 - cap * cap));
-		coilPosition = centre + n * uWire * cap + endDir * uWire * round;
+		coilPosition = centre + n * wire * cap + endDir * wire * round;
 		coilNormal = normalize(n * cap + endDir * round);
 		vBack = dot(radial, vec3(0.0, 0.0, 1.0));
 		vAlong = t;
@@ -156,6 +161,7 @@ export class Coil {
 			uTurns: { value: turns },
 			uPhase: { value: 0 },
 			uShade: { value: 0.62 },
+			uTaper: { value: 0 },
 		};
 		const material = new THREE.MeshPhysicalMaterial({ color, roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.22 });
 		material.emissive = new THREE.Color(color);
@@ -175,6 +181,11 @@ export class Coil {
 		};
 		this.mesh = new THREE.Mesh(wireGeometry(Math.round(turns * segments), sides), material);
 		this.mesh.frustumCulled = false;
+	}
+
+	/** Makes it end in a point, like a flame. */
+	taper(power: number) {
+		this.uniforms.uTaper.value = power;
 	}
 
 	dispose() {

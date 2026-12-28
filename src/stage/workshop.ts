@@ -95,6 +95,27 @@ class Workshop {
 		}
 	}
 
+	/** A still picture of a scene, to print it somewhere else. */
+	shoot(scene: THREE.Scene, camera: THREE.PerspectiveCamera, w: number, h: number) {
+		if (w > this.W || h > this.H) {
+			this.W = Math.max(this.W, w);
+			this.H = Math.max(this.H, h);
+			this.renderer.setSize(this.W, this.H, false);
+		}
+		scene.environment = this.environment;
+		camera.aspect = w / h;
+		camera.updateProjectionMatrix();
+		this.renderer.setViewport(0, 0, w, h);
+		this.renderer.setScissor(0, 0, w, h);
+		this.renderer.setScissorTest(true);
+		this.renderer.render(scene, camera);
+		const picture = document.createElement('canvas');
+		picture.width = w;
+		picture.height = h;
+		picture.getContext('2d')!.drawImage(this.renderer.domElement, 0, this.H - h, w, h, 0, 0, w, h);
+		return picture;
+	}
+
 	add(view: View) {
 		view.scene.environment = this.environment;
 		const slot: Slot = { view, ctx: view.canvas.getContext('2d')!, visible: false, w: 0, h: 0, fresh: true };

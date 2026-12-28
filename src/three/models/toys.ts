@@ -14,7 +14,7 @@ const PINK = '#ff4fcf';
 const GREEN = '#5ff03e';
 const BLUE = '#3ea6ff';
 
-interface PartSpec {
+export interface PartSpec {
 	shape: Sdf;
 	min: [number, number, number];
 	max: [number, number, number];
@@ -24,7 +24,7 @@ interface PartSpec {
 	loose?: boolean;
 }
 
-function sculpt(parts: Record<string, PartSpec>, quality: number, scene?: Sdf): Parts {
+export function sculpt(parts: Record<string, PartSpec>, quality: number, scene?: Sdf): Parts {
 	const all = scene ?? union(...Object.values(parts).filter(p => !p.loose).map(p => p.shape));
 	return Object.fromEntries(Object.entries(parts).map(([name, p]) => {
 		const color = p.color;
@@ -68,7 +68,7 @@ export function mail(q: number): Parts {
 		const d = Math.max(Math.abs(x) - wide, y - 0.02, -y - 0.86);
 		return Math.max(d * 0.72, Math.abs(z) - 0.035) - 0.045;
 	};
-	const letter = box(0, 0, 0, 0.8, 0.52, 0.035, 0.03);
+	const letter = box(0, 0, 0, 0.78, 0.5, 0.035, 0.03);
 	const lines = union(box(-0.12, 0.2, 0.045, 0.52, 0.035, 0.02, 0.015), box(0.02, 0.02, 0.045, 0.64, 0.035, 0.02, 0.015), box(-0.2, -0.16, 0.045, 0.42, 0.035, 0.02, 0.015));
 	const badge = cylinder('z', [0, 0, 0], 0.3, 0.09, 0.06);
 	return sculpt({
@@ -150,33 +150,15 @@ export function tram(q: number): Parts {
 	}, q);
 }
 
-/** Aquí había…: a shop that closed. Lift the shutter. */
-export function shop(q: number): Parts {
-	const front = box(0, 0.95, 0, 1.12, 0.95, 0.46, 0.07);
-	const inside = box(0, 0.76, 0.28, 0.86, 0.72, 0.5, 0.03);
-	const cornice = box(0, 1.93, 0.03, 1.2, 0.08, 0.54, 0.04);
-	const sign = box(0, 1.68, 0.5, 0.94, 0.16, 0.06, 0.05);
-	const step = box(0, 0.04, 0.5, 0.94, 0.05, 0.22, 0.03);
-	const awning: Sdf = (x, y, z) => {
-		const t = (z - 0.44) / 0.62;
-		const top = 1.5 - t * 0.36;
-		const scallop = t > 0.93 ? 0.05 * Math.abs(Math.cos(x * 4.9)) : 0;
-		return Math.max(Math.abs(y - top + scallop) - 0.035 - scallop, Math.abs(x) - 1.02, 0.44 - z, z - 1.06) * 0.8 - 0.012;
-	};
-	const shutter: Sdf = (x, y, z) => Math.max(Math.abs(z - 0.38 - 0.022 * Math.abs(Math.sin(y * 19))) - 0.025, Math.abs(x) - 0.85, Math.abs(y - 0.72) - 0.7) * 0.8;
-	const shelves = union(box(0, 0.42, -0.02, 0.8, 0.03, 0.14, 0.01), box(0, 0.86, -0.02, 0.8, 0.03, 0.14, 0.01));
-	const goods = union(sphere(-0.55, 0.56, 0.0, 0.12), box(-0.2, 0.57, 0, 0.1, 0.12, 0.1, 0.02), cylinder('y', [0.18, 0.56, 0], 0.09, 0.12, 0.03), sphere(0.55, 0.55, 0, 0.11), box(-0.45, 1.0, 0, 0.14, 0.11, 0.1, 0.03), cylinder('y', [0.02, 1.02, 0], 0.1, 0.13, 0.05), sphere(0.42, 0.99, 0, 0.11), box(0.66, 0.99, 0, 0.08, 0.1, 0.08, 0.02));
-	const w = linear('#fffaf0');
-	const p = linear(PINK);
-	const palette = [YELLOW, PINK, GREEN, BLUE].map(c => linear(c));
+/** Multi-Calendar: a desk calendar. The sheets are apart, because they turn. */
+export function calendar(q: number): Parts {
+	const back = box(0, 0.86, -0.06, 0.98, 0.86, 0.16, 0.13);
+	const foot = box(0, 0.12, 0.02, 1.08, 0.13, 0.42, 0.1);
+	const bar = box(0, 1.62, -0.02, 0.98, 0.14, 0.2, 0.1);
 	return sculpt({
-		body: { shape: subtract(front, inside), min: [-1.2, -0.03, -0.5], max: [1.2, 1.95, 0.52], color: BLUE },
-		trim: { shape: union(cornice, step), min: [-1.26, -0.04, -0.56], max: [1.26, 2.05, 0.76], color: '#fbf6ea' },
-		sign: { shape: sign, min: [-1, 1.48, 0.4], max: [1, 1.88, 0.62], color: YELLOW, cell: 0.032 },
-		awning: { shape: awning, min: [-1.08, 1.02, 0.4], max: [1.08, 1.6, 1.12], color: x => (Math.floor((x + 1.02) / 0.2914) % 2 ? w : p), cell: 0.03 },
-		shutter: { shape: shutter, min: [-0.9, -0.02, 0.3], max: [0.9, 1.46, 0.46], color: '#c9ccd1', cell: 0.03 },
-		goods: { shape: union(shelves, goods), min: [-0.88, 0.3, -0.2], max: [0.88, 1.2, 0.18], color: (x, y) => palette[Math.abs(Math.floor(x * 3.1) + Math.floor(y * 2.2)) % 4]!, cell: 0.032 },
-	}, q);
+		body: { shape: smoothUnion(0.05, back, foot), min: [-1.15, -0.05, -0.48], max: [1.15, 1.8, 0.5], color: BLUE },
+		bar: { shape: bar, min: [-1.05, 1.42, -0.28], max: [1.05, 1.82, 0.24], color: PINK },
+	}, q, union(back, foot, bar));
 }
 
 /** The bottom of every toy: a plate and the collar where the spring grips. */

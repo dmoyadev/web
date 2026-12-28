@@ -1,0 +1,6 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>mark</title><style>body{margin:0;background:#131415;color:#fff;display:flex;gap:24px;align-items:end;padding:20px;flex-wrap:wrap}svg{display:block}.y{background:#fff05e;padding:10px}</style></head><body><script type="module">
+import { mark } from '../src/lib/mark.ts';
+for (const w of [320, 120, 64, 32, 20]) document.body.insertAdjacentHTML('beforeend', mark(` width="${w}"`));
+document.body.insertAdjacentHTML('beforeend', `<div class="y">${mark(' width="150"')}</div>`);
+document.title='ready';
+</script></body></html>

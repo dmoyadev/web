@@ -1,56 +1,73 @@
 import * as THREE from 'three';
 import { makeEye, makeLook } from './eye';
 import { toGeometry } from './mascot';
-import type { CatMeshes } from './models/cat';
+import { type CatMeshes, LID } from './models/cat';
 import { Spring } from '../motion/spring';
 
-/** The cat that keeps the opening mark company. */
+/** The head of one of the cats. It follows the pointer, blinks and lets you pet it. */
 export class Cat {
 	readonly group = new THREE.Group();
+	private readonly tufts: THREE.Mesh;
+	private readonly awake = { value: 1 };
 	private readonly look = makeLook();
 	private readonly lid = { value: 0 };
 	private readonly open = new Spring(0, { stiffness: 200, damping: 22 });
-	private readonly pupil = new Spring(1.7, { stiffness: 90, damping: 14 });
+	private readonly pupil = new Spring(2, { stiffness: 90, damping: 14 });
 	private readonly gx = new Spring(0, { stiffness: 260, damping: 24 });
 	private readonly gy = new Spring(0, { stiffness: 260, damping: 24 });
 	private blinkAt = 2;
 	private blink = 0;
 	private meow = 0;
+	private asleep = false;
 
 	constructor(meshes: CatMeshes) {
-		const fur = new THREE.Mesh(toGeometry(meshes.fur), new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.62, sheen: 0.7, sheenRoughness: 0.5, sheenColor: new THREE.Color('#ffd9a8') }));
-		const tufts = new THREE.Mesh(toGeometry(meshes.tufts), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }));
-		const nose = new THREE.Mesh(toGeometry(meshes.nose), new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.25, clearcoat: 0.8 }));
-		this.group.add(fur, tufts, nose);
+		const coat = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.7, sheen: 0.4, sheenRoughness: 0.55, sheenColor: new THREE.Color('#ffd9a8'), envMapIntensity: 0.85 });
+		/* A bit of light of its own, like his face */
+		coat.onBeforeCompile = (shader) => {
+			shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * 0.16 * uAwake;').replace('#include <common>', '#include <common>\nuniform float uAwake;');
+			shader.uniforms.uAwake = this.awake;
+		};
+		const fur = new THREE.Mesh(toGeometry(meshes.fur), coat);
+		const nose = new THREE.Mesh(toGeometry(meshes.nose), new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.3, clearcoat: 0.8 }));
+		this.tufts = new THREE.Mesh(toGeometry(meshes.tufts), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }));
+		this.tufts.visible = false;
+		this.group.add(fur, this.tufts, nose);
+		this.look.uArc.value = -1;
+		const iris: Record<CatMeshes['kind'], [string, string]> = { orange: ['#4f9a1f', '#d8f25a'], calico: ['#c7751a', '#ffe36b'] };
 		for (const side of [-1, 1] as const) {
-			const eye = makeEye({ side, look: this.look, lid: this.lid, skin: '#f79a3e', iris: '#c8f04a' });
-			eye.scale.set(0.205, 0.235, 0.12);
-			eye.position.set(side * 0.37, 0.12, 0.68);
-			eye.rotation.y = side * 0.4;
-			eye.rotation.z = side * -0.1;
+			const eye = makeEye({ side, look: this.look, lid: this.lid, skin: LID[meshes.kind][side === -1 ? 0 : 1], iris: iris[meshes.kind], cat: true });
+			eye.scale.set(0.225, 0.25, 0.09);
+			eye.position.set(side * 0.385, 0.1, 0.735);
+			eye.rotation.set(-0.06, side * 0.42, side * -0.06);
 			this.group.add(eye);
 		}
 		/* The mouth of every cat ever drawn */
-		const line = new THREE.MeshStandardMaterial({ color: '#3a1512', roughness: 0.5 });
+		const line = new THREE.MeshStandardMaterial({ color: '#4a1f1a', roughness: 0.5 });
+		const white = new THREE.MeshStandardMaterial({ color: '#fff6ea', roughness: 0.4 });
 		for (const side of [-1, 1]) {
 			const path = new THREE.CatmullRomCurve3([
-				new THREE.Vector3(0, -0.21, 0.915),
-				new THREE.Vector3(0, -0.29, 0.9),
-				new THREE.Vector3(side * 0.05, -0.355, 0.9),
-				new THREE.Vector3(side * 0.15, -0.38, 0.9),
-				new THREE.Vector3(side * 0.25, -0.345, 0.865),
+				new THREE.Vector3(0, -0.24, 0.925),
+				new THREE.Vector3(0, -0.31, 0.905),
+				new THREE.Vector3(side * 0.055, -0.375, 0.9),
+				new THREE.Vector3(side * 0.15, -0.395, 0.895),
+				new THREE.Vector3(side * 0.24, -0.355, 0.865),
 			]);
-			this.group.add(new THREE.Mesh(new THREE.TubeGeometry(path, 14, 0.013, 6), line));
-			for (let i = 0; i < 3; i++) {
-				const y = -0.26 - i * 0.085;
+			this.group.add(new THREE.Mesh(new THREE.TubeGeometry(path, 14, 0.016, 6), line));
+			for (let i = 0; i < 2; i++) {
+				const y = -0.28 - i * 0.1;
 				const whisker = new THREE.CatmullRomCurve3([
-					new THREE.Vector3(side * 0.3, y, 0.8),
-					new THREE.Vector3(side * 0.62, y + 0.04 - i * 0.03, 0.86),
-					new THREE.Vector3(side * 1.02, y + 0.06 - i * 0.09, 0.74),
+					new THREE.Vector3(side * 0.32, y, 0.8),
+					new THREE.Vector3(side * 0.66, y + 0.05 - i * 0.03, 0.86),
+					new THREE.Vector3(side * 1.08, y + 0.06 - i * 0.1, 0.72),
 				]);
-				this.group.add(new THREE.Mesh(new THREE.TubeGeometry(whisker, 10, 0.0085, 5), new THREE.MeshStandardMaterial({ color: '#fff6ea', roughness: 0.4 })));
+				this.group.add(new THREE.Mesh(new THREE.TubeGeometry(whisker, 10, 0.011, 5), white));
 			}
 		}
+	}
+
+	/** Tufts on the ears, only for whoever has earned the lynx eyes. */
+	lynx(on: boolean) {
+		this.tufts.visible = on;
 	}
 
 	gaze(x: number, y: number) {
@@ -60,6 +77,18 @@ export class Cat {
 
 	glow(amount: number) {
 		this.look.uGlow.value = amount * 1.15;
+		this.awake.value = 1 - amount;
+	}
+
+	/** Eyes shut from the start. */
+	nap() {
+		this.asleep = true;
+		this.open.jump(1);
+		this.look.uArc.value = 1;
+	}
+
+	sleep(on: boolean) {
+		this.asleep = on;
 	}
 
 	/** Eyes shut, happy. */
@@ -75,8 +104,8 @@ export class Cat {
 		}
 		this.blink = Math.max(0, this.blink - dt * 5);
 		this.meow = Math.max(0, this.meow - dt);
-		this.open.target = this.meow > 0 ? 1 : 0;
-		this.pupil.target = Math.abs(this.gx.velocity) > 1.5 ? 2.6 : 1.7;
+		this.open.target = this.meow > 0 || this.asleep ? 1 : 0;
+		this.pupil.target = Math.abs(this.gx.velocity) > 1.5 ? 3 : 2;
 		this.open.step(dt);
 		this.pupil.step(dt);
 		this.gx.step(dt);

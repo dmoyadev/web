@@ -1,0 +1,275 @@
+import * as THREE from 'three';
+import type { ArtName } from '../data/cards';
+import { model } from '../lib/models';
+import { isCalm } from '../motion/calm';
+import { Spring } from '../motion/spring';
+import { Cat } from '../three/cat';
+import { Coil, bend, resample } from '../three/coil';
+import { Mascot, toGeometry } from '../three/mascot';
+import type { Parts } from '../three/models/toys';
+import { type View, lamps } from './workshop';
+
+const clamp = (v: number, a = -1, b = 1) => Math.max(a, Math.min(b, v));
+const V = THREE.Vector3;
+
+interface Art {
+	/** Units that fit from top to bottom, and the height of the middle. */
+	view: number;
+	middle: number;
+	step: (dt: number, time: number, look: { x: number; y: number }) => void;
+	/** Somebody touches the card. */
+	poke: () => void;
+}
+
+const plastic = (extra: THREE.MeshPhysicalMaterialParameters = {}) => new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.38, clearcoat: 0.45, clearcoatRoughness: 0.25, ...extra });
+const solid = (parts: Parts, extra: THREE.MeshPhysicalMaterialParameters = {}) => Object.fromEntries(Object.entries(parts).map(([key, data]) => [key, new THREE.Mesh(toGeometry(data), plastic(extra))])) as Record<string, THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial>>;
+
+/** What is behind the little window of each card. */
+const arts: Record<ArtName, (scene: THREE.Scene) => Promise<Art>> = {
+	async dani(scene) {
+		const mascot = new Mascot(await model(innerWidth < 700 ? 'headLight' : 'head'));
+		const neck = new Coil({ turns: 5, radius: 0.36, wire: 0.1, color: '#5ebaff', segments: 26, sides: 10 });
+		const hop = new Spring(0, { stiffness: 170, damping: 6 });
+		const [a, b, c, d] = [new V(0, -2.7, 0), new V(0, -2, 0), new V(), new V()];
+		scene.add(mascot.group, neck.mesh);
+		mascot.set('happy');
+		return {
+			view: 3.75,
+			middle: 0.18,
+			step(dt, time, look) {
+				hop.step(dt);
+				const sway = isCalm() ? 0 : Math.sin(time * 1.2) * 0.05;
+				mascot.group.position.set(sway * 0.6, hop.value, 0);
+				mascot.group.rotation.set(-look.y * 0.22, look.x * 0.42, -sway * 1.2, 'ZYX');
+				mascot.look(look.x, look.y);
+				mascot.update(dt, isCalm());
+				d.set(mascot.group.position.x, hop.value - 0.62, -0.1);
+				c.set(d.x, d.y - 0.7, 0);
+				bend(neck.points, a, b, c, d);
+			},
+			poke() {
+				hop.velocity += 3.4;
+				mascot.set((['wink', 'laughing', 'surprised', 'smug'] as const)[Math.floor(Math.random() * 4)]!);
+				setTimeout(() => mascot.set('happy'), 1300);
+			},
+		};
+	},
+	async vue(scene) {
+		const coil = new Coil({ turns: 25, radius: 0.27, wire: 0.075, color: '#fbf6ea', segments: 24, sides: 9 });
+		const rest = resample([new V(-1.18, 1.02, 0), new V(-0.62, 0.02, 0), new V(-0.1, -0.86, 0), new V(0.1, -0.86, 0), new V(0.62, 0.02, 0), new V(1.18, 1.02, 0)]);
+		const open = new Spring(0, { stiffness: 120, damping: 4 });
+		const turn = new Spring(0, { stiffness: 70, damping: 9 });
+		scene.add(coil.mesh);
+		return {
+			view: 2.9,
+			middle: 0.08,
+			step(dt, time, look) {
+				open.step(dt);
+				turn.target = look.x * 0.5;
+				turn.step(dt);
+				const breath = isCalm() ? 0 : Math.sin(time * 1.7) * 0.05;
+				rest.forEach((p, i) => coil.points[i]!.set(p.x * (1 + (open.value + breath) * 0.5), p.y * (1 - (open.value + breath) * 0.3), 0));
+				coil.mesh.rotation.set(-look.y * 0.3, turn.value + breath, 0);
+				coil.uniforms.uPhase.value = isCalm() ? 0 : time * 0.5;
+			},
+			poke() {
+				open.velocity += 5;
+			},
+		};
+	},
+	async degree(scene) {
+		const parts = solid(await model('cap'));
+		const hat = new THREE.Group();
+		hat.add(parts.board!, parts.button!);
+		const coil = new Coil({ turns: 4, radius: 0.5, wire: 0.105, color: '#fff05e', segments: 30, sides: 11 });
+		const string = new Coil({ turns: 11, radius: 0.05, wire: 0.017, color: '#ffe93b', segments: 10, sides: 6 });
+		scene.add(hat, coil.mesh, string.mesh, parts.tassel!);
+		const up = new Spring(0, { stiffness: 90, damping: 4 });
+		const swing = new Spring(0, { stiffness: 40, damping: 2.2 });
+		const [a, b, c, d] = [new V(0, -1.9, 0), new V(0, -1.4, 0), new V(), new V()];
+		const from = new V();
+		const corner = new V();
+		return {
+			view: 3.3,
+			middle: 0.2,
+			step(dt, time, look) {
+				up.step(dt);
+				const lean = isCalm() ? 0 : Math.sin(time * 1.2) * 0.07;
+				swing.target = lean * 2;
+				swing.step(dt);
+				hat.position.set(0, 0.22 + up.value * 0.55, 0);
+				hat.rotation.set(0.3 - look.y * 0.14, look.x * 0.4 + 0.12, lean + up.value * 0.12);
+				hat.updateMatrixWorld();
+				d.set(0, hat.position.y - 0.2, 0);
+				c.set(0, d.y - 0.4, 0);
+				bend(coil.points, a, b, c, d);
+				/* The tassel hangs from one corner of the board */
+				from.set(0, 0.46, 0).applyMatrix4(hat.matrixWorld);
+				corner.set(1.36, 0.42, 0).applyMatrix4(hat.matrixWorld);
+				string.points.forEach((p, i) => {
+					const t = i / 15;
+					const along = Math.min(1, t / 0.62);
+					const down = Math.max(0, (t - 0.62) / 0.38);
+					p.lerpVectors(from, corner, along);
+					p.x += Math.sin(swing.value) * down * 0.62;
+					p.y -= down * 0.62 * Math.cos(swing.value);
+				});
+				parts.tassel!.position.copy(string.points[15]!);
+				parts.tassel!.rotation.z = swing.value * 0.8;
+			},
+			poke() {
+				up.velocity += 7;
+				swing.velocity += 6;
+			},
+		};
+	},
+	async tongues(scene) {
+		const shape = toGeometry((await model('balloon')).body!);
+		shape.deleteAttribute('color');
+		await document.fonts?.load('400 60px "Tilt Warp"').catch(() => null);
+		/* One letter that only that language would use */
+		const says = [
+			{ text: 'ñ', color: '#fff05e', x: -0.98, y: 0.38, z: 0.1, s: 1.05, flip: 1 },
+			{ text: 'th', color: '#7bff5e', x: 0.42, y: 0.5, z: -0.25, s: 0.98, flip: -1 },
+			{ text: 'ç', color: '#5ebaff', x: -0.16, y: -0.62, z: 0.35, s: 0.78, flip: 1 },
+			{ text: 'ß', color: '#fbf6ea', x: 1.24, y: -0.5, z: 0.2, s: 0.7, flip: -1 },
+		].map(({ text, color, flip, ...at }) => {
+			const group = new THREE.Group();
+			const bubble = new THREE.Mesh(shape, new THREE.MeshPhysicalMaterial({ color, roughness: 0.36, clearcoat: 0.5, side: THREE.DoubleSide }));
+			bubble.scale.x = flip;
+			const paper = document.createElement('canvas');
+			paper.width = 256;
+			paper.height = 200;
+			const c = paper.getContext('2d')!;
+			c.font = '400 150px "Tilt Warp", sans-serif';
+			c.textAlign = 'center';
+			c.fillStyle = '#131415';
+			c.fillText(text, 128, text === 'ç' ? 130 : 148);
+			const map = new THREE.CanvasTexture(paper);
+			map.colorSpace = THREE.SRGBColorSpace;
+			map.anisotropy = 4;
+			const letter = new THREE.Mesh(new THREE.PlaneGeometry(1.15, 0.9), new THREE.MeshBasicMaterial({ map, transparent: true, toneMapped: false }));
+			letter.position.z = 0.212;
+			group.add(bubble, letter);
+			scene.add(group);
+			return { group, at, pop: new Spring(1, { stiffness: 240, damping: 7 }), phase: Math.random() * 6 };
+		});
+		return {
+			view: 2.75,
+			middle: 0,
+			step(dt, time, look) {
+				for (const { group, at, pop, phase } of says) {
+					pop.step(dt);
+					const f = isCalm() ? 0 : 1;
+					group.position.set(at.x, at.y + Math.sin(time * 1.3 + phase) * 0.05 * f, at.z);
+					group.rotation.set(-look.y * 0.3, look.x * 0.45 + Math.sin(time * 0.9 + phase) * 0.1 * f, Math.sin(time * 1.1 + phase) * 0.05 * f);
+					group.scale.setScalar(at.s * pop.value);
+				}
+			},
+			poke() {
+				says.forEach(({ pop }, i) => setTimeout(() => {
+					pop.velocity += 4.5;
+				}, i * 80));
+			},
+		};
+	},
+	async scouts(scene) {
+		const [cloth, flower] = await Promise.all([model('scarf'), model('lis')]);
+		const scarf = solid(cloth, { roughness: 0.75, clearcoat: 0 });
+		const lis = solid(flower, { roughness: 0.25, metalness: 0.25 }).lis!;
+		const all = new THREE.Group();
+		all.add(...Object.values(scarf), lis);
+		lis.scale.setScalar(0.62);
+		scene.add(all);
+		const swing = new Spring(0, { stiffness: 60, damping: 3 });
+		const spin = new Spring(0, { stiffness: 50, damping: 7 });
+		return {
+			view: 2.25,
+			middle: -1.02,
+			step(dt, time, look) {
+				swing.target = isCalm() ? 0 : Math.sin(time * 1.1) * 0.05;
+				swing.step(dt);
+				spin.step(dt);
+				all.rotation.set(0.34 - look.y * 0.16, look.x * 0.4, swing.value);
+				lis.position.set(0, -0.62, 0.2);
+				lis.rotation.set(-0.3, spin.value + Math.sin(time * 0.8) * 0.2 * (isCalm() ? 0 : 1), 0);
+			},
+			poke() {
+				swing.velocity += 2.4;
+				spin.velocity += 14;
+			},
+		};
+	},
+	async cats(scene) {
+		const cats = await Promise.all((['orange', 'calico'] as const).map(async (name, i) => {
+			const cat = new Cat(await model(name));
+			scene.add(cat.group);
+			return { cat, x: i ? 0.9 : -0.9, hop: new Spring(0, { stiffness: 150, damping: 7 }), phase: i * 2 };
+		}));
+		return {
+			view: 2.75,
+			middle: 0.1,
+			step(dt, time, look) {
+				for (const { cat, x, hop, phase } of cats) {
+					hop.step(dt);
+					cat.gaze(look.x - x * 0.14, look.y);
+					cat.update(dt, isCalm());
+					const f = isCalm() ? 0 : 1;
+					cat.group.position.set(x, hop.value + Math.sin(time * 1.4 + phase) * 0.02 * f, 0);
+					cat.group.rotation.set(-look.y * 0.2, look.x * 0.35 - x * 0.12, Math.sin(time * 0.9 + phase) * 0.05 * f, 'ZYX');
+					cat.group.scale.setScalar(0.82);
+				}
+			},
+			poke() {
+				cats.forEach(({ cat, hop }, i) => setTimeout(() => {
+					hop.velocity += 2.6;
+					cat.purr();
+				}, i * 140));
+			},
+		};
+	},
+};
+
+/** The window of one card. It looks at whoever holds it. */
+export class ArtView implements View {
+	readonly scene = new THREE.Scene();
+	readonly camera = new THREE.PerspectiveCamera(20, 1, 0.1, 60);
+	/** Where the card is being looked at from, from -1 to 1. */
+	readonly look = { x: 0, y: 0 };
+	private readonly eyes = { x: 0, y: 0 };
+
+	private constructor(readonly canvas: HTMLCanvasElement, private readonly art: Art, scene: THREE.Scene) {
+		this.scene = scene;
+		lamps(scene, 0.9);
+	}
+
+	static async make(canvas: HTMLCanvasElement, name: ArtName) {
+		const scene = new THREE.Scene();
+		return new ArtView(canvas, await arts[name](scene), scene);
+	}
+
+	resized() {
+		const distance = this.art.view / 2 / Math.tan((this.camera.fov * Math.PI) / 360);
+		this.camera.position.set(0, this.art.middle, distance);
+		this.camera.lookAt(0, this.art.middle, 0);
+	}
+
+	poke() {
+		this.art.poke();
+	}
+
+	update(dt: number, time: number) {
+		const k = Math.min(1, dt * 9);
+		this.eyes.x += (clamp(this.look.x) - this.eyes.x) * k;
+		this.eyes.y += (clamp(this.look.y) - this.eyes.y) * k;
+		this.art.step(dt, time, this.eyes);
+	}
+
+	dispose() {
+		this.scene.traverse((o) => {
+			if (o instanceof THREE.Mesh) {
+				(o.material as THREE.Material).dispose();
+			}
+		});
+	}
+}
