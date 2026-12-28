@@ -325,7 +325,8 @@ export class Stage {
 	/** "¡ea!" in Spanish and "ea!" in English, which only closes its exclamations. */
 	private layoutGoodbye(keep = false) {
 		const e = this.end;
-		const opening = this.spanish ? 0.42 + 0.54 : RADIUS;
+		/* Between the "¡" and the "e" there has to be room for some whiskers */
+		const opening = this.spanish ? 0.42 + 0.63 : RADIUS;
 		const widths = opening + 0.92 + GAP * 0.9 + 0.9 + 0.72 + 0.55;
 		/* The foot of the "¡" hangs below the line. Without it there is nothing down there, but the cat is on top of the "e" */
 		const foot = this.spanish ? 0.66 : 0.34;

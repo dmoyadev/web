@@ -1,8 +1,11 @@
 import * as THREE from 'three';
 import { makeEye, makeLook } from './eye';
 import { toGeometry } from './mascot';
-import { type CatMeshes, LID } from './models/cat';
+import { type CatKind, type CatMeshes, EYES } from './models/cat';
 import { Spring } from '../motion/spring';
+
+/** The coat of a cat. Black fur has to stay black, so the calico takes much less shine than the orange one. */
+export const furry = (kind: CatKind) => new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.7, sheen: kind === 'calico' ? 0.06 : 0.4, sheenRoughness: 0.55, sheenColor: new THREE.Color('#ffd9a8'), envMapIntensity: 0.85, specularIntensity: kind === 'calico' ? 0.4 : 1 });
 
 /** The head of one of the cats. It follows the pointer, blinks and lets you pet it. */
 export class Cat {
@@ -21,7 +24,7 @@ export class Cat {
 	private asleep = false;
 
 	constructor(meshes: CatMeshes) {
-		const coat = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.7, sheen: 0.4, sheenRoughness: 0.55, sheenColor: new THREE.Color('#ffd9a8'), envMapIntensity: 0.85 });
+		const coat = furry(meshes.kind);
 		/* A bit of light of its own, like his face */
 		coat.onBeforeCompile = (shader) => {
 			shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * 0.16 * uAwake;').replace('#include <common>', '#include <common>\nuniform float uAwake;');
@@ -33,9 +36,9 @@ export class Cat {
 		this.tufts.visible = false;
 		this.group.add(fur, this.tufts, nose);
 		this.look.uArc.value = -1;
-		const iris: Record<CatMeshes['kind'], [string, string]> = { orange: ['#4f9a1f', '#d8f25a'], calico: ['#c7751a', '#ffe36b'] };
+		const { lid: skin, line: closed, iris } = EYES[meshes.kind];
 		for (const side of [-1, 1] as const) {
-			const eye = makeEye({ side, look: this.look, lid: this.lid, skin: LID[meshes.kind][side === -1 ? 0 : 1], iris: iris[meshes.kind], cat: true });
+			const eye = makeEye({ side, look: this.look, lid: this.lid, skin, line: closed, iris, cat: true });
 			eye.scale.set(0.225, 0.25, 0.09);
 			eye.position.set(side * 0.385, 0.1, 0.735);
 			eye.rotation.set(-0.06, side * 0.42, side * -0.06);

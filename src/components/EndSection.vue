@@ -74,7 +74,7 @@ defineExpose({ section, word, strip });
 
 <template>
 	<footer id="contacto" ref="section" class="end">
-		<div ref="word" class="end__word" aria-hidden="true"><img class="end__poster" src="../assets/img/ea.webp" width="1095" height="612" alt="" decoding="async" loading="lazy"></div>
+		<div ref="word" class="end__word" aria-hidden="true"><img class="end__poster" src="../assets/img/ea.webp" width="1108" height="612" alt="" decoding="async" loading="lazy"></div>
 		<div class="end__text">
 			<div class="end__say">
 				<h2>{{ t.end.title }}</h2>

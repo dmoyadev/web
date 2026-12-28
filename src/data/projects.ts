@@ -145,7 +145,6 @@ export const featured: (Project | Twins)[] = [
 				},
 				links: [
 					{ label: visit, href: 'https://multi-calendar.dmoya.dev/' },
-					{ label: code, href: 'https://github.com/dmoyadev/extension-multi-calendar' },
 				],
 			},
 		],

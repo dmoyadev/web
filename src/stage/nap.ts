@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { isCalm } from '../motion/calm';
 import { Spring } from '../motion/spring';
 import { sound } from '../sound';
-import { Cat } from '../three/cat';
+import { Cat, furry } from '../three/cat';
 import { toGeometry } from '../three/mascot';
 import type { MeshData } from '../three/mesher';
 import type { CatMeshes } from '../three/models/cat';
@@ -20,8 +20,7 @@ export class Nap implements View {
 	private awake = 0;
 
 	constructor(readonly canvas: HTMLCanvasElement, body: MeshData, head: CatMeshes) {
-		const fur = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.72, sheen: 0.4, sheenRoughness: 0.55, sheenColor: new THREE.Color('#ffd9a8'), emissive: '#ffffff', emissiveIntensity: 0 });
-		this.body = new THREE.Mesh(toGeometry(body), fur);
+		this.body = new THREE.Mesh(toGeometry(body), furry(head.kind));
 		this.cat = new Cat(head);
 		this.cat.group.scale.setScalar(0.6);
 		this.cat.nap();

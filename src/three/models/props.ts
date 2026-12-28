@@ -7,14 +7,15 @@ const YELLOW = '#ffe93b';
 const WOOD = linear('#8a5a34');
 const BARK = linear('#5b3820');
 const CUT = linear('#e3b27c');
-const GREEN = linear('#22a24a');
-const RED = linear('#e3262e');
+/* The colours of the San Bartolomé scout group, bottle green and brick red, a bit brighter so they can be seen by the fire */
+const GREEN = linear('#17734a');
+const RED = linear('#cf3527');
 
 type Rgb = readonly [number, number, number];
 const blend = (a: Rgb, b: Rgb, t: number): [number, number, number] => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
 
 /**
- * The neckerchief of his scout group: green with a red edge. It is modelled around his neck, in the units of his
+ * The neckerchief of his scout group: green with a red stripe. It is modelled around his neck, in the units of his
  * head, with the rolled part, the ring that holds it and the two ends.
  */
 const roll = mirrorX(lock([[0, -1.2, 0.6, 0.15], [0.42, -1.06, 0.5, 0.175], [0.7, -0.9, 0.08, 0.16], [0.5, -0.82, -0.4, 0.13], [0, -0.8, -0.56, 0.12]]));
@@ -29,12 +30,12 @@ export function scarf(q: number): Parts {
 			shape: cloth,
 			min: [-0.95, -2.16, -0.78],
 			max: [0.95, -0.62, 0.86],
-			cell: 0.027,
+			cell: 0.024,
 			color: (x, y, z) => {
-				/* On the ends the red goes round the edge; on the roll it is the stripe that shows underneath */
-				const rim = smoothstep(-0.062, -0.045, endFlat(Math.abs(x), y, 0));
-				const under = smoothstep(-0.2, -0.36, (roll(x, y + 0.01, z) - roll(x, y - 0.01, z)) / 0.02);
-				return blend(GREEN, RED, roll(x, y, z) < ends(x, y, z) ? under : rim);
+				/* The stripe goes along the lower side of the roll, and then down the outer side of both ends */
+				const under = smoothstep(-0.04, -0.14, (roll(x, y + 0.01, z) - roll(x, y - 0.01, z)) / 0.02);
+				const outer = smoothstep(0.028, 0.044, (Math.abs(x) - 0.03) * 0.89 + (y + 1.28) * 0.456);
+				return blend(GREEN, RED, roll(x, y, z) < ends(x, y, z) ? under : outer);
 			},
 		},
 		ring: { shape: ring, min: [-0.2, -1.36, 0.46], max: [0.2, -1.18, 0.84], color: '#b9793f', cell: 0.02 },

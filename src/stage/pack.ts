@@ -316,6 +316,11 @@ export class Pack implements View {
 
 	/** Tears it on its own, for whoever presses the button. */
 	open() {
+		if (this.state === 'falling') {
+			/* Whoever is in a hurry gets it open as soon as it lands */
+			this.then ??= () => this.open();
+			return;
+		}
 		if (this.state !== 'sealed' && this.state !== 'tearing') {
 			return;
 		}

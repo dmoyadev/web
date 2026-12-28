@@ -204,7 +204,7 @@ const arts: Record<ArtName, (scene: THREE.Scene) => Promise<Art>> = {
 		const cats = await Promise.all((['orange', 'calico'] as const).map(async (name, i) => {
 			const cat = new Cat(await model(name));
 			scene.add(cat.group);
-			return { cat, x: i ? 0.9 : -0.9, hop: new Spring(0, { stiffness: 150, damping: 7 }), phase: i * 2 };
+			return { cat, x: i ? 0.89 : -0.89, hop: new Spring(0, { stiffness: 150, damping: 7 }), phase: i * 2 };
 		}));
 		return {
 			view: 2.75,
@@ -217,7 +217,7 @@ const arts: Record<ArtName, (scene: THREE.Scene) => Promise<Art>> = {
 					const f = isCalm() ? 0 : 1;
 					cat.group.position.set(x, hop.value + Math.sin(time * 1.4 + phase) * 0.02 * f, 0);
 					cat.group.rotation.set(-look.y * 0.2, look.x * 0.35 - x * 0.12, Math.sin(time * 0.9 + phase) * 0.05 * f, 'ZYX');
-					cat.group.scale.setScalar(0.82);
+					cat.group.scale.setScalar(0.72);
 				}
 			},
 			poke() {

@@ -20,6 +20,8 @@ export interface EyeOptions {
 	lid: { value: number };
 	/** Colour of the eyelid. */
 	skin: string;
+	/** Colour of the line that closes it. A dark one cannot be seen on a dark lid. */
+	line?: string;
 	/** Dark and light side of the iris. */
 	iris: readonly [string, string];
 	/** Cats: no white and a slit for a pupil. */
@@ -29,12 +31,13 @@ export interface EyeOptions {
 const ball = new THREE.SphereGeometry(1, 40, 32);
 
 /** One eye: white, iris, pupil, shine, eyelid and lashes, all painted by the shader on a single ball. */
-export function makeEye({ side, look, lid, skin, iris, cat = false }: EyeOptions) {
+export function makeEye({ side, look, lid, skin, line = '#271a18', iris, cat = false }: EyeOptions) {
 	const material = new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.22, clearcoat: 0.7, clearcoatRoughness: 0.08 });
 	material.onBeforeCompile = (shader) => {
 		Object.assign(shader.uniforms, look, {
 			uLid: lid,
 			uSkin: { value: new THREE.Color(skin) },
+			uLine: { value: new THREE.Color(line) },
 			uSide: { value: side },
 			uIrisA: { value: new THREE.Color(iris[0]) },
 			uIrisB: { value: new THREE.Color(iris[1]) },
@@ -49,7 +52,7 @@ export function makeEye({ side, look, lid, skin, iris, cat = false }: EyeOptions
 				varying vec3 vBall;
 				uniform vec2 uGaze;
 				uniform float uPupil, uDizzy, uTime, uLid, uSide, uCat, uGlow, uArc;
-				uniform vec3 uSkin, uIrisA, uIrisB;
+				uniform vec3 uSkin, uLine, uIrisA, uIrisB;
 				float lidMask;
 				vec3 eyeColor;
 			`)
@@ -98,7 +101,7 @@ export function makeEye({ side, look, lid, skin, iris, cat = false }: EyeOptions
 					eyeColor = c;
 					c *= mix(1.0, 0.62, smoothstep(edge - 0.45, edge, e.y) * smoothstep(0.0, 0.1, uLid));
 					c = mix(c, uSkin, lidMask);
-					c = mix(c, ink, lash);
+					c = mix(c, uLine, lash);
 					diffuseColor.rgb = c;
 				}
 			`)

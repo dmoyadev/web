@@ -33,6 +33,9 @@ const LIS: [number, number][][] = [
 	[[-0.17, -0.16], [-0.4, -0.48]],
 ];
 
+/** How wide the camp is, and where its middle is. */
+const CAMP = { width: 5.33, middle: -0.255 };
+
 /** The camp at night: a fire whose flames are springs, a tent and a post with the neckerchief of the group. */
 export class Camp implements View {
 	readonly scene = new THREE.Scene();
@@ -116,12 +119,12 @@ export class Camp implements View {
 
 	resized(w: number, h: number) {
 		this.w = w;
-		this.wide = w / h > 1.25;
-		/* On a wide block the text is on the left, so the camp moves to the right */
-		const view = this.wide ? 6.1 : Math.max(5.2, 6.6 / (w / h));
+		this.wide = matchMedia('(min-width: 860px)').matches;
+		/* On a wide block the text is on the left, so the camp keeps to the right half, from the tent to the post */
+		const view = this.wide ? Math.max(6.1, CAMP.width / (0.48 * (w / h))) : Math.max(5.2, 6.6 / (w / h));
 		const distance = view / 2 / Math.tan((this.camera.fov * Math.PI) / 360);
-		const across = this.wide ? -(view * (w / h)) * 0.24 + 0.12 : 0.1;
-		const up = this.wide ? 1.75 : view / 2 - 1.05;
+		const across = this.wide ? CAMP.middle - view * (w / h) * 0.24 : 0.1;
+		const up = view / 2 - (this.wide ? 1.3 : 1.05);
 		this.camera.position.set(across, up + distance * 0.16, distance);
 		this.camera.lookAt(across, up, 0);
 	}
