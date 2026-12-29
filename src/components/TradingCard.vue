@@ -16,7 +16,8 @@ const turn = useTemplateRef<HTMLElement>('turn');
 const canvas = useTemplateRef<HTMLCanvasElement>('canvas');
 let view: CardView | undefined;
 
-const number = computed(() => cards.indexOf(props.card) + 1);
+/** A guest goes after the last one, as the ones that are hardest to get do. */
+const number = computed(() => cards.indexOf(props.card) + 1 || cards.length + 1);
 const life = computed(() => (props.card.life ? pick(props.card.life) : String(lifeOf(props.card, new Date().getFullYear()))));
 
 const suits = {
@@ -159,7 +160,7 @@ defineExpose({
 				<canvas ref="canvas" class="tcg__paint" aria-hidden="true" />
 				<div class="tcg__head">
 					<p class="tcg__stage"><b>{{ pick(card.stage) }}</b> <span v-if="card.from">{{ pick(card.from) }}</span></p>
-					<h3 :style="{ '--chars': pick(card.name).length }">{{ pick(card.name) }}</h3>
+					<h3 :style="{ '--chars': Math.max(pick(card.name).length, card.wide ?? 0) }">{{ pick(card.name) }}</h3>
 					<p class="tcg__life"><abbr :title="t.box.lifeName">{{ t.box.life }}</abbr> <b>{{ life }}</b></p>
 					<svg class="tcg__suit" viewBox="0 0 24 24" aria-hidden="true"><path :d="suits[card.suit]" /></svg>
 				</div>
@@ -182,7 +183,7 @@ defineExpose({
 					</dl>
 					<p class="tcg__story">{{ pick(card.story) }}</p>
 				</div>
-				<p class="tcg__foot"><span>{{ card.credit ? pick(card.credit) : t.box.drawn }}</span><span class="tcg__number"><b>{{ String(number).padStart(3, '0') }}/{{ String(cards.length).padStart(3, '0') }}</b><svg viewBox="0 0 12 12" role="img" :aria-label="shiny ? t.box.shiny : t.box.rarity[card.rarity]"><path :d="SIGNS[card.rarity]" /></svg></span></p>
+				<p class="tcg__foot"><span :style="{ '--chars': (card.credit ? pick(card.credit) : t.box.drawn).length }">{{ card.credit ? pick(card.credit) : t.box.drawn }}</span><span class="tcg__number"><b>{{ String(number).padStart(3, '0') }}/{{ String(cards.length).padStart(3, '0') }}</b><svg viewBox="0 0 12 12" role="img" :aria-label="shiny ? t.box.shiny : t.box.rarity[card.rarity]"><path :d="SIGNS[card.rarity]" /></svg></span></p>
 				<span class="tcg__gloss" aria-hidden="true" />
 			</article>
 		</div>

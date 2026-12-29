@@ -238,6 +238,8 @@ export const sound = {
 		hiss(0.018, 0.4, 3200, 1500, 1.2);
 		tone('square', 180, 120, 0.03, 0.1);
 	},
+	/** Something that should have loaded, and has not. Low, so that it does not scare anybody. */
+	fault: () => [0, 0.16, 0.32].forEach(d => tone('square', 98, 92, 0.09, 0.05, d)),
 	bell: () => {
 		for (const [f, v] of [[1318, 0.12], [2637, 0.045], [3951, 0.02]] as const) {
 			tone('sine', f, f, 0.9, v);

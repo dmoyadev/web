@@ -3,7 +3,7 @@ import { buildCartridge } from './models/cartridge';
 import { buildCat, buildCurl } from './models/cat';
 import { buildHead } from './models/head';
 import { balloon, camp, cap, lis, scarf } from './models/props';
-import { calendar, flats, lynx, mail, nobody, stand, tram } from './models/toys';
+import { bricks, calendar, coins, flats, lynx, mail, mic, nobody, stand, tent, tram } from './models/toys';
 
 /** Everything that can be sculpted. It runs in a worker, or in the page itself if there are no workers. */
 export const recipes = {
@@ -19,6 +19,10 @@ export const recipes = {
 	flats,
 	nobody,
 	tram,
+	mic,
+	coins,
+	bricks,
+	tent,
 	stand,
 	scarf,
 	lis,

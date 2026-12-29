@@ -26,6 +26,8 @@ export interface HandEvents {
 }
 
 export interface Spot { x: number; y: number; w: number }
+/** The room there is for a card: its middle, and how wide and tall it can be. */
+export interface Room { x: number; y: number; w: number; h: number }
 type Act = 'none' | 'pile' | 'spread' | 'look';
 
 const GLIDE = { stiffness: 120, damping: 15 };
@@ -88,7 +90,7 @@ export class Hand {
 	private readonly cleanups: (() => void)[] = [];
 	private phone: { x: number; y: number } | null = null;
 
-	constructor(private readonly layer: HTMLElement, items: Item[], private readonly tell: HandEvents) {
+	constructor(private readonly layer: HTMLElement, items: Item[], private readonly tell: HandEvents, /** When the window is not only for them. */ private readonly room?: () => Room) {
 		this.cards = items.map(item => new Held(item));
 		this.measure();
 		this.listen();
@@ -103,8 +105,9 @@ export class Hand {
 		/* What is left between the buttons. In a phone on its side they go to the sides */
 		this.low = this.H < 520 && this.W > this.H;
 		const [w, h] = this.low ? [this.W - 380, this.H - 28] : [this.W - 36, this.H - 214];
-		this.width = Math.round(Math.max(120, Math.min(w, h / 1.4, 430)));
-		this.middle = { x: this.W / 2, y: this.low ? this.H / 2 : 74 + h / 2 };
+		const room = this.room?.() ?? { x: this.W / 2, y: this.low ? this.H / 2 : 74 + h / 2, w, h };
+		this.width = Math.round(Math.max(120, Math.min(room.w, room.h / 1.4, 430)));
+		this.middle = { x: room.x, y: room.y };
 		this.layer.style.setProperty('--card', `${this.width}px`);
 		this.settle();
 	}
@@ -267,6 +270,7 @@ export class Hand {
 			card.item.hold(false);
 		});
 		this.settle();
+		this.shine();
 		[0, 0.06, 0.12, 0.18].forEach(d => sound.card(d));
 	}
 
@@ -371,7 +375,19 @@ export class Hand {
 
 	/** The phone itself leans: x and y from -1 to 1. */
 	lean(x: number, y: number) {
-		this.phone = { x, y };
+		if (!this.phone) {
+			this.phone = { x: 0, y: 0 };
+			this.shine();
+		}
+		this.phone.x += (x - this.phone.x) * 0.35;
+		this.phone.y += (y - this.phone.y) * 0.35;
+	}
+
+	/** With all of them on the table, they only follow the light if there is a phone that moves. */
+	private shine() {
+		if (this.phone && this.act === 'spread') {
+			this.cards.forEach(card => card.item.hold(true));
+		}
 	}
 
 	/* ---------- Fingers ---------- */
@@ -458,7 +474,7 @@ export class Hand {
 			const card = this.cards[grip.card]!;
 			const tap = grip.far < 8 && e.type === 'pointerup';
 			if (this.act === 'spread') {
-				card.item.hold(false);
+				card.item.hold(Boolean(this.phone));
 				card.rx.target = card.ry.target = 0;
 				if (tap) {
 					this.tell.pick(grip.card);
@@ -587,7 +603,7 @@ export class Hand {
 			if (!card.shown) {
 				return;
 			}
-			const front = i === this.index && (this.act === 'pile' || this.act === 'look');
+			const front = this.act === 'spread' || (i === this.index && (this.act === 'pile' || this.act === 'look'));
 			const extra = front && this.phone && !this.grip ? this.phone : { x: 0, y: 0 };
 			el.style.zIndex = String(card.order);
 			el.style.transform = `translate3d(${(card.x.value - this.width / 2).toFixed(2)}px, ${(card.y.value - this.width * 0.7).toFixed(2)}px, 0) scale(${card.s.value.toFixed(4)}) rotate(${card.roll.value.toFixed(2)}deg)`;

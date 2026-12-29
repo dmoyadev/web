@@ -1,8 +1,9 @@
+import type { GearName } from './gear-logos';
 import type { LogoName } from './logos';
 import type { Text } from './projects';
 
-/** The twelve cards of the set, in the order they are numbered. Six in each pack, and the last one of each is the special one. */
-export type CardId = 'typescript' | 'vitest' | 'server' | 'nuxt' | 'vue' | 'dani' | 'css' | 'apps' | 'degree' | 'tongues' | 'scouts' | 'cats';
+/** The twelve cards of the set, in the order they are numbered. Six in each pack, and the last one of each is the special one. The guest is whoever makes a card of their own. */
+export type CardId = 'typescript' | 'vitest' | 'server' | 'nuxt' | 'vue' | 'dani' | 'css' | 'apps' | 'degree' | 'tongues' | 'scouts' | 'cats' | 'guest';
 /** As in any card game, everything belongs to a suit. The spring is only for him. */
 export type Suit = 'screen' | 'code' | 'server' | 'pocket' | 'street' | 'spring';
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'legend';
@@ -31,6 +32,9 @@ export interface Card {
 	line: Text;
 	/** The other tools it goes well with. */
 	combo?: LogoName[];
+	/** What a guest has chosen, and how many ordinary letters their name is as wide as. */
+	gear?: GearName[];
+	wide?: number;
 	attacks: [Attack, Attack];
 	weak: Text;
 	tough: Text;

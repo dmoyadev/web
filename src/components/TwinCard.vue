@@ -2,8 +2,7 @@
 import { useTemplateRef } from 'vue';
 import type { Twins } from '../data/projects';
 import { useText } from '../i18n';
-import CoilLink from './CoilLink.vue';
-import SpringButton from './SpringButton.vue';
+import ProjectLink from './ProjectLink.vue';
 import ToyButton from './ToyButton.vue';
 
 /** Two projects in one card, held together by a spiral. */
@@ -21,15 +20,12 @@ defineExpose({ root });
 			<p class="card__what">{{ pick(project.text) }}</p>
 		</div>
 		<div class="twins__pair">
-			<section v-for="(twin, i) in project.twins" :key="twin.name" class="twin">
+			<section v-for="(twin, i) in project.twins" :key="twin.id" class="twin" data-grows>
 				<ToyButton class="twin__toy" :piece="twin" :coil="coils[i]!" />
 				<div class="twin__text">
-					<h4>{{ twin.name }}</h4>
+					<h4><span v-for="(word, w) in pick(twin.name).split(/(?<=-)/)" :key="w">{{ word }}</span></h4>
 					<p>{{ pick(twin.text) }}</p>
-					<div class="card__links">
-						<SpringButton small color="ink" :href="twin.links[0]!.href">{{ pick(twin.links[0]!.label) }}</SpringButton>
-						<CoilLink v-for="link in twin.links.slice(1)" :key="link.href" :href="link.href">{{ pick(link.label) }}</CoilLink>
-					</div>
+					<div class="card__links"><ProjectLink :project="twin" small /></div>
 				</div>
 			</section>
 			<span class="twins__rings" aria-hidden="true" />

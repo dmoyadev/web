@@ -11,8 +11,6 @@ export interface Job {
 	text: Text;
 	with: string;
 	color: 'yellow' | 'pink' | 'green' | 'blue' | 'paper';
-	/** Projects that were going on at the same time. */
-	meanwhile?: { name: string; years: string; text: Text }[];
 }
 
 const same = (text: string): Text => ({ es: text, en: text });
@@ -42,7 +40,6 @@ export const jobs: Job[] = [
 		},
 		with: 'Nuxt, Pinia, Vitest, Jest, Contentful',
 		color: 'pink',
-		meanwhile: [{ name: 'iArtistsOnTheWay', years: '2024', text: { es: 'una red social para que artistas y promotores se encuentren.', en: 'a social network where artists and promoters find each other.' } }],
 	},
 	{
 		id: 'pandago',
@@ -56,7 +53,6 @@ export const jobs: Job[] = [
 		},
 		with: 'Nuxt, Vue 3, Ionic, React',
 		color: 'green',
-		meanwhile: [{ name: 'PayTKS', years: '2023', text: { es: 'una app para mandar dinero a cualquier parte, en varios idiomas, monedas y marcas.', en: 'an app for sending money anywhere, in several languages, currencies and brands.' } }],
 	},
 	{
 		id: 'tks',
@@ -70,7 +66,6 @@ export const jobs: Job[] = [
 		},
 		with: 'Vue 2, AngularJS, PHP, Node.js',
 		color: 'blue',
-		meanwhile: [{ name: 'Buidify', years: '2020–2022', text: { es: 'para que arquitectos y constructoras pidieran y compararan precios.', en: 'for architects and builders to ask for prices and compare them.' } }],
 	},
 	{
 		id: 'freelance',

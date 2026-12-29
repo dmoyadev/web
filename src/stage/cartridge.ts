@@ -65,12 +65,14 @@ export class Cartridge implements View {
 	private readonly dust: THREE.InstancedMesh;
 	private readonly grains = Array.from({ length: 46 }, () => ({ p: new THREE.Vector3(), v: new THREE.Vector3(), life: 0, size: 0 }));
 	private readonly m = new THREE.Matrix4();
+	/** In the console: straight, and still. */
+	plugged = false;
 	private flip = 0;
 	private target = { x: 0, y: -0.3 };
 	private readonly phase = Math.random() * 8;
 	private readonly cleanups: (() => void)[] = [];
 
-	constructor(readonly canvas: HTMLCanvasElement, button: HTMLElement, meshes: { shell: MeshData; contacts: MeshData }, label: [string, string], color: string, date: string) {
+	constructor(public canvas: HTMLCanvasElement, button: HTMLElement, meshes: { shell: MeshData; contacts: MeshData }, label: [string, string], color: string, date: string) {
 		const shell = new THREE.Mesh(toGeometry(meshes.shell), new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.42, clearcoat: 0.3, clearcoatRoughness: 0.4 }));
 		const contacts = new THREE.Mesh(toGeometry(meshes.contacts), new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.2, metalness: 0.9 }));
 		this.label = new THREE.MeshPhysicalMaterial({ map: paint(label, color, date), roughness: 0.35, clearcoat: 0.6, emissive: new THREE.Color(color), emissiveIntensity: 0 });
@@ -130,9 +132,10 @@ export class Cartridge implements View {
 	update(dt: number, time: number) {
 		this.flip = Math.max(0, this.flip - dt);
 		const flipped = this.flip > 0.55;
-		const idle = isCalm() ? 0 : 1;
-		this.turnY.target = flipped ? 0.25 : this.target.y + Math.sin(time * 0.8 + this.phase) * 0.12 * idle;
-		this.turnX.target = flipped ? Math.PI * 0.98 : this.target.x + Math.sin(time * 0.63 + this.phase) * 0.06 * idle;
+		const idle = isCalm() || this.plugged ? 0 : 1;
+		const target = this.plugged ? { x: 0, y: 0 } : this.target;
+		this.turnY.target = flipped ? 0.25 : target.y + Math.sin(time * 0.8 + this.phase) * 0.12 * idle;
+		this.turnX.target = flipped ? Math.PI * 0.98 : target.x + Math.sin(time * 0.63 + this.phase) * 0.06 * idle;
 		if (flipped && this.flip < 1.7 && this.flip > 0.9) {
 			this.turnY.velocity += (Math.random() - 0.5) * 9;
 		}

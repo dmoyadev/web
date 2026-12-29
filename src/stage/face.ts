@@ -10,7 +10,7 @@ import type { Card, CardId } from '../data/cards';
 export interface Rect { x: number; y: number; w: number; h: number }
 
 /** The wallpaper of each window. */
-const WALLS: Record<CardId, number> = { typescript: 0, vitest: 1, server: 2, nuxt: 3, vue: 4, dani: 5, css: 6, apps: 7, degree: 8, tongues: 9, scouts: 10, cats: 11 };
+const WALLS: Record<CardId, number> = { typescript: 0, vitest: 1, server: 2, nuxt: 3, vue: 4, dani: 5, css: 6, apps: 7, degree: 8, tongues: 9, scouts: 10, cats: 11, guest: 12 };
 
 /** How much foil there is on the stock, on the frame, behind the drawing and all over the card. */
 const FOIL = { common: [0, 0.12, 0.34, 0], uncommon: [0, 0.8, 0.36, 0], rare: [0.4, 0.45, 1, 0.14], legend: [0.75, 0.9, 0.7, 0.24] } as const;
@@ -187,7 +187,7 @@ const fragment = /* glsl */`
 				float d = abs(fract(x) - 0.5) - max(0.0, (up + 0.34 * tall) * 1.25 + tooth);
 				c = mix(c, mix(vec3(0.09, 0.13, 0.27), vec3(0.035, 0.05, 0.12), k), smoothstep(0.012, 0.0, d) * step(-0.34 * tall, up));
 			}
-		} else {
+		} else if (uWall < 11.5) {
 			/* Cats: a paper full of paws */
 			vec2 g = turn(-0.3) * q * 4.6;
 			g.x += 0.5 * mod(floor(g.y), 2.0);
@@ -198,6 +198,16 @@ const fragment = /* glsl */`
 				d = min(d, length((f - vec2(cos(t), sin(t)) * vec2(0.62, 0.62) - vec2(0.0, 0.2)) * vec2(1.15, 0.85)) - 0.135);
 			}
 			c = mix(mix(uTint, vec3(1.0), 0.3), mix(uTint, uDeep, 0.22), smoothstep(0.03, -0.03, d));
+		} else {
+			/* A guest: the curtain goes up in the colours of whatever they have chosen */
+			vec2 from = q - vec2(0.0, 0.62);
+			float t = atan(from.y, from.x) + uTime * 0.035;
+			float ray = smoothstep(-0.12, 0.12, sin(t * 18.0));
+			c = mix(mix(uDeep, uTint, 0.22), mix(uDeep, uTint, 0.52), ray);
+			c = mix(mix(uTint, vec3(1.0), 0.5), c, smoothstep(0.05, 0.95, length(q * vec2(0.8, 1.0) - vec2(0.0, 0.16))));
+			vec2 g = turn(0.42) * q * 15.0;
+			float size = 0.34 * smoothstep(-0.05, 0.62, abs(q.x) + q.y * 0.4);
+			c = mix(c, mix(uTint, vec3(1.0), 0.35), smoothstep(size + 0.03, size - 0.03, length(fract(g) - 0.5)) * 0.32);
 		}
 		return c;
 	}
@@ -277,6 +287,14 @@ const fragment = /* glsl */`
 	}
 `;
 
+interface Colors { tint: string; deep: string; pale: string; stock: string }
+
+/** As they are: this shader paints in the colours of the page, without any lights. */
+function plain(color: string) {
+	const { r, g, b } = new THREE.Color().setStyle(color, THREE.LinearSRGBColorSpace);
+	return new THREE.Vector3(r, g, b);
+}
+
 export class Face {
 	readonly scene = new THREE.Scene();
 	private readonly material: THREE.ShaderMaterial;
@@ -285,12 +303,8 @@ export class Face {
 	private swept = 1;
 
 	/** The colours are the ones the page gives to that suit, so they only live in one place. */
-	constructor(card: Card, index: number, colors: { tint: string; deep: string; pale: string; stock: string }) {
-		const color = (c: string) => {
-			/* As it is: this shader paints in the colours of the page, without any lights */
-			const { r, g, b } = new THREE.Color().setStyle(c, THREE.LinearSRGBColorSpace);
-			return { value: new THREE.Vector3(r, g, b) };
-		};
+	constructor(card: Card, index: number, colors: Colors) {
+		const color = (c: string) => ({ value: plain(c) });
 		this.uniforms = {
 			uTime: { value: 0 },
 			uWall: { value: WALLS[card.id] },
@@ -323,8 +337,21 @@ export class Face {
 		}
 	}
 
-	layout(px: number, window: Rect, panel: Rect) {
+	/** Other colours, with a sweep of light to go with them. */
+	dye({ tint, deep, pale }: Colors) {
+		this.uniforms.uTint.value.copy(plain(tint));
+		this.uniforms.uDeep.value.copy(plain(deep));
+		this.uniforms.uPale.value.copy(plain(pale));
+		this.sweep();
+	}
+
+	/** How much of the card fits in a pixel. */
+	sharp(px: number) {
 		this.uniforms.uPx.value = px;
+	}
+
+	layout(px: number, window: Rect, panel: Rect) {
+		this.sharp(px);
 		this.uniforms.uWindow.value.set(window.x, window.y, window.w, window.h);
 		this.uniforms.uPanel.value.set(panel.x, panel.y, panel.w, panel.h);
 	}

@@ -1,7 +1,7 @@
 import { computed, ref } from 'vue';
 
-/** The seven silly things hidden around the page, and which ones this visitor has found. */
-export const SECRETS = ['dizzy', 'headphones', 'song', 'barcode', 'cats', 'blow', 'asleep'] as const;
+/** The five silly things hidden around the page, and which ones this visitor has found. */
+export const SECRETS = ['dizzy', 'headphones', 'barcode', 'cats', 'blow'] as const;
 export type Secret = (typeof SECRETS)[number];
 export type CatName = 'orange' | 'calico';
 
@@ -32,7 +32,7 @@ export const secrets = {
 	found,
 	count: computed(() => found.value.length),
 	total: SECRETS.length,
-	/** With the seven, the lynx eyes open. */
+	/** With all of them, the lynx eyes open. */
 	all: computed(() => found.value.length === SECRETS.length),
 	load() {
 		const kept = read(KEY);
@@ -65,7 +65,7 @@ export const secrets = {
 		}
 		keep(KEY, found.value);
 		for (const run of listeners) {
-			run('asleep', found.value.length);
+			run('blow', found.value.length);
 		}
 	},
 	on(run: (s: Secret, count: number) => void) {

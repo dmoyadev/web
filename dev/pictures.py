@@ -82,6 +82,12 @@ def goodbye():
     picture.save(place('src/assets/img/ea.webp'), quality=82, alpha_quality=90, method=6)
 
 
+def projects():
+    for path in sorted((RAW / 'og').glob('*.png')):
+        picture = Image.open(path).convert('RGB').resize((1200, 630), Image.LANCZOS)
+        picture.save(place(f'public/img/og/{path.stem}.jpg'), quality=84, subsampling='4:4:4', optimize=True, progressive=True)
+
+
 favicon()
 if there('favicon.png'):
     small()
@@ -96,3 +102,5 @@ if there('dani-tall.png'):
     first('dani-tall', 700, 1140)
 if there('ea.png'):
     goodbye()
+if there('og'):
+    projects()

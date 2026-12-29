@@ -1,4 +1,4 @@
-import { type Sdf, box, capsule, chain, cylinder, ellipsoid, extrude, intersect, mirrorX, rotate, smoothUnion, smoothstep, sphere, subtract, torus, union } from '../sdf';
+import { type Sdf, box, capsule, chain, cylinder, ellipsoid, extrude, intersect, lock, mirrorX, rotate, smoothUnion, smoothstep, sphere, subtract, torus, union } from '../sdf';
 import { type MeshData, linear, mesh } from '../mesher';
 import { buildCat } from './cat';
 
@@ -180,6 +180,86 @@ export function calendar(q: number): Parts {
 		body: { shape: smoothUnion(0.05, back, foot), min: [-1.15, -0.05, -0.48], max: [1.15, 1.8, 0.5], color: BLUE },
 		bar: { shape: bar, min: [-1.05, 1.42, -0.28], max: [1.05, 1.82, 0.24], color: PINK },
 	}, q, union(back, foot, bar));
+}
+
+/** iArtistsOnTheWay: the microphone of a stage. */
+export function mic(q: number): Parts {
+	const HEAD = 2.2;
+	const weave = (x: number, y: number, z: number) => {
+		const round = Math.atan2(z, x);
+		const tall = Math.asin(Math.max(-1, Math.min(1, (y - HEAD) / Math.hypot(x, y - HEAD, z))));
+		return Math.sin(round * 13 + tall * 13) * Math.sin(round * 13 - tall * 13);
+	};
+	const ball = sphere(0, HEAD, 0, 0.66);
+	const net: Sdf = (x, y, z) => ball(x, y, z) + 0.022 * smoothstep(0.1, 0.5, weave(x, y, z));
+	const body = smoothUnion(0.05, capsule([0, 0.24, 0], [0, 1.5, 0], 0.25, 0.4), cylinder('y', [0, 1.58, 0], 0.44, 0.1, 0.05));
+	const [light, dark] = [linear('#e4e7ec'), linear('#6b717c')];
+	return sculpt({
+		head: { shape: net, min: [-0.72, 1.5, -0.72], max: [0.72, 2.9, 0.72], cell: 0.03, color: (x, y, z) => (weave(x, y, z) > 0.32 ? dark : light) },
+		belt: { shape: torus('y', [0, HEAD, 0], 0.655, 0.06), min: [-0.76, 2.1, -0.76], max: [0.76, 2.3, 0.76], color: YELLOW, cell: 0.03 },
+		body: { shape: body, min: [-0.5, -0.05, -0.5], max: [0.5, 1.72, 0.5], color: INK },
+		button: { shape: box(0, 1.08, 0.35, 0.09, 0.16, 0.08, 0.05), min: [-0.14, 0.88, 0.24], max: [0.14, 1.28, 0.48], color: PINK, cell: 0.026 },
+	}, q);
+}
+
+/** PayTKS: a few coins and a big one standing on top, with a currency on each side. */
+export function coins(q: number): Parts {
+	const flat = ([[0.04, 0.16, 0], [-0.07, 0.45, 0.04], [0.05, 0.74, -0.03]] as const).map(c => cylinder('y', c, 0.82, 0.13, 0.05));
+	/* Ridges, as on the edge of any coin */
+	const ridges = (x: number, z: number) => 0.012 * Math.cos(Math.atan2(z, x) * 40);
+	const pile: Sdf = (x, y, z) => union(...flat)(x, y, z) + ridges(x, z);
+	const rim: Sdf = (x, y, z) => cylinder('z', [0, 0, 0], 0.98, 0.14, 0.06)(x, y, z) + ridges(x, y);
+	const coin = subtract(rim, cylinder('z', [0, 0, 0.17], 0.8, 0.07, 0.02), cylinder('z', [0, 0, -0.17], 0.8, 0.07, 0.02));
+	const line = (a: [number, number], b: [number, number]) => capsule([...a, 0], [...b, 0], 0.062);
+	const curve = (points: [number, number][]) => lock(points.map(([x, y]) => [x, y, 0, 0.07] as const));
+	const arc = (from: number, to: number, r: number) => Array.from({ length: 9 }, (_, i): [number, number] => {
+		const a = ((from + ((to - from) * i) / 8) * Math.PI) / 180;
+		return [Math.cos(a) * r + 0.06, Math.sin(a) * r];
+	});
+	const glyphs = {
+		euro: union(curve(arc(48, 312, 0.42)), line([-0.52, 0.1], [0.12, 0.1]), line([-0.52, -0.1], [0.06, -0.1])),
+		dollar: union(curve([[0.27, 0.24], [0.12, 0.37], [-0.12, 0.36], [-0.27, 0.2], [-0.14, 0.05], [0.12, -0.05], [0.28, -0.2], [0.13, -0.36], [-0.12, -0.37], [-0.28, -0.24]]), line([0, 0.54], [0, -0.54])),
+		yen: union(line([-0.32, 0.46], [0, 0.04]), line([0.32, 0.46], [0, 0.04]), line([0, 0.04], [0, -0.48]), line([-0.26, -0.06], [0.26, -0.06]), line([-0.26, -0.25], [0.26, -0.25])),
+		pound: union(curve([[0.3, 0.28], [0.17, 0.44], [-0.05, 0.4], [-0.13, 0.16], [-0.09, -0.14], [-0.13, -0.32], [-0.29, -0.43]]), line([-0.28, -0.43], [0.32, -0.43]), line([-0.3, 0], [0.14, 0])),
+	};
+	const mark = (shape: Sdf): PartSpec => ({ loose: true, shape, min: [-0.66, -0.66, -0.1], max: [0.66, 0.66, 0.1], color: '#8a5a00', cell: 0.028 });
+	return sculpt({
+		pile: { shape: pile, min: [-0.96, -0.02, -0.92], max: [0.96, 0.92, 0.92], color: (_, y) => linear(y > 0.31 && y < 0.6 ? '#e9ecf0' : '#ffc928'), cell: 0.036 },
+		coin: { loose: true, shape: coin, min: [-1.04, -1.04, -0.2], max: [1.04, 1.04, 0.2], color: '#ffc928', cell: 0.036 },
+		euro: mark(glyphs.euro),
+		dollar: mark(glyphs.dollar),
+		yen: mark(glyphs.yen),
+		pound: mark(glyphs.pound),
+	}, q);
+}
+
+/** Buidify: bricks. The whole ones and the halves of the ends, which the stage puts one on top of another. */
+export function bricks(q: number): Parts {
+	/* A dent on the face, like the ones that come out of a mould */
+	const brick = (half: number) => subtract(box(0, 0, 0, half, 0.24, 0.42, 0.07), box(0, 0, 0.45, half - 0.13, 0.11, 0.07, 0.05));
+	return sculpt({
+		whole: { loose: true, shape: brick(0.56), min: [-0.6, -0.28, -0.46], max: [0.6, 0.28, 0.46], color: '#ffffff', cell: 0.036 },
+		half: { loose: true, shape: brick(0.26), min: [-0.3, -0.28, -0.46], max: [0.3, 0.28, 0.46], color: '#ffffff', cell: 0.036 },
+		mortar: { loose: true, shape: box(0, 0, 0, 1.08, 0.05, 0.34, 0.04), min: [-1.14, -0.1, -0.4], max: [1.14, 0.1, 0.4], color: PAPER, cell: 0.05 },
+	}, q);
+}
+
+/** GeScout: a tent with a light inside, on its piece of ground. */
+export function tent(q: number): Parts {
+	/* Two sheets leaning on each other, open at the front */
+	const roof = extrude((x, y) => Math.max(Math.abs(x) * 0.84 + (y - 1.86) * 0.54, 0.16 - y), 0, 0.98, 0.05);
+	const inside = extrude((x, y) => Math.max(Math.abs(x) * 0.84 + (y - 1.72) * 0.54, 0.1 - y), 0.24, 0.98, 0.02);
+	const cloth = subtract(roof, inside);
+	const poles = union(capsule([0, 1.7, 0.94], [0, 2.86, 0.94], 0.045), capsule([0, 1.7, -0.92], [0, 2.02, -0.96], 0.045));
+	const ground = smoothUnion(0.12, cylinder('y', [0, 0.08, 0], 1.5, 0.09, 0.08), ellipsoid(1.24, 0.16, 0.36, 0.2, 0.17, 0.19), ellipsoid(-1.24, 0.14, 0.12, 0.18, 0.14, 0.17));
+	const pegs = mirrorX(capsule([1.12, 0.1, 0.82], [1.18, 0.33, 0.84], 0.04));
+	const [canvas, seam] = [linear('#ff8f2e'), linear(YELLOW)];
+	return sculpt({
+		cloth: { shape: cloth, min: [-1.3, 0.08, -1.1], max: [1.3, 2, 1.1], cell: 0.042, color: (x, _, z) => (z > 0.86 && Math.abs(x) > 0.05 ? seam : canvas) },
+		poles: { shape: union(poles, pegs), min: [-1.34, 0.02, -1.06], max: [1.34, 2.94, 1.08], color: '#c9a06a', cell: 0.032 },
+		ground: { shape: ground, min: [-1.58, -0.06, -1.58], max: [1.58, 0.4, 1.58], color: '#2f9e44', cell: 0.05 },
+		lamp: { loose: true, shape: smoothUnion(0.03, cylinder('y', [0, 0, 0], 0.13, 0.15, 0.05), sphere(0, 0.03, 0, 0.17)), min: [-0.22, -0.2, -0.22], max: [0.22, 0.24, 0.22], color: '#ffffff', cell: 0.03 },
+	}, q, union(cloth, poles, ground));
 }
 
 /** The bottom of every toy: a plate and the collar where the spring grips. */

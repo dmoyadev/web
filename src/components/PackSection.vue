@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
-import { type CardId, PACK, cards, packOf } from '../data/cards';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue';
+import { type Card as CardData, type CardId, PACK, cards, packOf } from '../data/cards';
 import { useText } from '../i18n';
 import { bars, digits } from '../lib/barcode';
 import { cardBack } from '../lib/cardback';
@@ -15,7 +15,9 @@ import type { CardView } from '../stage/arts';
 import type { Pack } from '../stage/pack';
 import type { Show } from '../stage/show';
 import type { workshop } from '../stage/workshop';
+import type CardMaker from './CardMaker.vue';
 import CardShow from './CardShow.vue';
+import type PostCard from './PostCard.vue';
 import Things from './SillyThings.vue';
 import SpringButton from './SpringButton.vue';
 import TiltTitle from './TiltTitle.vue';
@@ -307,6 +309,64 @@ async function swap(which: number) {
 	busy.value = false;
 }
 
+/** What makes the pictures, that only comes when somebody asks for the first one. */
+const Printer = shallowRef<typeof PostCard>();
+const printer = useTemplateRef<InstanceType<typeof PostCard>>('printer');
+const printing = ref(false);
+
+/** A picture of a card, to take it somewhere else. The ones that people make come with an invitation. */
+async function send(card: CardData, root: HTMLElement | null | undefined, view: CardView | undefined) {
+	if (printing.value || !root || !view) {
+		return;
+	}
+	printing.value = true;
+	try {
+		const [{ postcard }, post] = await Promise.all([import('../stage/postcard'), import('./PostCard.vue')]);
+		Printer.value = post.default;
+		const own = card.id === 'guest';
+		const name = pick(card.name);
+		const picture = await postcard(card, root, view, own ? t.value.yours.invite : '');
+		await printer.value!.open(picture, { name: `dmoyadev-${own ? 'mia' : card.id}`, alt: fill(t.value.share.alt, { name }), text: own ? t.value.yours.share : fill(t.value.share.text, { name }) });
+	} finally {
+		printing.value = false;
+	}
+}
+
+async function share(n: number) {
+	const i = inHand.value * PACK + n;
+	await load(packOf(i));
+	await send(cards[i]!, home(i)?.root, views[i]);
+}
+
+/** The picture of one of them, for those who ask for it from the console of the browser. */
+async function picture(i: number) {
+	await (ready ??= prepare());
+	await load(packOf(i));
+	const [root, view] = [home(i)?.root, views[i]];
+	return root && view ? (await import('../stage/postcard')).postcard(cards[i]!, root, view) : null;
+}
+defineExpose({ picture });
+
+/** Where visitors make theirs. */
+const Maker = shallowRef<typeof CardMaker>();
+const maker = useTemplateRef<InstanceType<typeof CardMaker>>('maker');
+
+async function make() {
+	if (busy.value) {
+		return;
+	}
+	busy.value = true;
+	hush();
+	sound.card();
+	try {
+		Maker.value ??= (await import('./CardMaker.vue')).default;
+		await nextTick();
+		await maker.value!.open();
+	} finally {
+		busy.value = false;
+	}
+}
+
 /** The cards turn a little as they go by. */
 let frame = 0;
 function slide() {
@@ -393,13 +453,22 @@ onBeforeUnmount(() => {
 				<canvas ref="canvas" class="table__pack" aria-hidden="true" />
 			</div>
 			<div class="box__small">
-				<button type="button" class="barcode" :class="{ 'is-scanned': scanned }" :aria-label="`${t.box.barcode} ${digits}`" @click="scan">
-					<svg viewBox="-11 -4 113 62" aria-hidden="true"><path :d="bars" /><text x="-9" y="54">{{ digits[0] }}</text><text x="4" y="54" textLength="40">{{ digits.slice(1, 7) }}</text><text x="51" y="54" textLength="40">{{ digits.slice(7) }}</text></svg>
-					<i aria-hidden="true" />
-				</button>
+				<div class="box__extras">
+					<button type="button" class="barcode" :class="{ 'is-scanned': scanned }" :aria-label="`${t.box.barcode} ${digits}`" @click="scan">
+						<svg viewBox="-11 -4 113 62" aria-hidden="true"><path :d="bars" /><text x="-9" y="54">{{ digits[0] }}</text><text x="4" y="54" textLength="40">{{ digits.slice(1, 7) }}</text><text x="51" y="54" textLength="40">{{ digits.slice(7) }}</text></svg>
+						<i aria-hidden="true" />
+					</button>
+					<button type="button" class="yours" @click="make">
+						<b>{{ t.yours.ask }}</b>
+						<svg viewBox="0 0 60 40" aria-hidden="true"><path d="M30 12v16M22 20h16" /></svg>
+						<span>{{ t.yours.title }}</span>
+					</button>
+				</div>
 				<SillyThings />
 			</div>
 		</div>
-		<CardShow v-if="staged" ref="theatre" :cards="drawn" :shiny="shiny" :carry="carry" @opened="counted" @leaving="receive" @closed="closed" @another="another" />
+		<CardShow v-if="staged" ref="theatre" :cards="drawn" :shiny="shiny" :carry="carry" :printing="printing" @opened="counted" @leaving="receive" @closed="closed" @another="another" @share="share" />
+		<component :is="Maker" v-if="Maker" ref="maker" :printing="printing" @keep="send" />
+		<component :is="Printer" v-if="Printer" ref="printer" />
 	</section>
 </template>

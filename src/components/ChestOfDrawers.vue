@@ -2,12 +2,13 @@
 import { ref } from 'vue';
 import { chest } from '../data/projects';
 import { useText } from '../i18n';
+import { projectUrl } from '../lib/routes';
 import { sound } from '../sound';
 import CoilLink from './CoilLink.vue';
 import DrawerCat from './DrawerCat.vue';
 
 /** The chest of drawers with everything that does not fit in the shop window. Any number of them can be open. */
-const { t, pick } = useText();
+const { t, lang, pick } = useText();
 const open = ref<string[]>([]);
 /** The last one to move shakes the whole thing. */
 const shaking = ref(false);
@@ -51,8 +52,8 @@ function toggle(id: string, index: number) {
 					<div :id="`cajon-${d.id}`" class="drawer__inside" :inert="!open.includes(d.id)">
 						<div class="drawer__clip">
 							<ul class="drawer__list" role="list">
-								<li v-for="(item, n) in d.items" :key="item.name" :style="{ '--i': n }">
-									<component :is="item.href ? 'a' : 'span'" class="drawer__name" :href="item.href" :target="item.href && '_blank'" :rel="item.href && 'noopener'">{{ item.name }}<span v-if="item.href" class="visually-hidden">{{ t.meta.newTab }}</span></component>
+								<li v-for="(item, n) in d.items" :key="item.id" data-grows :style="{ '--i': n }">
+									<a class="drawer__name" :href="projectUrl(lang, item.id)" :data-project="item.id" @pointerenter="$event.pointerType === 'mouse' && sound.hover(n + 4)" @pointerdown="sound.press()" @pointerup="sound.release()">{{ pick(item.name) }}&#8288;<svg viewBox="0 0 30 16" aria-hidden="true"><path d="M2 10c2-6 5-6 6 0s3 5 5 0 4-6 5 0 3 2 6-1" /><path d="m19 3 8 5-6 6" /></svg></a>
 									<span class="drawer__year">{{ item.year }}</span>
 									<p>{{ pick(item.text) }}</p>
 								</li>

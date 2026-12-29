@@ -47,7 +47,6 @@ export type StageEvent =
 	| { type: 'dizzy' }
 	| { type: 'asleep' }
 	| { type: 'awake' }
-	| { type: 'letter'; index: number }
 	| { type: 'bit' }
 	| { type: 'cat' }
 	| { type: 'home' }
@@ -151,6 +150,8 @@ export class Stage {
 	private presses = 0;
 	/** How far down something is pulling him, in heads. */
 	private braced = 0;
+	/** The hand of somebody who is not here: how far it has taken his head, in heads, and until when. */
+	private ghost: { x: number; y: number; until: number } | null = null;
 	private shaken = 0;
 	private feeling: { face: FaceName; until: number } | null = null;
 	private glance = { x: 0, y: 0, next: 2 };
@@ -574,9 +575,6 @@ export class Stage {
 					hit.letter.pluck(hit.index / 15, 1);
 					held = { letter: hit.letter, index: hit.i, far: 0, id: e.pointerId };
 					sound.pluck(hit.i * 2 + Math.round((hit.index / 15) * 2));
-					if (section === hero) {
-						this.tell({ type: 'letter', index: hit.i });
-					}
 					if (e.pointerType !== 'touch') {
 						section.setPointerCapture(e.pointerId);
 						e.preventDefault();
@@ -592,7 +590,6 @@ export class Stage {
 						this.neckKick(0.7);
 						this.squash.velocity -= 4;
 						sound.pluck(6);
-						this.tell({ type: 'letter', index: 3 });
 					} else if (bit) {
 						bit.jump();
 						sound.pluck(5 + Math.floor(Math.random() * 6), 0.3);
@@ -743,6 +740,21 @@ export class Stage {
 		this.feel(options[Math.floor(Math.random() * options.length)]!, 1.3);
 		sound.boing(0.25, 230);
 		this.tell({ type: 'poke' });
+	}
+
+	/** A pull with no hand to be seen, for those who ask for it in writing. False if his head is busy. */
+	tug(power: number) {
+		if (this.grabbed || this.ghost || this.flight || !this.mascot) {
+			return false;
+		}
+		/* On the edge of the window there is only room on one side */
+		const side = this.mode === 'rail' ? -1 : Math.random() < 0.5 ? -1 : 1;
+		const far = 1.6 + power * 0.8;
+		this.ghost = { x: side * far * 0.86, y: far * (this.mode === 'rail' ? 0.3 : 0.5), until: this.time + 0.42 };
+		this.lastTouch = this.time;
+		this.feel('surprised', 0.5);
+		sound.press();
+		return true;
 	}
 
 	private neckKick(power: number) {
@@ -1210,6 +1222,15 @@ export class Stage {
 			k = 520;
 			c = 34;
 			this.shaken += (Math.hypot(this.pointer.vx, this.pointer.vy) / 5400) * dt * 5;
+		} else if (this.ghost) {
+			gx += target.size * this.ghost.x;
+			gy += target.size * this.ghost.y;
+			k = 260;
+			c = 26;
+			if (t > this.ghost.until) {
+				this.ghost = null;
+				this.release();
+			}
 		} else if (this.braced) {
 			gy += target.size * this.braced;
 		}

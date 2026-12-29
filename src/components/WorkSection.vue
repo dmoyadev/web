@@ -1,18 +1,24 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, useTemplateRef } from 'vue';
+import first from '../assets/cv/cv-1.webp';
+import second from '../assets/cv/cv-2.webp';
 import { type Job, jobs } from '../data/work';
 import { useText } from '../i18n';
 import { month } from '../i18n/format';
+import { root } from '../lib/routes';
 import { stage } from '../lib/say';
 import { sight } from '../lib/sight';
 import { onFrame } from '../motion/frame';
+import { sound } from '../sound';
 import CampBlock from './CampBlock.vue';
+import SpringButton from './SpringButton.vue';
 import TiltTitle from './TiltTitle.vue';
 
 /** A staircase: today is at the top, and a spring goes down it as you read. */
 const { t, lang, pick } = useText();
 const stairs = useTemplateRef<HTMLElement>('stairs');
 
+const cv = `${root}cv-dani-moya.pdf`;
 const when = (job: Job) => [month(lang.value, job.from, true), job.to ? month(lang.value, job.to, true) : t.value.work.now] as const;
 
 /** The spring is painted by the stage; this is the button that goes with it. */
@@ -57,12 +63,23 @@ defineExpose({ stairs });
 						</div>
 						<div class="step__body">
 							<p>{{ pick(job.text) }}</p>
-							<p v-for="side in job.meanwhile" :key="side.name" class="step__side"><b>{{ t.work.meanwhile }}, {{ side.name }}</b> ({{ side.years }}): {{ pick(side.text) }}</p>
 							<p class="step__with">{{ job.with }}</p>
 						</div>
 					</li>
 				</ol>
 				<button v-if="stage" ref="push" type="button" class="stairs__push" :aria-label="t.work.slinky" @click="stage.pushSlinky()" />
+			</div>
+			<div class="cv">
+				<!-- The button says the same, so this one is only for whoever points at things -->
+				<a class="cv__sheets" :href="cv" target="_blank" tabindex="-1" aria-hidden="true" @pointerenter="$event.pointerType === 'mouse' && sound.page()">
+					<span class="cv__sheet"><img :src="second" alt="" width="360" height="509" loading="lazy" decoding="async"></span>
+					<span class="cv__sheet is-front"><img :src="first" alt="" width="360" height="509" loading="lazy" decoding="async"></span>
+					<svg class="cv__wire" viewBox="0 0 24 223" aria-hidden="true"><g v-for="n in 9" :key="n" :transform="`translate(0 ${n * 22})`"><circle cx="19" cy="0" r="3" /><path d="M19 0C9 5 1 0 3-5s12-6 16-2" /></g></svg>
+				</a>
+				<div class="cv__say">
+					<p>{{ t.work.cvText }}</p>
+					<SpringButton :href="cv" color="paper">{{ t.work.cv }}</SpringButton>
+				</div>
 			</div>
 			<CampBlock />
 		</div>

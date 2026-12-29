@@ -7,7 +7,8 @@ withDefaults(defineProps<{ href?: string; color?: 'yellow' | 'pink' | 'green' | 
 defineEmits<{ click: [MouseEvent] }>();
 const { t } = useText();
 
-const outside = (href?: string) => (href && /^https?:/.test(href) ? { target: '_blank', rel: 'noopener' } : { target: undefined });
+/** Other sites and documents open in a tab of their own. */
+const outside = (href?: string) => (href && /^https?:|\.pdf$/.test(href) ? { target: '_blank', rel: 'noopener' } : { target: undefined });
 </script>
 
 <template>

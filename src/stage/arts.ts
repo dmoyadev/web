@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Card, CardId } from '../data/cards';
+import type { GearName } from '../data/gear-logos';
 import { model } from '../lib/models';
 import { isCalm } from '../motion/calm';
 import { Spring } from '../motion/spring';
@@ -9,7 +10,7 @@ import { Mascot, toGeometry } from '../three/mascot';
 import type { Parts } from '../three/models/toys';
 import { apps, css, nuxt, server, typescript, vitest, vue } from './emblems';
 import { Face, type Rect } from './face';
-import { type View, lamps } from './workshop';
+import { type View, lamps, workshop } from './workshop';
 
 const clamp = (v: number, a = -1, b = 1) => Math.max(a, Math.min(b, v));
 const V = THREE.Vector3;
@@ -23,13 +24,15 @@ export interface Art {
 	step: (dt: number, time: number, look: { x: number; y: number }) => void;
 	/** Somebody touches the card. */
 	poke: () => void;
+	/** Only the card of a guest: other things to show. */
+	wear?: (names: GearName[]) => void;
 }
 
 const plastic = (extra: THREE.MeshPhysicalMaterialParameters = {}) => new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.38, clearcoat: 0.45, clearcoatRoughness: 0.25, ...extra });
 const solid = (parts: Parts, extra: THREE.MeshPhysicalMaterialParameters = {}) => Object.fromEntries(Object.entries(parts).map(([key, data]) => [key, new THREE.Mesh(toGeometry(data), plastic(extra))])) as Record<string, THREE.Mesh<THREE.BufferGeometry, THREE.MeshPhysicalMaterial>>;
 
 /** What is behind the little window of each card. */
-const arts: Record<CardId, (scene: THREE.Scene) => Art | Promise<Art>> = {
+const arts: Record<CardId, (scene: THREE.Scene, card: Card) => Art | Promise<Art>> = {
 	typescript,
 	vitest,
 	server,
@@ -219,6 +222,10 @@ const arts: Record<CardId, (scene: THREE.Scene) => Art | Promise<Art>> = {
 			},
 		};
 	},
+	async guest(scene, card) {
+		const { yours } = await import('./yours');
+		return yours(scene, card.gear!);
+	},
 };
 
 /** Card units, as in the face: 100 wide and 140 tall. */
@@ -245,14 +252,26 @@ export class CardView implements View {
 
 	private constructor(public canvas: HTMLCanvasElement, private readonly art: Art, readonly scene: THREE.Scene, card: Card, index: number) {
 		lamps(scene, 0.9);
-		const css = getComputedStyle(canvas);
+		this.face = new Face(card, index, this.colors());
+	}
+
+	/** The ones that the page gives to its suit. */
+	private colors() {
+		const css = getComputedStyle(this.canvas);
 		const color = (name: string) => css.getPropertyValue(name).trim();
-		this.face = new Face(card, index, { tint: color('--tint'), deep: color('--deep'), pale: color('--pale'), stock: color('--stock') });
+		return { tint: color('--tint'), deep: color('--deep'), pale: color('--pale'), stock: color('--stock') };
+	}
+
+	/** The guest has changed their mind. */
+	dress(card: Card) {
+		this.art.wear?.(card.gear!);
+		this.face.dye(this.colors());
+		this.measure();
 	}
 
 	static async make(canvas: HTMLCanvasElement, card: Card, index: number) {
 		const scene = new THREE.Scene();
-		return new CardView(canvas, await arts[card.id](scene), scene, card, index);
+		return new CardView(canvas, await arts[card.id](scene, card), scene, card, index);
 	}
 
 	resized() {
@@ -300,6 +319,28 @@ export class CardView implements View {
 		this.face.step(step, time, { x: this.eyes.x + Math.sin(time * 0.55) * 0.14 * sway, y: this.eyes.y + Math.cos(time * 0.43) * 0.12 * sway }, this.spot, this.hold);
 		this.art.step(step, time, this.eyes);
 		return true;
+	}
+
+	/** At its best and as big as it is asked to be, for a picture. */
+	print(w: number) {
+		const { look, light } = { look: { x: -0.5, y: 0.24 }, light: { x: 24, y: 16 } };
+		const before = [this.hold, this.eyes.x, this.eyes.y, this.spot.x, this.spot.y] as const;
+		const set = ([hold, ex, ey, sx, sy]: readonly [number, number, number, number, number]) => {
+			this.hold = hold;
+			Object.assign(this.eyes, { x: ex, y: ey });
+			Object.assign(this.spot, { x: sx, y: sy });
+		};
+		set([1, look.x, look.y, light.x, light.y]);
+		this.face.sharp(100 / w);
+		/* Enough for whatever was still bouncing to stop */
+		for (let i = 0; i < 40; i++) {
+			this.art.step(1 / 40, 1.1 + i / 400, look);
+		}
+		this.face.step(2, 1.2, look, light, 1);
+		const picture = workshop()!.print(this, w, Math.round(w * 1.4));
+		set(before);
+		this.face.sharp(100 / Math.max(1, this.canvas.width));
+		return picture;
 	}
 
 	/** The window is a real one: when the card turns, you see what is behind from another side. */

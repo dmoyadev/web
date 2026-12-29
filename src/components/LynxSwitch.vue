@@ -8,7 +8,7 @@ import { sound } from '../sound';
 
 /**
  * Lynx eyes: the page with its insides showing. The boxes, the measures and the fonts of whatever you point at, and
- * the 3D as a wire frame. It is the prize for finding the seven silly things, so until then there is no button.
+ * the 3D as a wire frame. It is the prize for finding the five silly things, so until then there is no button.
  */
 const { t } = useText();
 const { all } = secrets;

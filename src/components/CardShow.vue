@@ -4,6 +4,7 @@ import { type Card, type CardId, cards as set } from '../data/cards';
 import { useText } from '../i18n';
 import { glowOf } from '../lib/glow';
 import { stage } from '../lib/say';
+import { ask, mustAsk, onTilt } from '../lib/tilt';
 import { isCalm } from '../motion/calm';
 import { sound } from '../sound';
 import { Hand, type Spot } from '../stage/hand';
@@ -16,7 +17,7 @@ import TradingCard from './TradingCard.vue';
  * The whole window for a pack and what is inside. First you cut it, then you go through the cards one by one, and in the
  * end you have them all in front of you. It is also where a card from the table is seen up close.
  */
-const props = defineProps<{ cards: Card[]; shiny: CardId | null; /** Brings the pack to another canvas. */ carry: (canvas: HTMLCanvasElement) => void }>();
+const props = defineProps<{ cards: Card[]; shiny: CardId | null; /** Brings the pack to another canvas. */ carry: (canvas: HTMLCanvasElement) => void; /** A picture is on its way. */ printing?: boolean }>();
 const emit = defineEmits<{
 	/** The pack is open, so its cards already belong to whoever opened it. */
 	opened: [];
@@ -25,6 +26,8 @@ const emit = defineEmits<{
 	closed: [opened: boolean];
 	/** The table is clear for another pack. */
 	another: [];
+	/** Somebody wants to send this one to somebody else. */
+	share: [index: number];
 }>();
 const { t, pick, fill } = useText();
 
@@ -35,6 +38,10 @@ const index = ref(0);
 const lost = ref(false);
 /** A finger and a mouse are not told the same things. */
 const mouse = ref(false);
+/** The phone could tell how it is being held, but it wants to be asked. */
+const shy = ref(false);
+/** And whether it is already telling. */
+const tilts = ref(false);
 const dialog = useTemplateRef<HTMLDialogElement>('dialog');
 const layer = useTemplateRef<HTMLElement>('layer');
 const canvas = useTemplateRef<HTMLCanvasElement>('canvas');
@@ -44,6 +51,7 @@ let pack: Pack | undefined;
 let show: Show | undefined;
 let size: ResizeObserver | undefined;
 let hintTimer: ReturnType<typeof setTimeout> | undefined;
+let steady: (() => void) | undefined;
 /** Whether a card that is up close goes back to the other five or to the page. */
 let fromPage = false;
 /** Whether the page knows already that this pack is open. */
@@ -59,7 +67,7 @@ const hint = computed(() => {
 		return '';
 	}
 	const cut = mouse.value ? s.cutMouse : s.cut;
-	return { sealed: cut, cutting: cut, pile: mouse.value ? s.swipeMouse : s.swipe, look: mouse.value ? s.playMouse : s.play }[act.value as 'sealed'] ?? '';
+	return { sealed: cut, cutting: cut, pile: mouse.value ? s.swipeMouse : s.swipe, look: mouse.value ? s.playMouse : tilts.value ? s.playTilt : s.play }[act.value as 'sealed'] ?? '';
 });
 const label = computed(() => {
 	const s = t.value.show;
@@ -161,7 +169,19 @@ async function up(p: Pack | undefined, s: Show | undefined) {
 		show.veil = 1;
 	}
 	take();
+	shy.value = mustAsk();
+	feel();
 	setTimeout(() => act.value !== 'shut' && act.value !== 'leaving' && stage.value?.stop(), 420);
+}
+
+function feel() {
+	steady?.();
+	steady = onTilt((x, y) => {
+		/* Some phones tell without being asked */
+		tilts.value = true;
+		shy.value = false;
+		hand?.lean(x, y);
+	});
 }
 
 /** With a pack. If it is not the one from the table, it falls from above. */
@@ -209,6 +229,13 @@ function step(way: number) {
 
 function flip() {
 	hand?.flip();
+}
+
+async function wonder() {
+	if (await ask()) {
+		feel();
+	}
+	shy.value = false;
 }
 
 /** What the pack has to say while it is opened. */
@@ -293,6 +320,8 @@ function shut() {
 	fromPage = false;
 	hand?.dispose();
 	hand = undefined;
+	steady?.();
+	steady = undefined;
 	size?.disconnect();
 	dialog.value?.close();
 }
@@ -330,6 +359,7 @@ watch(act, focus, { flush: 'post' });
 
 onBeforeUnmount(() => {
 	clearTimeout(hintTimer);
+	steady?.();
 	hand?.dispose();
 	size?.disconnect();
 });
@@ -355,6 +385,8 @@ defineExpose({ canvas, items, events, open, peek, where: (run: typeof spots) => 
 			<div v-if="act === 'look'" class="show__buttons is-round">
 				<button type="button" :aria-label="t.show.previous" @click="step(-1)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.500 5 8 12l6.500 7" /></svg></button>
 				<button type="button" :aria-label="t.show.flip" @click="flip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 0 1 14-5.200L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.200L4 15M4 20v-5h5" /></svg></button>
+				<button v-if="shy" type="button" class="is-new" :aria-label="t.show.tilt" @click="wonder"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.200 4.300 7.300 2a1.500 1.500 0 0 1 1 1.800l-3.300 11.400a1.500 1.500 0 0 1-1.900 1l-6-1.700a1.500 1.500 0 0 1-1-1.900L7.400 5.300a1.500 1.500 0 0 1 1.800-1zM2.500 11.500A12 12 0 0 1 3.500 7M21.500 12.500a12 12 0 0 1-1 4.500" /></svg></button>
+				<button type="button" class="show__share" :class="{ 'is-busy': printing }" :aria-busy="printing" :aria-label="t.show.share" @click="emit('share', index)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14.500V3.500M7.500 7.500 12 3l4.500 4.500M5 11.500V19a1.500 1.500 0 0 0 1.500 1.500h11A1.500 1.500 0 0 0 19 19v-7.500" /></svg></button>
 				<button type="button" :aria-label="t.show.next" @click="step(1)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.500 5 16 12l-6.500 7" /></svg></button>
 			</div>
 			<div v-else-if="label" class="show__buttons">

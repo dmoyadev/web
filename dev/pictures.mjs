@@ -3,7 +3,7 @@
  *
  *   npm run dev                       in one terminal
  *   npx vite -c dev/vite.config.ts    in another one
- *   node dev/pictures.mjs             all of them, or only some: node dev/pictures.mjs icon og-es
+ *   node dev/pictures.mjs             all of them, or only some: node dev/pictures.mjs icon og-es projects
  *
  * It needs Playwright with its Chromium. It is not in package.json because the page does not use it.
  */
@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const raw = name => fileURLToPath(new URL(`raw/${name}`, import.meta.url));
 const save = (name, data) => writeFileSync(raw(name), Buffer.from(data.split(',')[1], 'base64'));
-const ALL = ['icon', 'favicon', 'og-es', 'og-en', 'dani-wide', 'dani-tall', 'ea'];
+const ALL = ['icon', 'favicon', 'og-es', 'og-en', 'dani-wide', 'dani-tall', 'ea', 'projects'];
 
 /**
  * What comes out when somebody shares the link: the name, the headline, who he is and where it is. Every place shows it at a
@@ -157,11 +157,53 @@ async function goodbye(browser, name) {
 	}));
 }
 
+/**
+ * The top of the page of each project, with who made it. A few of them have another name in English, and so another picture.
+ * Only some of them: OG=lnx,gobernansa node dev/pictures.mjs projects
+ */
+const TOP = `.page__top, .neck, .page__lead, .page__hero .buttons, .binding, .page__body, .page__next { display: none !important; }
+.page__hero { box-sizing: border-box; height: 630px; min-height: 0 !important; padding: 44px 60px 104px 64px !important; gap: 40px !important; }
+.page__hero .card__label { margin-bottom: 22px; font-size: 21px; padding: 7px 18px 8px; border-radius: 16px; }
+.page__name { font-size: min(calc(540px / var(--longest) * 1.62), 150px) !important; }
+.page__toy { height: 482px !important; }
+.page__hero.has-phone .stand { width: 226px !important; }
+.sign { position: absolute; left: 64px; bottom: 42px; display: flex; align-items: center; gap: 14px; color: #131415; font: 400 30px/1 var(--display); }
+.sign svg { width: 40px; height: 50px; }
+.sign b { padding: 7px 16px 9px; border-radius: 14px; background: #131415; color: #f6f2e7; font: 700 23px/1.2 var(--text); }`;
+
+async function projects(browser) {
+	mkdirSync(raw('og'), { recursive: true });
+	const source = await (await fetch('http://127.0.0.1:5611/src/data/projects.ts')).text();
+	const { all } = await import(`data:text/javascript;base64,${Buffer.from(source.replace(/^import .*$/gm, '').replace(/\n\/\/# sourceMapping.*$/s, '')).toString('base64')}`);
+	const jobs = all.flatMap(({ id, name }) => [[`/proyectos/${id}/`, id], ...(name.en === name.es ? [] : [[`/en/projects/${id}/`, `${id}-en`]])]).filter(([, name]) => !process.env.OG || process.env.OG.split(',').includes(name));
+	await Promise.all(Array.from({ length: 4 }, async () => {
+		for (let job = jobs.shift(); job; job = jobs.shift()) {
+			const [path, name] = job;
+			const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, deviceScaleFactor: 2, reducedMotion: 'reduce' });
+			await page.goto(`http://127.0.0.1:5611${path}`);
+			await page.addStyleTag({ content: TOP });
+			await page.evaluate(() => {
+				const sign = document.createElement('div');
+				sign.className = 'sign';
+				sign.append(document.querySelector('.logo-mark').cloneNode(true), 'Dani Moya', Object.assign(document.createElement('b'), { textContent: 'dmoya.dev' }));
+				document.querySelector('.page__hero').append(sign);
+			});
+			await page.mouse.move(5, 5);
+			await page.mouse.move(9, 9);
+			/* The toys take a while to be sculpted */
+			await page.waitForTimeout(3600);
+			await page.waitForFunction(() => [...document.querySelectorAll('.page__hero img')].every(i => i.complete && i.naturalWidth), null, { timeout: 9000 });
+			await page.screenshot({ path: raw(`og/${name}.png`) });
+			await page.close();
+		}
+	}));
+}
+
 mkdirSync(raw(''), { recursive: true });
 const wanted = process.argv.slice(2);
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 for (const name of wanted.length ? wanted : ALL) {
-	await (name === 'icon' ? icon(browser) : name === 'favicon' ? favicon(browser) : name.startsWith('og-') ? share(browser, name.slice(3)) : name === 'ea' ? goodbye(browser, name) : first(browser, name));
-	console.log(`dev/raw/${name}.png`);
+	await (name === 'icon' ? icon(browser) : name === 'favicon' ? favicon(browser) : name.startsWith('og-') ? share(browser, name.slice(3)) : name === 'ea' ? goodbye(browser, name) : name === 'projects' ? projects(browser) : first(browser, name));
+	console.log(`dev/raw/${name === 'projects' ? 'og/' : `${name}.png`}`);
 }
 await browser.close();

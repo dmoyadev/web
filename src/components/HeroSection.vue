@@ -24,7 +24,8 @@ defineExpose({ section, word });
 		<div class="hero__text">
 			<TiltTitle tag="h1" class="hero__title" :text="t.hero.title" />
 			<div class="hero__side">
-				<p>{{ t.hero.text }}</p>
+				<p>{{ t.hero.text }} <span class="hero__more">{{ t.hero.more }}</span></p>
+				<p class="hero__look"><svg viewBox="0 0 46 22" aria-hidden="true"><path d="M4 16C13 18 20 15 20 9.500S12 4 12 9.500 19 18 28 16 36 13 36 8.500 28 3.500 28 9.500 34 18 42 16" /></svg>{{ t.hero.look }}</p>
 				<div class="buttons">
 					<SpringButton href="#proyectos">{{ t.hero.work }}</SpringButton>
 					<SpringButton href="#contacto" color="ink">{{ t.hero.hello }}</SpringButton>

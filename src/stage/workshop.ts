@@ -158,18 +158,27 @@ class Workshop {
 
 	/** A still picture of a scene, to print it somewhere else. */
 	shoot(scene: THREE.Scene, camera: THREE.PerspectiveCamera, w: number, h: number) {
+		scene.environment = this.environment;
+		camera.aspect = w / h;
+		camera.updateProjectionMatrix();
+		return this.expose(w, h, () => this.renderer.render(scene, camera));
+	}
+
+	/** The same with something that knows how to paint itself, as big as it is asked to be. */
+	print(view: Required<Pick<View, 'paint'>>, w: number, h: number) {
+		return this.expose(w, h, () => view.paint(this.renderer, w, h));
+	}
+
+	private expose(w: number, h: number, paint: () => void) {
 		if (w > this.W || h > this.H) {
 			this.W = Math.max(this.W, w);
 			this.H = Math.max(this.H, h);
 			this.renderer.setSize(this.W, this.H, false);
 		}
-		scene.environment = this.environment;
-		camera.aspect = w / h;
-		camera.updateProjectionMatrix();
 		this.renderer.setViewport(0, 0, w, h);
 		this.renderer.setScissor(0, 0, w, h);
 		this.renderer.setScissorTest(true);
-		this.renderer.render(scene, camera);
+		paint();
 		const picture = document.createElement('canvas');
 		picture.width = w;
 		picture.height = h;

@@ -2,18 +2,19 @@
 
 > Ingeniero de software en Jaén, especializado en frontend y en Vue. Software engineer from Jaén, Spain, who specialises in frontend and Vue.
 
+Busca encargos de desarrollo web y charlas. Open for web projects and talks.
+
 - [Web en español](./): quién es, proyectos, experiencia, charlas y contacto.
 - [Website in English](./en/): the same, in English.
+- [Su CV en PDF / His CV as a PDF](./cv-dani-moya.pdf): dos páginas, en inglés. Two pages, in English.
 
 ## Proyectos / Projects
 
-- [gobernança](https://dmoyadev.github.io/gobernansa/): el programa del administrador de fincas y la app del vecino, en uno. The property manager's software and the neighbours' app, in one.
-- [lnx](https://lnx.dmoya.dev/): librería de componentes accesibles para Vue. Accessible component library for Vue.
-- [Multi-Inbox](https://multi-inbox.dmoya.dev/): extensión de Chrome que junta los correos de Gmail y Outlook en el panel lateral. Chrome extension that brings Gmail and Outlook mail into the side panel.
-- [Multi-Calendar](https://multi-calendar.dmoya.dev/): extensión de Chrome que junta varios calendarios de Google. Chrome extension that brings several Google calendars together.
-- [Tranvía de Jaén](https://tranviajaen.webya.es/): horarios, paradas y precios. Times, stops and fares of the Jaén tram.
-- [Even Ross](https://evenross.com/): la empresa que dirige Nadie. The company run by Nobody.
-- [Charlas / Talks](https://github.com/dmoyadev/talks): Vue, TypeScript y Slidev.
+<!--projects-->
+
+## Charlas / Talks
+
+- [Las diapositivas y el código / Slides and code](https://github.com/dmoyadev/talks): Vue, TypeScript y Slidev.
 
 ## Experiencia / Experience
 

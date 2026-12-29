@@ -3,6 +3,7 @@ import { type ComponentPublicInstance, nextTick, onBeforeMount, onBeforeUnmount,
 import type End from './components/EndSection.vue';
 import Hero from './components/HeroSection.vue';
 import Lab from './components/LabPanel.vue';
+import type Pack from './components/PackSection.vue';
 import SpeechBubble from './components/SpeechBubble.vue';
 import SpiralBinding from './components/SpiralBinding.vue';
 import Header from './components/TheHeader.vue';
@@ -11,9 +12,11 @@ import { LANG, type Lang, dictionaries } from './i18n';
 import { lynxOn } from './lib/lynx';
 import { model } from './lib/models';
 import { isFree } from './lib/room';
+import { homeUrl, ownsTheBar } from './lib/routes';
 import { bubble, hush, say, stage } from './lib/say';
 import { secrets } from './lib/secrets';
 import { inTurn, settled, unfold } from './lib/turns';
+import { type Sheet, receiveVisits, sheetView } from './lib/visit';
 import { awake } from './lib/wake';
 import { initCalm, isCalm } from './motion/calm';
 import { glideLinks, isGliding } from './motion/glide';
@@ -34,11 +37,13 @@ const TalksSection = inTurn(() => import('./components/TalksSection.vue'));
 const EndSection = inTurn(() => import('./components/EndSection.vue'));
 
 const hero = useTemplateRef<InstanceType<typeof Hero>>('hero');
-const pack = useTemplateRef<ComponentPublicInstance>('pack');
+const pack = useTemplateRef<InstanceType<typeof Pack>>('pack');
 const projects = useTemplateRef<ComponentPublicInstance>('projects');
 const work = useTemplateRef<InstanceType<typeof Work>>('work');
 const talks = useTemplateRef<ComponentPublicInstance>('talks');
 const end = useTemplateRef<InstanceType<typeof End>>('end');
+/** The page of a project, on top of everything else. */
+const sheet = useTemplateRef<ComponentPublicInstance & Sheet>('sheet');
 const canvas = useTemplateRef<HTMLCanvasElement>('canvas');
 const handle = useTemplateRef<HTMLButtonElement>('handle');
 const cleanups: (() => void)[] = [];
@@ -48,6 +53,19 @@ const whole = new Promise<void>((resolve) => {
 });
 const text = () => dictionaries[lang.value];
 const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k: string) => String(v[k] ?? ''));
+
+/** Each language has its own address, but only where the page owns the address bar. */
+function keepAddress() {
+	const address = sheet.value?.address(lang.value) ?? homeUrl(lang.value);
+	if (ownsTheBar() && location.pathname !== address) {
+		history.replaceState(history.state, '', address + location.hash);
+	}
+}
+/** Back from a project. */
+function comeBack() {
+	document.title = text().meta.title;
+	keepAddress();
+}
 
 async function change(to: Lang) {
 	await whole;
@@ -63,11 +81,9 @@ async function change(to: Lang) {
 	} catch {
 		/* private mode */
 	}
-	/* Each language has its own address, but only where the page owns the address bar */
-	if (window.top === window && /\/(en\/)?$/.test(location.pathname)) {
-		history.replaceState(null, '', (to === 'en' ? location.pathname.replace(/(en\/)?$/, 'en/') : location.pathname.replace(/en\/$/, '')) + location.hash);
-	}
+	keepAddress();
 	await nextTick();
+	sheet.value?.retitle();
 	/* Other words, other gaps: the loose springs have to look for their place again */
 	stage.value?.measure();
 	if (!isCalm()) {
@@ -75,16 +91,6 @@ async function change(to: Lang) {
 		void root.offsetWidth;
 		root.classList.add('is-switching');
 		setTimeout(() => root.classList.remove('is-switching'), 900);
-	}
-}
-
-/** d, a, n and i, in that order. */
-const song: number[] = [];
-function play(index: number) {
-	song.push(index);
-	if (song.slice(-4).join('') === '0123') {
-		secrets.find('song');
-		song.length = 0;
 	}
 }
 
@@ -100,7 +106,7 @@ function comment() {
 	let before = 0;
 	const timer = setInterval(() => {
 		const s = stage.value;
-		if (!s || document.hidden) {
+		if (!s || document.hidden || document.querySelector('dialog[open]')) {
 			return;
 		}
 		if (bubble.value?.passing && Math.abs(scrollY - from) > 170) {
@@ -136,9 +142,15 @@ function comment() {
 	return () => clearInterval(timer);
 }
 
+/** Some people look inside. There is something for them in the console of the browser, and it changes language too. */
+async function welcome() {
+	const { greet } = await import('./lib/hello');
+	watch(lang, to => greet(to, { card: async i => (await pack.value?.picture(i)) ?? null }), { immediate: true });
+}
+
 onBeforeMount(initCalm);
 onMounted(async () => {
-	cleanups.push(glideLinks());
+	cleanups.push(glideLinks(), receiveVisits(() => sheet.value));
 	unfold();
 	await whole;
 	secrets.load();
@@ -174,6 +186,7 @@ onMounted(async () => {
 		});
 	} catch {
 		document.documentElement.classList.add('no-webgl');
+		void welcome();
 		return;
 	}
 	const s = stage.value;
@@ -206,13 +219,9 @@ onMounted(async () => {
 			secrets.find('dizzy');
 		} else if (e.type === 'asleep') {
 			say('Zzz…', { seconds: 6 });
-			secrets.find('asleep');
 		} else if (e.type === 'awake') {
 			say(b.awake);
-		} else if (e.type === 'letter') {
-			play(e.index);
 		} else if (e.type === 'poke') {
-			play(3);
 			sound.pluck(6);
 		} else if (e.type === 'cat') {
 			if (!secrets.pet('orange') && !secrets.found.value.includes('cats')) {
@@ -245,6 +254,7 @@ onMounted(async () => {
 	}, 1700);
 	s.arriveCat(await model('orange'));
 	s.dress(await model('scarf'));
+	void welcome();
 });
 onBeforeUnmount(() => {
 	for (const run of cleanups) {
@@ -272,4 +282,5 @@ onBeforeUnmount(() => {
 	<canvas ref="canvas" class="stage" aria-hidden="true" />
 	<button ref="handle" type="button" class="grip" data-mode="hero" :aria-label="dictionaries[lang].hero.head" />
 	<SpeechBubble />
+	<component :is="sheetView" v-if="sheetView" ref="sheet" @language="change" @closed="comeBack" />
 </template>
