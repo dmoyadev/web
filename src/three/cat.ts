@@ -4,10 +4,9 @@ import { toGeometry } from './mascot';
 import { type CatKind, type CatMeshes, EYES } from './models/cat';
 import { Spring } from '../motion/spring';
 
-/** The coat of a cat. Black fur has to stay black, so the calico takes much less shine than the orange one. */
+/** Black fur has to stay black, so the calico gets much less shine. */
 export const furry = (kind: CatKind) => new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.7, sheen: kind === 'calico' ? 0.06 : 0.4, sheenRoughness: 0.55, sheenColor: new THREE.Color('#ffd9a8'), envMapIntensity: 0.85, specularIntensity: kind === 'calico' ? 0.4 : 1 });
 
-/** The head of one of the cats. It follows the pointer, blinks and lets you pet it. */
 export class Cat {
 	readonly group = new THREE.Group();
 	private readonly tufts: THREE.Mesh;
@@ -26,7 +25,7 @@ export class Cat {
 	constructor(meshes: CatMeshes) {
 		const isWild = meshes.kind === 'lynx';
 		const coat = furry(meshes.kind);
-		/* A bit of light of its own, like his face */
+		/* Some light of its own, like his face */
 		coat.onBeforeCompile = (shader) => {
 			shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * 0.16 * uAwake;').replace('#include <common>', '#include <common>\nuniform float uAwake;');
 			shader.uniforms.uAwake = this.awake;
@@ -45,7 +44,7 @@ export class Cat {
 			eye.rotation.set(-0.06, side * 0.42, side * -0.06);
 			this.group.add(eye);
 		}
-		/* The mouth of every cat ever drawn */
+		/* Mouth */
 		const line = new THREE.MeshStandardMaterial({ color: '#4a1f1a', roughness: 0.5 });
 		const white = new THREE.MeshStandardMaterial({ color: '#fff6ea', roughness: 0.4 });
 		for (const side of [-1, 1]) {
@@ -58,7 +57,7 @@ export class Cat {
 			]);
 			this.group.add(new THREE.Mesh(new THREE.TubeGeometry(path, 14, 0.016, 6), line));
 			if (isWild) {
-				/* The line of the eye goes on a bit, outwards and up */
+				/* The eyeliner goes on a bit, outwards and up */
 				const flick = new THREE.CatmullRomCurve3([
 					new THREE.Vector3(side * 0.575, 0.13, 0.665),
 					new THREE.Vector3(side * 0.67, 0.19, 0.61),
@@ -79,7 +78,7 @@ export class Cat {
 		}
 	}
 
-	/** Tufts on the ears, only for whoever has earned the lynx eyes. */
+	/** Ear tufts. */
 	lynx(on: boolean) {
 		this.tufts.visible = on;
 	}
@@ -94,7 +93,7 @@ export class Cat {
 		this.awake.value = 1 - amount;
 	}
 
-	/** Eyes shut from the start. */
+	/** Starts asleep. */
 	nap() {
 		this.asleep = true;
 		this.open.jump(1);
@@ -105,7 +104,6 @@ export class Cat {
 		this.asleep = on;
 	}
 
-	/** Eyes shut, happy. */
 	purr(seconds = 1.2) {
 		this.meow = seconds;
 	}

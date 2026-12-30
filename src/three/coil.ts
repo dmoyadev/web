@@ -1,17 +1,16 @@
 import * as THREE from 'three';
 
 /**
- * A spring bent along any curve. The wire is a tube that turns around a centreline, and everything happens in the
- * vertex shader: JavaScript only moves a handful of points and says how far each part has slid along the wire.
- *
- * The wire keeps its length, as in a real spring: when it is pulled it gets thinner, and when it is squashed, fatter.
+ * A spring bent along any curve. It's a tube around a centreline, done in the vertex shader: JS only moves a few points and says
+ * how far each part has slid along the wire.
+ * The wire keeps its length, so it gets thinner when it's pulled and fatter when it's squashed.
  */
 export const POINTS = 16;
 export const SLIDES = 24;
 
 export interface CoilOptions {
 	turns: number;
-	/** Radius of the coil and of the wire, in world units. */
+	/** Of the coil and of the wire, in world units. */
 	radius: number;
 	wire: number;
 	color: THREE.ColorRepresentation;
@@ -70,7 +69,7 @@ const PARS = /* glsl */`
 	void coilVertex() {
 		float t = coil.x;
 		float s = t + slideAt(t);
-		/* Flames end in a point; the rest of the springs do not */
+		/* Flames end in a point */
 		float thin = uTaper > 0.0 ? pow(max(1.0 - s, 0.0), uTaper) : 1.0;
 		float R = uRadius * (uTaper > 0.0 ? thin * (0.55 + 2.3 * s * thin) + 0.03 : 1.0);
 		float wire = uWire * (uTaper > 0.0 ? 0.42 + 0.58 * thin : 1.0);
@@ -100,7 +99,7 @@ const PARS = /* glsl */`
 
 const drawer = new Map<string, THREE.BufferGeometry>();
 
-/** Tube grid in (along, around, cap) space. Shared by every coil with the same resolution. */
+/** (along, around, cap) grid, shared by all the coils with the same resolution. */
 function wireGeometry(segments: number, sides: number) {
 	const key = `${segments}/${sides}`;
 	const kept = drawer.get(key);
@@ -172,7 +171,7 @@ export class Coil {
 				.replace('#include <common>', `#include <common>\n${PARS}`)
 				.replace('#include <beginnormal_vertex>', 'coilVertex();\nvec3 objectNormal = coilNormal;')
 				.replace('#include <begin_vertex>', 'vec3 transformed = coilPosition;');
-			/* The back of each turn sits in the shade of the front: cheap, and it makes the letters readable */
+			/* Shades the back of each turn. Cheap, and the letters are easier to read */
 			shader.fragmentShader = shader.fragmentShader
 				.replace('#include <common>', '#include <common>\nuniform float uShade;\nvarying float vBack;\nvarying float vAlong;')
 				.replace('#include <color_fragment>', '#include <color_fragment>\nfloat shade = mix(1.0 - uShade, 1.0, smoothstep(-0.9, 0.35, vBack));\ndiffuseColor.rgb *= shade;')
@@ -183,7 +182,7 @@ export class Coil {
 		this.mesh.frustumCulled = false;
 	}
 
-	/** Makes it end in a point, like a flame. */
+	/** Makes it end in a point. */
 	taper(power: number) {
 		this.uniforms.uTaper.value = power;
 	}
@@ -193,7 +192,7 @@ export class Coil {
 	}
 }
 
-/** Spreads a path of any number of points into evenly spaced ones, so every turn takes the same room. */
+/** Resamples a path into evenly spaced points. */
 export function resample(path: THREE.Vector3[], count = POINTS): THREE.Vector3[] {
 	const curve = new THREE.CatmullRomCurve3(path, false, 'centripetal');
 	curve.arcLengthDivisions = 400;
@@ -203,7 +202,7 @@ export function resample(path: THREE.Vector3[], count = POINTS): THREE.Vector3[]
 const dense = Array.from({ length: 49 }, () => new THREE.Vector3());
 const lengths = new Float32Array(dense.length);
 
-/** Bends a coil along a cubic Bézier, with the points evenly spaced. Runs on every frame, so it makes no garbage. */
+/** Along a cubic Bézier, evenly spaced. Runs on every frame, so it doesn't allocate. */
 export function bend(points: THREE.Vector3[], a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3) {
 	const n = dense.length - 1;
 	for (let i = 0; i <= n; i++) {

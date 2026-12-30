@@ -1,0 +1,67 @@
+@font-face {
+	font-family: 'Tilt Warp';
+	src: url('../../assets/fonts/tilt-warp.woff2') format('woff2');
+	font-display: swap;
+}
+
+/* latin-ext, only for the names that visitors write */
+@font-face {
+	font-family: 'Tilt Warp';
+	src: url('../../assets/fonts/tilt-warp-names.woff2') format('woff2');
+	font-display: swap;
+	unicode-range:
+		U+C0, U+C2-C6, U+C8, U+CA-CC, U+CE-D0, U+D2, U+D4-D6, U+D8, U+D9, U+DB, U+DD, U+DE, U+E0, U+E2-E6, U+E8, U+EA-EC, U+EE-F0,
+		U+F2, U+F4-F6, U+F8, U+F9, U+FB, U+FD-FF;
+}
+
+@font-face {
+	font-family: 'Tilt Warp';
+	src: url('../../assets/fonts/tilt-warp-names-ext.woff2') format('woff2');
+	font-display: swap;
+	unicode-range: U+100-24F;
+}
+
+@font-face {
+	font-family: 'Tilt Prism';
+	src: url('../../assets/fonts/tilt-prism.woff2') format('woff2');
+	font-display: swap;
+}
+
+@font-face {
+	font-family: 'Recursive';
+	src: url('../../assets/fonts/recursive.woff2') format('woff2');
+	font-weight: 400 800;
+	font-display: swap;
+}
+
+/* System fonts stretched to the size of the two above, so nothing moves when they load */
+@font-face {
+	font-family: 'Tilt Warp Meanwhile';
+	src: local('Arial'), local('Roboto'), local('Helvetica Neue'), local('Liberation Sans');
+	size-adjust: 105.8%;
+	ascent-override: 93.6%;
+	descent-override: 25.7%;
+	line-gap-override: 0%;
+}
+
+@font-face {
+	font-family: 'Recursive Meanwhile';
+	src: local('Arial'), local('Roboto'), local('Helvetica Neue'), local('Liberation Sans');
+	font-weight: 400 500;
+	size-adjust: 112.3%;
+	ascent-override: 84.6%;
+	descent-override: 22.3%;
+	line-gap-override: 0%;
+}
+
+@font-face {
+	font-family: 'Recursive Meanwhile';
+	src:
+		local('Arial Bold'), local('Arial-BoldMT'), local('Roboto Bold'), local('Roboto-Bold'), local('Helvetica Neue Bold'),
+		local('Liberation Sans Bold');
+	font-weight: 600 800;
+	size-adjust: 103.6%;
+	ascent-override: 91.7%;
+	descent-override: 24.1%;
+	line-gap-override: 0%;
+}

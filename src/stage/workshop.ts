@@ -1,26 +1,26 @@
 import * as THREE from 'three';
-import { sight } from '../lib/sight';
+import { sight } from '../lib/loading/sight';
 import { studio } from '../three/studio';
 import { onFrame } from '../motion/frame';
 
 /**
- * A single WebGL renderer for every small 3D picture on the page. Each one is a plain 2D canvas that moves with its
- * card, and gets a copy of what the workshop renders for it, only while it is on screen.
+ * One WebGL renderer for all the small 3D pictures. Each one is a 2D canvas that gets a copy of its render, only while it's on
+ * screen.
  */
 export interface View {
 	canvas: HTMLCanvasElement;
 	scene: THREE.Scene;
 	camera: THREE.PerspectiveCamera;
-	/** Return false when there is nothing new to paint. */
+	/** Return false when there's nothing new to paint. */
 	update: (dt: number, time: number) => boolean | void;
-	/** Drawn with the 2D context, behind the 3D. */
+	/** 2D drawing behind the 3D. */
 	under?: (ctx: CanvasRenderingContext2D, w: number, h: number) => void;
 	resized?: (w: number, h: number) => void;
-	/** For those that need more than one pass. The part of the canvas it can use is already set. */
+	/** For more than one pass. The viewport is already set. */
 	paint?: (renderer: THREE.WebGLRenderer, w: number, h: number) => void;
-	/** Whether it is only wire. */
+	/** Wireframe. */
 	bare?: boolean;
-	/** The most pixels it can take. */
+	/** Maximum number of pixels. */
 	limit?: number;
 }
 
@@ -33,7 +33,7 @@ interface Slot {
 	fresh: boolean;
 }
 
-/** How many frames in a row it looks at before deciding anything. */
+/** Frames to measure before deciding anything. */
 const SAMPLE = 40;
 
 class Workshop {
@@ -48,7 +48,7 @@ class Workshop {
 	private lynx = false;
 	private time = 0;
 	private only: ((view: View) => boolean) | null = null;
-	/** How sharp everything is. It only goes down if the machine cannot keep up. */
+	/** Resolution factor. It only goes down if the device can't keep up. */
 	private quality = 1;
 	private readonly pace = { last: 0, sum: 0, count: 0, before: 0, settled: false };
 
@@ -77,7 +77,6 @@ class Workshop {
 		});
 	}
 
-	/** Lynx eyes: everything becomes a wire frame. */
 	setLynx(on: boolean) {
 		this.lynx = on;
 		for (const { view } of this.slots) {
@@ -97,7 +96,6 @@ class Workshop {
 	private fit(slot: Slot) {
 		const { canvas, camera, limit = Infinity } = slot.view;
 		if (!canvas.clientWidth || !canvas.clientHeight) {
-			/* It is hidden, but it will come back */
 			return;
 		}
 		const ratio = Math.min(devicePixelRatio || 1, 2, Math.sqrt(limit / (canvas.clientWidth * canvas.clientHeight))) * this.quality;
@@ -119,12 +117,12 @@ class Workshop {
 		}
 	}
 
-	/** While something covers the page, only what is in front gets painted. */
+	/** Paints only these while something covers the page. */
 	focus(only: ((view: View) => boolean) | null) {
 		this.only = only;
 	}
 
-	/** One frame right now, so that nothing is blank when it appears. */
+	/** Paints one frame right now, so it isn't blank when it appears. */
 	paint(view: View) {
 		const slot = [...this.slots].find(s => s.view === view);
 		if (slot) {
@@ -134,7 +132,7 @@ class Workshop {
 		}
 	}
 
-	/** Gets everything in a scene ready, so that the first time it is seen nothing stops. */
+	/** Compiles the shaders ahead of time. */
 	async warm(scene: THREE.Scene, camera: THREE.Camera) {
 		scene.environment = this.environment;
 		if (this.renderer.extensions.has('KHR_parallel_shader_compile')) {
@@ -144,7 +142,6 @@ class Workshop {
 		}
 	}
 
-	/** Back to the size it needs. */
 	trim() {
 		const slots = [...this.slots];
 		const w = Math.max(1, ...slots.map(s => s.w));
@@ -156,7 +153,7 @@ class Workshop {
 		}
 	}
 
-	/** A still picture of a scene, to print it somewhere else. */
+	/** Still picture of a scene. */
 	shoot(scene: THREE.Scene, camera: THREE.PerspectiveCamera, w: number, h: number) {
 		scene.environment = this.environment;
 		camera.aspect = w / h;
@@ -164,7 +161,7 @@ class Workshop {
 		return this.expose(w, h, () => this.renderer.render(scene, camera));
 	}
 
-	/** The same with something that knows how to paint itself, as big as it is asked to be. */
+	/** Same for views with their own `paint`, at any size. */
 	print(view: Required<Pick<View, 'paint'>>, w: number, h: number) {
 		return this.expose(w, h, () => view.paint(this.renderer, w, h));
 	}
@@ -215,7 +212,7 @@ class Workshop {
 		}
 	}
 
-	/** Smooth comes before sharp. If less detail does not help, the slow one is something else and the detail comes back. */
+	/** Lowers the resolution when it's slow. If that doesn't help, something else is slow, so it goes back up. */
 	private keepUp() {
 		const { pace } = this;
 		const now = performance.now();
@@ -287,7 +284,7 @@ export function wire(scene: THREE.Object3D, on: boolean) {
 
 let shared: Workshop | null | undefined;
 
-/** Null when the browser cannot do WebGL. */
+/** Null without WebGL. */
 export function workshop() {
 	if (shared === undefined) {
 		try {

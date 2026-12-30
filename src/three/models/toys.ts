@@ -2,10 +2,7 @@ import { type Sdf, box, capsule, chain, cylinder, ellipsoid, extrude, intersect,
 import { type MeshData, linear, mesh } from '../mesher';
 import { buildCat } from './cat';
 
-/**
- * The toys of the project cards. All of them ride on a spring, like the ones in playgrounds.
- * Units: a toy is about 2 wide, and it sits on y = 0.
- */
+/** Toys of the project cards. About 2 units wide, sitting on y = 0. */
 export type Parts = Record<string, MeshData>;
 
 const INK = '#17181a';
@@ -14,7 +11,7 @@ const YELLOW = '#ffe93b';
 const PINK = '#ff4fcf';
 const GREEN = '#5ff03e';
 const BLUE = '#3ea6ff';
-/** The blue of Multi-Inbox, the one in its icon. */
+/** The one in the icon of Multi-Inbox. */
 const MAIL = '#0058f2';
 
 export interface PartSpec {
@@ -23,7 +20,7 @@ export interface PartSpec {
 	max: [number, number, number];
 	color: string | ((x: number, y: number, z: number) => readonly [number, number, number]);
 	cell?: number;
-	/** Modelled at the origin and placed later, so the rest of the toy must not cast shade on it. */
+	/** Modelled at the origin and placed later, so the rest of the toy shouldn't cast shade on it. */
 	loose?: boolean;
 }
 
@@ -35,12 +32,12 @@ export function sculpt(parts: Record<string, PartSpec>, quality: number, scene?:
 	}));
 }
 
-/** Rounded corners for the meeting of two edges, in 2D or in 3D. */
+/** Rounded corners where two edges meet, in 2D or in 3D. */
 const smax = (a: number, b: number, k: number) => {
 	const h = Math.max(k - Math.abs(a - b), 0) / k;
 	return Math.max(a, b) + h * h * k * 0.25;
 };
-/** The outline of a rectangle with round corners. */
+/** Rectangle with round corners. */
 const plate = (cx: number, cy: number, hx: number, hy: number, r: number) => (x: number, y: number) => {
 	const qx = Math.abs(x - cx) - hx + r;
 	const qy = Math.abs(y - cy) - hy + r;
@@ -48,8 +45,7 @@ const plate = (cx: number, cy: number, hx: number, hy: number, r: number) => (x:
 };
 
 /**
- * lnx: a switch as big as a bench, and behind it the lynx of its docs, peeking over the edge with both paws on top.
- * His head is the one of the cats with another coat, and it goes apart.
+ * lnx: a switch, with the lynx of its docs peeking over it. The head is the one of the cats with another coat, and it's separate.
  */
 export function lynx(q: number): Parts {
 	const bar = extrude(plate(0, 0.5, 1.2, 0.5, 0.5), 0, 0.36, 0.17);
@@ -69,19 +65,16 @@ export function lynx(q: number): Parts {
 	};
 }
 
-/**
- * Multi-Inbox: its real icon, inflated. A blue envelope with white seams and a letter with a tick peeking out.
- * The letter goes apart, so that it can jump, and its middle is at the origin.
- */
+/** Multi-Inbox: its icon, inflated. The letter is separate so it can jump, and it's centred at the origin. */
 export function mail(q: number): Parts {
-	/* How far a point is from the mouth of the envelope, a V with a round tip. Negative is envelope */
+	/* Distance to the mouth of the envelope, a V with a round tip. Negative is envelope */
 	const mouth = (x: number, y: number) => (y - 0.55 - 0.66 * (Math.hypot(x, 0.06) - 0.06)) / 1.2;
-	/* From the seams: negative is the bottom fold, positive the ones on the sides */
+	/* Distance to the seams: negative is the bottom fold, positive the ones on the sides */
 	const seam = (x: number, y: number) => (Math.abs(x) - 0.95) * 0.826 + y * 0.564;
 	const outline = plate(0, 0.76, 1.12, 0.76, 0.17);
 	const back = subtract(
 		extrude(outline, 0, 0.28, 0.1),
-		/* Room for the letters, and the front wall ends where the mouth says */
+		/* Room for the letters. The front wall ends at the mouth */
 		box(0, 1.16, 0.01, 0.99, 1, 0.135, 0.05),
 		(x, y, z) => Math.max(-mouth(x, y) - 0.05, 0.02 - z),
 	);
@@ -101,7 +94,7 @@ export function mail(q: number): Parts {
 	}, q, union(back, side, bottom));
 }
 
-/** gobernança: a block of flats. The windows are apart, so the lights can go on and off. */
+/** gobernança: the windows are separate, to turn their lights on and off. */
 export function flats(q: number): Parts {
 	const tower = box(0, 1.2, 0, 0.78, 1.2, 0.56, 0.16);
 	const roof = box(0, 2.42, 0, 0.88, 0.1, 0.66, 0.07);
@@ -120,7 +113,7 @@ export function flats(q: number): Parts {
 	}, q);
 }
 
-/** Even Ross: whoever is wearing this is not there. */
+/** Even Ross: a hat, glasses and a moustache with nobody inside. */
 export function nobody(q: number): Parts {
 	const brim = ellipsoid(0, 0, 0, 1.0, 0.09, 0.86);
 	const crown = smoothUnion(0.12, ellipsoid(0, 0.3, 0, 0.62, 0.5, 0.58), cylinder('y', [0, 0.14, 0], 0.62, 0.14, 0.08));
@@ -141,7 +134,6 @@ export function nobody(q: number): Parts {
 	}, q);
 }
 
-/** The tram, ding ding. */
 export function tram(q: number): Parts {
 	const shell = box(0, 0.98, 0, 1.38, 0.74, 0.54, 0.26);
 	const windows = union(
@@ -171,7 +163,7 @@ export function tram(q: number): Parts {
 	}, q);
 }
 
-/** Multi-Calendar: a desk calendar. The sheets are apart, because they turn. */
+/** Multi-Calendar: the sheets are separate because they turn. */
 export function calendar(q: number): Parts {
 	const back = box(0, 0.86, -0.06, 0.98, 0.86, 0.16, 0.13);
 	const foot = box(0, 0.12, 0.02, 1.08, 0.13, 0.42, 0.1);
@@ -182,7 +174,7 @@ export function calendar(q: number): Parts {
 	}, q, union(back, foot, bar));
 }
 
-/** iArtistsOnTheWay: the microphone of a stage. */
+/** iArtistsOnTheWay. */
 export function mic(q: number): Parts {
 	const HEAD = 2.2;
 	const weave = (x: number, y: number, z: number) => {
@@ -202,10 +194,10 @@ export function mic(q: number): Parts {
 	}, q);
 }
 
-/** PayTKS: a few coins and a big one standing on top, with a currency on each side. */
+/** PayTKS: the big one has a currency on each side. */
 export function coins(q: number): Parts {
 	const flat = ([[0.04, 0.16, 0], [-0.07, 0.45, 0.04], [0.05, 0.74, -0.03]] as const).map(c => cylinder('y', c, 0.82, 0.13, 0.05));
-	/* Ridges, as on the edge of any coin */
+	/* Ridges on the edge */
 	const ridges = (x: number, z: number) => 0.012 * Math.cos(Math.atan2(z, x) * 40);
 	const pile: Sdf = (x, y, z) => union(...flat)(x, y, z) + ridges(x, z);
 	const rim: Sdf = (x, y, z) => cylinder('z', [0, 0, 0], 0.98, 0.14, 0.06)(x, y, z) + ridges(x, y);
@@ -233,9 +225,9 @@ export function coins(q: number): Parts {
 	}, q);
 }
 
-/** Buidify: bricks. The whole ones and the halves of the ends, which the stage puts one on top of another. */
+/** Buidify: whole bricks and the halves for the ends. The stage stacks them. */
 export function bricks(q: number): Parts {
-	/* A dent on the face, like the ones that come out of a mould */
+	/* Dent on the face */
 	const brick = (half: number) => subtract(box(0, 0, 0, half, 0.24, 0.42, 0.07), box(0, 0, 0.45, half - 0.13, 0.11, 0.07, 0.05));
 	return sculpt({
 		whole: { loose: true, shape: brick(0.56), min: [-0.6, -0.28, -0.46], max: [0.6, 0.28, 0.46], color: '#ffffff', cell: 0.036 },
@@ -244,7 +236,7 @@ export function bricks(q: number): Parts {
 	}, q);
 }
 
-/** GeScout: a tent with a light inside, on its piece of ground. */
+/** GeScout. */
 export function tent(q: number): Parts {
 	/* Two sheets leaning on each other, open at the front */
 	const roof = extrude((x, y) => Math.max(Math.abs(x) * 0.84 + (y - 1.86) * 0.54, 0.16 - y), 0, 0.98, 0.05);
@@ -262,7 +254,7 @@ export function tent(q: number): Parts {
 	}, q, union(cloth, poles, ground));
 }
 
-/** The bottom of every toy: a plate and the collar where the spring grips. */
+/** Base of every toy: a plate, and the collar for the spring. */
 export function stand(q: number): Parts {
 	return sculpt({
 		plate: { loose: true, shape: smoothUnion(0.06, cylinder('y', [0, 0, 0], 0.92, 0.07, 0.05), cylinder('y', [0, 0.09, 0], 0.46, 0.07, 0.04)), min: [-1, -0.1, -1], max: [1, 0.2, 1], color: INK },

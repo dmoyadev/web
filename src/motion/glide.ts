@@ -1,13 +1,9 @@
 import { isCalm } from './calm';
 
-/**
- * Smooth scroll for the links inside the page. It slows down before it arrives, takes longer for longer trips, and lets
- * go as soon as somebody touches the wheel. Dani's head runs along the rail with it.
- */
+/** Smooth scroll for the links inside the page. The wheel cancels it. */
 let handle = 0;
 let stopListening: (() => void) | undefined;
 
-/** True while the page is taking somebody somewhere. */
 export const isGliding = () => handle !== 0;
 
 export function stopGlide() {
@@ -42,9 +38,8 @@ export function glideTo(el: HTMLElement, done?: () => void) {
 	stopListening = () => events.forEach(e => removeEventListener(e, stopGlide));
 	const step = (now: number) => {
 		const t = Math.min(1, Math.max(0, (now - start) / length));
-		/* Quick to leave and slow to arrive */
 		const ease = 1 - (1 - t ** 1.8) ** 3;
-		/* The target is measured again on every frame, in case the page changes size on the way */
+		/* Measured on every frame, in case the page changes size on the way */
 		scrollTo({ top: from + (place(el) - from) * ease, behavior: 'instant' });
 		if (t < 1) {
 			handle = requestAnimationFrame(step);
@@ -56,7 +51,7 @@ export function glideTo(el: HTMLElement, done?: () => void) {
 	handle = requestAnimationFrame(step);
 }
 
-/** Every link that starts with # glides, and the focus goes along so the keyboard carries on from there. */
+/** Moves the focus too. */
 export function glideLinks() {
 	const click = (e: MouseEvent) => {
 		if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {

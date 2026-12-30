@@ -1,6 +1,6 @@
 import { says } from './slides';
 
-/** The slides of each talk, in pictures. Nothing is loaded until somebody plays it. */
+/** Only the URLs, the images load when a talk is played. */
 const files = import.meta.glob<string>('../assets/slides/*.webp', { eager: true, query: '?url', import: 'default' });
 
 export interface Slide {

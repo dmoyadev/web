@@ -2,26 +2,22 @@ import { type Sdf, box, capsule, cylinder, ellipsoid, extrude, lock, mirrorX, mi
 import { linear } from '../mesher';
 import { type Parts, sculpt } from './toys';
 
-/** Everything that is not a toy: what the cards show, and what there is at the camp. */
+/** Models for the cards and the camp. */
 const YELLOW = '#ffe93b';
 const WOOD = linear('#8a5a34');
 const BARK = linear('#5b3820');
 const CUT = linear('#e3b27c');
-/* The colours of the San Bartolomé scout group, bottle green and red, a bit brighter so they can be seen by the fire */
+/* Colours of the San Bartolomé scout group, a bit brighter to be seen by the fire */
 const GREEN = linear('#12603f');
 const RED = linear('#d3222f');
 
 type Rgb = readonly [number, number, number];
 const blend = (a: Rgb, b: Rgb, t: number): [number, number, number] => [mix(a[0], b[0], t), mix(a[1], b[1], t), mix(a[2], b[2], t)];
 
-/**
- * The neckerchief of his scout group: a red triangle and a green one rolled up together, so the two colours go round each
- * other like in a rope. It is modelled around his neck, in the units of his head, with the roll, the ring that holds it
- * and the two ends.
- */
+/** Scout neckerchief, in head units: a red strand and a green one twisted together, the ring and the two ends. */
 const PITCH = 0.7;
 
-/** Two strands that go round a curve. Tells the distance to them, and which one is closest: above 0 the red, below the green. */
+/** Two strands around a curve. Returns the distance to them and which one is closest: above 0 the red, below the green. */
 function rope(points: readonly (readonly [number, number, number, number])[], thin = 1) {
 	const n = points.length - 1;
 	const spans = Array.from({ length: n }, (_, i) => [0, 1, 2, 3].map((axis) => {
@@ -43,7 +39,7 @@ function rope(points: readonly (readonly [number, number, number, number])[], th
 			e[axis] = 2 * s[2] + 6 * s[3] * t;
 		});
 	};
-	/* How long the curve is up to each point */
+	/* Length of the curve up to each point */
 	const STEPS = 16;
 	const long = [0];
 	const probes = Array.from({ length: n * STEPS + 1 }, (_, j) => {
@@ -76,7 +72,7 @@ function rope(points: readonly (readonly [number, number, number, number])[], th
 		const [qx, qy, qz] = [x - c[0]!, y - c[1]!, z - c[2]!];
 		const l = Math.hypot(d[0]!, d[1]!, d[2]!);
 		const [tx, ty, tz] = [d[0]! / l, d[1]! / l, d[2]! / l];
-		/* The angle around the curve, measured from the vertical */
+		/* Angle around the curve, from the vertical */
 		const flat = Math.hypot(tx, tz) || 1e-6;
 		const up = (-tx * ty * qx + flat * flat * qy - ty * tz * qz) / flat;
 		const side = (tz * qx - tx * qz) / flat;
@@ -101,7 +97,7 @@ export function scarf(q: number): Parts {
 			color: (x, y, z) => {
 				const a = arm(Math.abs(x), y, z);
 				const b = end(Math.abs(x), y, z);
-				/* Not mirrored: the colour that is on top on one side is below on the other one */
+				/* Not mirrored: the colour on top on one side is below on the other */
 				return blend(GREEN, RED, smoothstep(-0.14, 0.14, (a[0] < b[0] ? a : b)[1] * (x < 0 ? -1 : 1)));
 			},
 		},
@@ -109,7 +105,7 @@ export function scarf(q: number): Parts {
 	}, q, union(cloth, ring));
 }
 
-/** A fleur-de-lis drawn from scratch: one leaf in the middle, two that curl away and a band to hold them. */
+/** Fleur-de-lis: one leaf in the middle, two that curl away and a band. */
 const lisShape: Sdf = (() => {
 	const flat = 1.7;
 	const middle = lock([[0, -0.12, 0, 0.07], [0, 0.3, 0, 0.2], [0, 0.72, 0, 0.15], [0, 1.1, 0, 0.015]]);
@@ -125,7 +121,7 @@ export function lis(q: number): Parts {
 	return sculpt({ lis: { shape: lisShape, min: [-1, -0.86, -0.2], max: [1, 1.18, 0.2], color: YELLOW, cell: 0.03 } }, q);
 }
 
-/** A mortarboard, for the degree. The tassel is apart, because it swings. */
+/** Mortarboard. The tassel is separate because it swings. */
 export function cap(q: number): Parts {
 	const board = rotate(box(0, 0.36, 0, 0.98, 0.045, 0.98, 0.04), [0, 0.36, 0], 0, Math.PI / 4, 0);
 	const skull: Sdf = smoothUnion(0.03, cylinder('y', [0, 0.06, 0], 0.66, 0.26, 0.06), cylinder('y', [0, -0.16, 0], 0.69, 0.07, 0.04));
@@ -137,13 +133,12 @@ export function cap(q: number): Parts {
 	}, q);
 }
 
-/** A speech bubble. White, to be painted later. */
+/** White, painted later. */
 export function balloon(q: number): Parts {
 	const body = smoothUnion(0.08, box(0, 0, 0, 0.62, 0.48, 0.2, 0.2), lock([[-0.2, -0.36, 0, 0.16], [-0.3, -0.58, 0, 0.09], [-0.42, -0.74, 0, 0.015]]));
 	return sculpt({ body: { shape: body, min: [-0.7, -0.82, -0.26], max: [0.7, 0.54, 0.26], color: '#ffffff', cell: 0.036 } }, q);
 }
 
-/** The camp: logs in a ring of stones, a tent and a post to hang things from. */
 export function camp(q: number): Parts {
 	const log = (a: readonly [number, number, number], b: readonly [number, number, number]): Sdf => {
 		const inside = capsule(a, b, 0.13, 0.115);
@@ -167,7 +162,7 @@ export function camp(q: number): Parts {
 		const r = 0.14 + 0.05 * Math.sin(i * 5.3);
 		return ellipsoid(Math.cos(a) * 1.02, r * 0.42, Math.sin(a) * 0.98, r * 1.25, r, r * 1.1);
 	}));
-	/* Two sheets of canvas leaning on each other, open at the front */
+	/* Two sheets leaning on each other, open at the front */
 	const roof = extrude((x, y) => Math.max(Math.abs(x) * 0.84 + (y - 1.62) * 0.54, -y) , 0, 1.25, 0.05);
 	const inside = extrude((x, y) => Math.max(Math.abs(x) * 0.84 + (y - 1.5) * 0.54, -y - 1), 0.4, 1.3, 0.02);
 	const tent = subtract(roof, inside);

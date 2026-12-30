@@ -1,9 +1,6 @@
 import * as THREE from 'three';
 
-/**
- * Letters as single strokes, to bend springs along them. x-height is 1 and the baseline sits at 0.
- * Each glyph has one or more strokes; `advance` is its width without side bearings.
- */
+/** Letters as single strokes. x-height is 1 and the baseline is at 0. `advance` is the width without side bearings. */
 export interface Glyph {
 	advance: number;
 	strokes: [number, number][][];
@@ -20,7 +17,7 @@ export const glyphs: Record<string, Glyph> = {
 	a: { advance: 0.9, strokes: [[[0.84, 1.06], [0.84, 0.8], [0.84, 0.46], ...arc(0.44, 0.46, 0.4, 0.46, 0, -90, 6).slice(1), ...arc(0.44, 0.5, 0.42, 0.5, -90, -312, 14).slice(1)]] },
 	n: { advance: 0.88, strokes: [[[0.03, 0], [0.03, 0.3], [0.03, 0.56], ...arc(0.44, 0.56, 0.41, 0.44, 180, 0, 12).slice(1), [0.85, 0.3], [0.85, 0]]] },
 	i: { advance: 0.3, strokes: [[[0.15, 0], [0.15, 0.5], [0.15, 1]]] },
-	/* The opening mark, whose dot is somebody else's head */
+	/* Without its dot, because a head goes there */
 	'¡': { advance: 0.3, strokes: [[[0.15, -0.5], [0.15, 0], [0.15, 0.52]]] },
 	4: { advance: 0.98, strokes: [[[0.72, 0], [0.72, 0.5], [0.72, 1.1], [0.72, 1.62], [0.6, 1.56], [0.32, 1.06], [0.06, 0.58], [0.1, 0.44], [0.4, 0.42], [0.98, 0.42]]] },
 	0: { advance: 1, strokes: [arc(0.5, 0.81, 0.46, 0.81, 100, 455, 22)] },

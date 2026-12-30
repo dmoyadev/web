@@ -1,8 +1,8 @@
 import { type Sdf, type Vec3, gradient } from './sdf';
 
 /**
- * From formula to triangles, with "surface nets": one vertex per grid cell the surface crosses, then every vertex is
- * pushed onto the exact surface. Cells far from the surface are skipped in blocks, so a head takes milliseconds.
+ * Surface nets: one vertex per grid cell the surface crosses, then every vertex is pushed onto the exact surface. Cells far from
+ * it are skipped in blocks, so a head takes milliseconds.
  */
 export interface MeshData {
 	position: Float32Array;
@@ -23,7 +23,7 @@ export interface Part {
 
 const BLOCK = 6;
 
-/** `scene` is everything around the part: it darkens the corners (ambient occlusion baked in the vertex colours). */
+/** `scene` is everything around the part, for the ambient occlusion baked in the vertex colours. */
 export function mesh(part: Part, scene: Sdf = part.shape, occlusion = 0.9): MeshData {
 	const { shape, cell: h } = part;
 	const [x0, y0, z0] = [part.min[0] - h, part.min[1] - h, part.min[2] - h];
@@ -171,7 +171,7 @@ export function mesh(part: Part, scene: Sdf = part.shape, occlusion = 0.9): Mesh
 		normal[v * 3] = g[0];
 		normal[v * 3 + 1] = g[1];
 		normal[v * 3 + 2] = g[2];
-		/* Corners turn warmer as they darken, like skin and clay do */
+		/* Corners get warmer as they darken, like skin does */
 		color[v * 3] = c[0] * ao ** 0.8;
 		color[v * 3 + 1] = c[1] * ao ** 1.05;
 		color[v * 3 + 2] = c[2] * ao ** 1.1;

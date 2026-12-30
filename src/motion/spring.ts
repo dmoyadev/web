@@ -4,11 +4,11 @@ export interface SpringConfig {
 	stiffness: number;
 	damping: number;
 	mass?: number;
-	/** Springs that hold the page together (scroll, eyelids) do not follow the workshop. */
+	/** Ignores the workshop panel. */
 	own?: boolean;
 }
 
-/** A damped spring in one dimension. Steps are cut into slices so it never explodes after a slow frame. */
+/** 1D damped spring. Long steps are cut into slices so it doesn't blow up after a slow frame. */
 export class Spring {
 	velocity = 0;
 	target: number;

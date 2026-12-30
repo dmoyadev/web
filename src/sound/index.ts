@@ -1,7 +1,4 @@
-/**
- * Every sound on the page, made on the spot: no audio files. They only play when somebody touches something,
- * and they are quiet on purpose.
- */
+/** Everything is synthesised with Web Audio, no files. */
 const KEY = 'dmoyadev:sound';
 
 let context: AudioContext | null = null;
@@ -14,7 +11,7 @@ export function initSound() {
 	try {
 		on = localStorage.getItem(KEY) !== 'off';
 	} catch {
-		/* private mode: it just will not be remembered */
+		/* private mode, it just won't be remembered */
 	}
 	return on;
 }
@@ -38,7 +35,7 @@ export function setSound(next: boolean) {
 	}
 }
 
-/** Browsers keep audio locked until the first touch, so this is called from every handler. */
+/** Browsers keep audio locked until the first touch, so every handler calls this. */
 function studio() {
 	if (!on || typeof AudioContext === 'undefined') {
 		return null;
@@ -61,7 +58,7 @@ function studio() {
 	if (context.state === 'closed') {
 		return null;
 	}
-	/* Suspended, or interrupted if a phone call came in */
+	/* Suspended, or interrupted by a phone call */
 	if (context.state !== 'running') {
 		void context.resume();
 	}
@@ -128,7 +125,6 @@ export const note = (step: number, base = 261.6) => {
 };
 
 export const sound = {
-	/** A button going down, and coming back up. */
 	press: () => {
 		tone('sine', 210, 150, 0.07, 0.5);
 		hiss(0.02, 0.12, 1800, 900);
@@ -136,21 +132,19 @@ export const sound = {
 	release: () => {
 		tone('sine', 300, 520, 0.08, 0.38);
 	},
-	/** Passing over something. Barely there. */
 	hover: (step = 5) => {
 		tone('sine', note(step, 523.2), note(step, 523.2), 0.09, 0.07);
 	},
 	tick: (step = 0) => {
 		tone('triangle', 900 + step * 40, 700 + step * 30, 0.022, 0.12);
 	},
-	/** Spring notes, somewhere between a kalimba and a biro. */
+	/** Somewhere between a kalimba and a biro. */
 	pluck: (step: number, volume = 0.42, delay = 0) => {
 		const f = note(step);
 		tone('sine', f, f, 0.55, volume, delay);
 		tone('sine', f * 2.76, f * 2.74, 0.16, volume * 0.28, delay);
 		tone('triangle', f * 2, f * 2, 0.22, volume * 0.14, delay);
 	},
-	/** The classic. The more it was stretched, the lower and longer it goes. */
 	boing: (stretch = 0.5, base = 150) => {
 		const s = studio();
 		if (!s) {
@@ -194,7 +188,6 @@ export const sound = {
 	pop: (step = 2) => {
 		tone('sine', note(step, 330), note(step, 330) * 1.9, 0.09, 0.32);
 	},
-	/** Talking, the way toys talk. */
 	mumble: (syllables = 4) => {
 		for (let i = 0; i < Math.min(9, syllables); i++) {
 			const f = 190 + Math.random() * 130;
@@ -226,7 +219,6 @@ export const sound = {
 		osc.start(s.now);
 		osc.stop(s.now + 0.5);
 	},
-	/** A cat that likes it. */
 	purr: () => {
 		for (let i = 0; i < 26; i++) {
 			hiss(0.045, 0.13 * Math.sin((i / 26) * Math.PI) + 0.02, 130, 95, 0.9, i * 0.048);
@@ -238,7 +230,6 @@ export const sound = {
 		hiss(0.018, 0.4, 3200, 1500, 1.2);
 		tone('square', 180, 120, 0.03, 0.1);
 	},
-	/** Something that should have loaded, and has not. Low, so that it does not scare anybody. */
 	fault: () => [0, 0.16, 0.32].forEach(d => tone('square', 98, 92, 0.09, 0.05, d)),
 	bell: () => {
 		for (const [f, v] of [[1318, 0.12], [2637, 0.045], [3951, 0.02]] as const) {
@@ -247,7 +238,6 @@ export const sound = {
 		}
 	},
 	beep: () => tone('square', 1760, 1760, 0.09, 0.09),
-	/** Paper: a sheet that turns, a card on the table and a wrapper that tears. */
 	page: () => {
 		hiss(0.16, 0.2, 1400, 3600, 0.9);
 		hiss(0.09, 0.16, 3000, 1300, 1.1, 0.24);
@@ -261,18 +251,15 @@ export const sound = {
 			hiss(0.028, 0.13 + Math.random() * 0.12, 2400 + Math.random() * 1800, 1700, 1.4, i * 0.032 + Math.random() * 0.012);
 		}
 	},
-	/** The tip of the cut: a crumb of light, higher the further it gets. */
 	spark: (far = 0) => {
 		const f = note(6 + Math.round(far * 9), 523.2);
 		tone('sine', f, f, 0.24, 0.045);
 	},
-	/** Something is about to come out, and it is coming closer. */
 	charge: (length = 0.6) => {
 		hiss(length * 1.05, 0.34, 240, 3600, 0.8);
 		tone('sine', 130, 540, length, 0.16, 0, length * 0.8);
 		tone('triangle', 262, 1080, length, 0.05, 0, length * 0.8);
 	},
-	/** And here it is. */
 	burst: () => {
 		tone('sine', 150, 42, 0.42, 0.62);
 		hiss(0.6, 0.42, 3800, 420, 0.6);
@@ -282,21 +269,17 @@ export const sound = {
 			tone('sine', f * 2, f * 2, 0.9, 0.035, 0.06 + i * 0.04);
 		});
 	},
-	/** A card that leaves. */
 	swish: () => hiss(0.17, 0.26, 900, 3200, 0.8),
-	/** Something shiny. */
 	shine: () => [4, 6, 7, 9, 11].forEach((s, i) => {
 		const f = note(s, 523.2);
 		tone('sine', f, f, 0.5, 0.07, i * 0.055);
 	}),
-	/** A log that cracks. */
 	crackle: () => {
 		for (let i = 0; i < 7; i++) {
 			hiss(0.02 + Math.random() * 0.03, 0.12 + Math.random() * 0.2, 900 + Math.random() * 2200, 600, 1.6, Math.random() * 0.7);
 		}
 		hiss(0.9, 0.16, 300, 900, 0.5);
 	},
-	/** A slinky going down one step. */
 	slinky: (step = 0) => {
 		for (let i = 0; i < 4; i++) {
 			tone('triangle', 1500 - step * 90 - i * 60, 900 - step * 50, 0.03, 0.045, i * 0.022);

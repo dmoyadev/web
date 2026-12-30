@@ -1,0 +1,65 @@
+.camp {
+	position: relative;
+	display: grid;
+	margin-top: clamp(80px, 10vw, 152px);
+	border-radius: clamp(28px, 3.4vw, 46px);
+	background: linear-gradient(#101427, #1d2342 62%, #1b2b2a);
+	overflow: clip;
+	scroll-margin-top: 20px;
+}
+
+.camp__view {
+	width: 100%;
+	height: 420px;
+	cursor: pointer;
+	touch-action: pan-y;
+}
+
+.camp__say {
+	position: relative;
+	padding: 6px 24px 32px;
+	pointer-events: none;
+}
+
+.camp__say > * {
+	pointer-events: auto;
+}
+
+.camp__say h3 {
+	font: 400 clamp(2rem, 4vw, 3.5rem)/1 var(--display);
+	letter-spacing: -0.01em;
+	text-wrap: balance;
+}
+
+.camp__say p {
+	max-width: 33em;
+	margin-top: 16px;
+	line-height: 1.55;
+	text-wrap: pretty;
+}
+
+.camp__button {
+	margin-top: 24px;
+}
+
+@media (min-width: 860px) {
+	.camp {
+		min-height: min(680px, calc(100vh - 120px));
+		align-items: center;
+	}
+
+	.camp > * {
+		grid-area: 1 / 1;
+	}
+
+	.camp__view {
+		position: absolute;
+		inset: 0;
+		height: 100%;
+	}
+
+	.camp__say {
+		width: 46%;
+		padding: clamp(40px, 5vw, 76px) 0 clamp(40px, 5vw, 76px) clamp(32px, 4.6vw, 72px);
+	}
+}

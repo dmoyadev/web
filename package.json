@@ -7,7 +7,8 @@
 		"dev": "vite",
 		"build": "tsx scripts/build.ts",
 		"check": "vue-tsc --noEmit",
-		"preview": "vite preview"
+		"preview": "vite preview",
+		"preview:models": "vite -c tools/preview/vite.config.ts"
 	},
 	"dependencies": {
 		"three": "^0.188.0",

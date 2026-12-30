@@ -1,11 +1,11 @@
 import type { Text } from './projects';
 
-/** The staircase, from the latest to the oldest. */
+/** Newest first. Keep it in sync with public/cv-dani-moya.pdf. */
 export interface Job {
 	id: string;
 	name: Text;
 	role: Text;
-	/** Year and month. Without an end, it goes on. */
+	/** YYYY-MM. Without `to`, it's the current one. */
 	from: string;
 	to?: string;
 	text: Text;

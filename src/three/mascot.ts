@@ -4,7 +4,7 @@ import type { MeshData } from './mesher';
 import { Spring } from '../motion/spring';
 import { makeEye, makeLook } from './eye';
 
-/** What the face can do. Every value travels on its own spring, so expressions melt into each other. */
+/** Each value has its own spring, so expressions blend into each other. */
 export interface Face {
 	/** Eyelids: 0 wide open, 1 shut. */
 	lidL: number;
@@ -18,7 +18,6 @@ export interface Face {
 	open: number;
 	grit: number;
 	wave: number;
-	/** Pupil size. */
 	pupil: number;
 	dizzy: number;
 	/** Shut eyes: 1 asleep, -1 laughing. */
@@ -69,7 +68,7 @@ export class Mascot {
 		uMouthMore: { value: new THREE.Vector4() },
 	};
 	private readonly sway = { value: new THREE.Vector3() };
-	/** The light of its own that his face has. It goes out with the rest. */
+	/** Light of its own that the face has. It goes out with the rest. */
 	private readonly awake = { value: 1 };
 	readonly gazeX = new Spring(0, { stiffness: 220, damping: 22 });
 	readonly gazeY = new Spring(0, { stiffness: 220, damping: 22 });
@@ -111,7 +110,7 @@ export class Mascot {
 					}
 				`)
 				.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.sheenColor *= 1.0 - hairMask;')
-				/* A bit of light of its own: cartoons have no dark sides */
+				/* Some light of its own, because cartoons have no dark sides */
 				.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(0.2, 0.15, 0.15) * uAwake;');
 			shader.uniforms.uAwake = this.awake;
 		};
@@ -157,7 +156,6 @@ export class Mascot {
 		this.group.add(this.head, this.neckerchief);
 	}
 
-	/** Hands him the neckerchief of his scout group. */
 	dress(parts: Record<string, MeshData>) {
 		const cloth = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.72, sheen: 0.4, sheenRoughness: 0.5, envMapIntensity: 0.9 });
 		this.neckerchief.add(...Object.values(parts).map(data => new THREE.Mesh(toGeometry(data), cloth)));
@@ -226,7 +224,7 @@ export class Mascot {
 						vec3 tongue = vec3(0.95, 0.2, 0.22);
 						float t = 1.0 - smoothstep(0.94, 1.06, length((m - vec2(0.0, down - 0.015)) / vec2(w * 0.7, max(uMouth.z * 0.56, 0.001))));
 						vec3 c = mix(dark, tongue, t * step(0.05, uMouth.z) * (1.0 - uMouth.w));
-						/* One white band for the teeth. Nobody wants to count them */
+						/* One white band for the teeth */
 						float depth = mix(0.055, 1.0, uMouth.w);
 						float teeth = smoothstep(up - depth - aa, up - depth + aa, m.y) * smoothstep(0.08, 0.13, uMouth.z);
 						vec3 tooth = vec3(0.95, 0.93, 0.9);
@@ -251,19 +249,17 @@ export class Mascot {
 		return this.face;
 	}
 
-	/** Eyes that shine in the dark. */
 	glow(amount: number) {
 		this.eye.uGlow.value = amount * 0.8;
 		this.awake.value = 1 - amount * 0.94;
 	}
 
-	/** Where he looks, from -1 to 1 on each axis. */
+	/** From -1 to 1 on each axis. */
 	look(x: number, y: number) {
 		this.gazeX.target = Math.max(-1, Math.min(1, x));
 		this.gazeY.target = Math.max(-1, Math.min(1, y));
 	}
 
-	/** Moves the mouth for a while, as if he were talking. */
 	speak(seconds: number) {
 		this.talk = Math.max(this.talk, seconds);
 	}
@@ -272,12 +268,12 @@ export class Mascot {
 		this.phonesOn.target = headphones ? 1 : 0;
 	}
 
-	/** The headphones swell while the pointer is on them. That is how you can tell they are a button. */
+	/** They swell on hover, so you can tell they're a button. */
 	tempt(on: boolean) {
 		this.swell.target = on ? 1 : 0;
 	}
 
-	/** Fewer triangles when nobody can tell. */
+	/** Fewer triangles, for when it's small. */
 	detail(light: boolean) {
 		if (light !== this.isLight) {
 			this.isLight = light;
@@ -287,12 +283,11 @@ export class Mascot {
 		}
 	}
 
-	/** Ears with tufts on the headphones. Only for whoever looks properly. */
 	lynx(on: boolean) {
 		this.lynxOn.target = on ? 1 : 0;
 	}
 
-	/** Shakes the quiff: x and y are how hard the head has just moved. */
+	/** x and y are how hard the head has just moved. */
 	jolt(x: number, y: number) {
 		this.swayX.velocity -= x;
 		this.swayY.velocity -= y;

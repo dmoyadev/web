@@ -1,25 +1,23 @@
 /**
- * Builds the site: the bundle, and one HTML per page and language with everything already written in it, so it can be read
- * before (or without) running any JavaScript.
- *
- *   npm run build           works from any folder, for previews
- *   BASE=/ npm run build    the real thing, for the root of a domain. The domain itself is in seo.ts
+ * Builds the bundle and prerenders one HTML per page and language.
+ * npm run build: relative paths, works from any folder
+ * BASE=/ npm run build: for the root of a domain (the domain is in seo.ts)
  */
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { all } from '../src/data/projects';
-import { homePath, projectPath } from '../src/lib/paths';
+import { homePath, projectPath } from '../src/lib/routing/paths';
 import { LANGS, head, llms, projectHead, robots, sitemap } from './seo';
 
 const base = process.env.BASE ?? './';
 const run = (...args: string[]) => execFileSync('npx', ['vite', 'build', ...args], { stdio: 'inherit' });
 
 run('--emptyOutDir');
-run('--ssr', 'src/server.ts', '--outDir', '.ssr', '--emptyOutDir', '--logLevel', 'error');
-const { render, renderLost, renderProject } = await import(pathToFileURL('.ssr/server.js').href) as typeof import('../src/server');
+run('--ssr', 'src/entries/server.ts', '--outDir', '.ssr', '--emptyOutDir', '--logLevel', 'error');
+const { render, renderLost, renderProject } = await import(pathToFileURL('.ssr/server.js').href) as typeof import('../src/entries/server');
 
-/** The two that every page needs. The ones with the odd letters of people's names only come when somebody types one. */
+/** Preload only the main two. The latin-ext ones load on demand. */
 const fonts = readdirSync('dist/assets').filter(f => /^(tilt-warp|recursive)-[\w-]{8}\.woff2$/.test(f));
 
 const shared = (up: string) => [
@@ -29,14 +27,13 @@ const shared = (up: string) => [
 	`<link rel="apple-touch-icon" href="${up}img/icon-180.png">`,
 ];
 
-/** `path` is where it goes, from the root of the site and with a slash at the end. */
 function write(template: string, path: string, attributes: string, tags: (up: string) => string[], app: string) {
 	const up = base === './' ? '../'.repeat(path.split('/').length - 1) || './' : base;
 	const page = template
 		.replaceAll('"./assets/', `"${up}assets/`)
 		.replace('<html lang="es"', `<html ${attributes}`)
 		.replace(/<title>.*?<\/title>\n<!--head-->/, () => [...tags(up), ...shared(up)].join('\n'));
-	/* The server does not know where it will live, so its addresses start with a slash. In a srcset there are several, one after another */
+	/* Asset URLs come out as /assets/..., srcset included. Make them relative */
 	const body = app.replace(/(?<=["\s])\/(?=assets\/|404\.html|proyectos\/|en\/|#|")/g, up);
 	mkdirSync(`dist/${path}`, { recursive: true });
 	writeFileSync(`dist/${path}index.html`, page.replace('<!--app-->', () => body));

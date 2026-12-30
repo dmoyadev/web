@@ -1,18 +1,16 @@
-import type { GearName } from './gear-logos';
-import type { LogoName } from './logos';
+import type { GearName } from './generated/gear-logos';
+import type { LogoName } from './generated/logos';
 import type { Text } from './projects';
 
-/** The twelve cards of the set, in the order they are numbered. Six in each pack, and the last one of each is the special one. The guest is whoever makes a card of their own. */
+/** In order. Six per pack, the last one of each is the special one. `guest` is the one that visitors make. */
 export type CardId = 'typescript' | 'vitest' | 'server' | 'nuxt' | 'vue' | 'dani' | 'css' | 'apps' | 'degree' | 'tongues' | 'scouts' | 'cats' | 'guest';
-/** As in any card game, everything belongs to a suit. The spring is only for him. */
 export type Suit = 'screen' | 'code' | 'server' | 'pocket' | 'street' | 'spring';
 export type Rarity = 'common' | 'uncommon' | 'rare' | 'legend';
 const STAR = 'm6 .3 1.700 3.700 4 .5-3 2.700.8 4L6 9.200 2.500 11.200l.8-4-3-2.700 4-.5z';
-/** The little sign of each rarity, in a square of 12. */
+/** Rarity icons, 12 by 12. */
 export const SIGNS: Record<Rarity, string> = { common: 'M6 2a4 4 0 1 0 0 8 4 4 0 0 0 0-8z', uncommon: 'M6 .8 11.200 6 6 11.200.8 6z', rare: STAR, legend: STAR };
 
 export interface Attack {
-	/** Price in springs. Some things come for free. */
 	cost: number;
 	name: Text;
 	text: Text;
@@ -26,13 +24,12 @@ export interface Card {
 	stage: Text;
 	from?: Text;
 	name: Text;
-	/** Ten points of life per year, counting from here. The ones that go in pairs add up. */
+	/** Ten life points per year since these, added up. */
 	born?: number[];
 	life?: Text;
 	line: Text;
-	/** The other tools it goes well with. */
 	combo?: LogoName[];
-	/** What a guest has chosen, and how many ordinary letters their name is as wide as. */
+	/** Only for the guest: what they picked, and the width of their name in average letters. */
 	gear?: GearName[];
 	wide?: number;
 	attacks: [Attack, Attack];
@@ -40,7 +37,7 @@ export interface Card {
 	tough: Text;
 	flee: number;
 	story: Text;
-	/** Whose drawing the logo is, where its licence asks for it. */
+	/** Credit for the logo, when its licence asks for it. */
 	credit?: Text;
 }
 
@@ -268,11 +265,10 @@ export const cards: Card[] = [
 		weak: { es: 'cajas ×2', en: 'boxes ×2' },
 		tough: { es: 'órdenes –99', en: 'orders –99' },
 		flee: 0,
-		story: { es: 'Utilidad: ninguna. Precio: incalculable.', en: 'Use: none. Price: priceless.' },
+		story: { es: 'No hacen nada y mandan ellas.', en: 'They do nothing and they’re in charge.' },
 	},
 ];
 
-/** Ten points for every year. They keep growing on their own. */
 export const lifeOf = (card: Card, year: number) => card.born?.reduce((sum, b) => sum + (year - b) * 10, 0);
 
 export const packOf = (index: number) => Math.floor(index / PACK);

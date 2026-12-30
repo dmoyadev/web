@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-/** The photo studio that lights everything: soft white panels above and in front, coloured ones at the sides. */
+/** Lighting: soft white panels above and in front, coloured ones at the sides. */
 export function studio(renderer: THREE.WebGLRenderer): THREE.Texture {
 	const room = new THREE.Scene();
 	const shellMat = new THREE.MeshBasicMaterial({ color: '#23262b', side: THREE.BackSide });

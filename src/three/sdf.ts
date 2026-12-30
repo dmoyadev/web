@@ -1,7 +1,4 @@
-/**
- * Signed distance functions: every 3D thing on this site is a formula, not a downloaded model.
- * Negative inside, positive outside, zero on the surface. mesher.ts turns them into triangles.
- */
+/** Signed distance functions: negative inside, positive outside, zero on the surface. mesher.ts turns them into triangles. */
 export type Vec3 = readonly [number, number, number];
 export type Sdf = (x: number, y: number, z: number) => number;
 
@@ -14,11 +11,11 @@ export const smoothstep = (a: number, b: number, v: number) => {
 	return t * t * (3 - 2 * t);
 };
 
-/* ---------- Shapes ---------- */
+/* Shapes */
 
 export const sphere = (cx: number, cy: number, cz: number, r: number): Sdf => (x, y, z) => hypot(x - cx, y - cy, z - cz) - r;
 
-/** Not an exact distance, but close enough near the surface, which is where it is meshed. */
+/** Not an exact distance, but close enough near the surface. */
 export const ellipsoid = (cx: number, cy: number, cz: number, rx: number, ry: number, rz: number): Sdf => (x, y, z) => {
 	const px = x - cx;
 	const py = y - cy;
@@ -61,8 +58,8 @@ export const chain = (points: ReadonlyArray<readonly [number, number, number, nu
 };
 
 /**
- * A tapered sausage along a smooth curve through a list of [x, y, z, r]. It looks for the closest point of the curve
- * itself, not of a polyline, so there are no joints to be seen.
+ * Tapered sausage along a smooth curve through a list of [x, y, z, r]. It looks for the closest point of the curve itself, not of
+ * a polyline, so there are no visible joints.
  */
 export const lock = (points: ReadonlyArray<readonly [number, number, number, number]>): Sdf => {
 	const n = points.length - 1;
@@ -165,7 +162,7 @@ export const extrude = (shape: (x: number, y: number) => number, cz: number, h: 
 	return min(max(d, w), 0) + hypot(max(d, 0), max(w, 0)) - round;
 };
 
-/* ---------- Combining ---------- */
+/* Combining */
 
 export const union = (...shapes: Sdf[]): Sdf => (x, y, z) => {
 	let d = Infinity;
@@ -183,7 +180,7 @@ export const smin = (a: number, b: number, k: number) => {
 	return min(a, b) - h * h * k * 0.25;
 };
 
-/** Union that melts the joint, as if both pieces were clay. */
+/** Union that melts the joint. */
 export const smoothUnion = (k: number, ...shapes: Sdf[]): Sdf => (x, y, z) => {
 	let d = shapes[0]!(x, y, z);
 	for (let i = 1; i < shapes.length; i++) {
@@ -221,7 +218,7 @@ export const smoothSubtract = (k: number, a: Sdf, ...cuts: Sdf[]): Sdf => (x, y,
 	return d;
 };
 
-/* ---------- Changing the space ---------- */
+/* Space */
 
 /** Rotates a shape around c, by Euler angles in radians (applied x, then y, then z). */
 export const rotate = (shape: Sdf, c: Vec3, ax: number, ay: number, az: number): Sdf => {

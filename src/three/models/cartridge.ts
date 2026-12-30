@@ -1,7 +1,6 @@
 import { type Sdf, box, smoothSubtract, subtract, union } from '../sdf';
 import { type MeshData, linear, mesh } from '../mesher';
 
-/** A made-up cartridge for a console that never existed. */
 export function buildCartridge(q = 1): { shell: MeshData; contacts: MeshData } {
 	const shell = box(0, 0, 0, 1.16, 1.32, 0.2, 0.13);
 	const well = box(0, -0.12, 0.23, 0.96, 0.86, 0.09, 0.09);

@@ -1,8 +1,7 @@
-/** His head on a spring, as a drawing. The logo, the favicon and the back of the cards are all this one. */
+/** Used by the logo, the favicon and the back of the cards. */
 export const NECK = '<g fill="none" stroke-width="2.300" stroke-linecap="round"><path d="M20.900 28.300c-1.100 1.700-8.700 1.500-9.700 3.400M20.900 33.300c-1.100 1.700-8.700 1.500-9.700 3.400" stroke="#2f86c8"/><path d="M11.200 27c1-1.600 8.700-.5 9.700 1.300M11.200 31.700c1-1.600 8.700-.2 9.700 1.600M11.200 36.700c1-1.600 8.700-.2 9.700 1.600" stroke="#5ebaff"/></g>';
 
 export const HEAD = [
-	/* The headphones: grey outside, sand inside and a gold hinge on each arm */
 	'<path d="M6.800 16.500C5.900 8.300 10.500 4.500 16 4.500s10.100 3.800 9.200 12" fill="none" stroke="#e8cfb4" stroke-width="1.200"/>',
 	'<path d="M5.900 16.500C4.900 7.300 10 3.300 16 3.300s11.100 4 10.100 13.200" fill="none" stroke="#7d8089" stroke-width="1.700"/>',
 	'<path d="M5.900 12.300l.5-2.300M26.100 12.300l-.5-2.300" stroke="#f4bd45" stroke-width="2.300"/>',

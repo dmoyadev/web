@@ -1,7 +1,7 @@
 import vue from '@vitejs/plugin-vue';
 import { type Plugin, defineConfig } from 'vite';
 
-/** In development there is a single file for the pages of all the projects. */
+/** One HTML for all the project pages in dev. */
 const projects: Plugin = {
 	name: 'projects',
 	configureServer(server) {
@@ -12,7 +12,6 @@ const projects: Plugin = {
 	},
 };
 
-/* Relative by default, so the build works from any folder. For a domain of its own: BASE=/ npm run build */
 export default defineConfig(({ isSsrBuild }) => ({
 	base: process.env.BASE ?? './',
 	plugins: [vue(), projects],

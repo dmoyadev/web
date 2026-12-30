@@ -1,6 +1,5 @@
 import type { Dictionary } from './es';
 
-/** Not a translation: the same things, the way he would say them in English. */
 export const en: Dictionary = {
 	meta: {
 		title: 'Dani Moya, software engineer in Jaén',
@@ -28,7 +27,7 @@ export const en: Dictionary = {
 		soundOff: 'Turn sound on',
 	},
 	hero: {
-		title: 'I make websites you’ll want to poke.',
+		title: 'I make websites you’ll want to poke',
 		text: 'I’m Dani Moya, a software engineer from Jaén, Spain. I specialise in frontend and I have a soft spot for Vue, but I’m just as happy with backends, apps or whatever needs doing.',
 		more: 'I also enjoy the things hardly anyone asks me for, like working out how much a button should bounce.',
 		look: 'Open for projects and talks',
@@ -138,7 +137,7 @@ export const en: Dictionary = {
 		shots: 'One shots',
 		shotsText: 'Sites made in one go, just because I felt like it.',
 		chest: 'The chest of drawers',
-		chestText: 'Whatever didn’t fit up there. A bit dusty, and very much loved.',
+		chestText: 'Whatever didn’t fit up there, sorted into drawers.',
 		withWebya: 'With webya.es',
 		all: 'All my GitHub',
 		cat: 'Pet Tokyo, the calico cat, who is asleep',
@@ -186,7 +185,7 @@ export const en: Dictionary = {
 	},
 	work: {
 		title: 'Where I’ve worked',
-		text: 'They say a career is a ladder. Springs are better at coming down the stairs than going up, so I’ll start with today and work backwards.',
+		text: 'Springs are better at coming down stairs than going up them, so I’ll start with today and work backwards.',
 		now: 'now',
 		cv: 'My CV',
 		cvText: 'The same thing, but on two sheets of paper and without the stairs.',
@@ -194,8 +193,8 @@ export const en: Dictionary = {
 	},
 	camp: {
 		title: 'And more than 15 years as a scout',
-		text: 'No job ad has ever asked for it, but it’s as big a part of me as writing code. From 2014 to 2022 I ran my scout group, Grupo Scout San Bartolomé, with 20 leaders and 50 families. I even built their website.',
-		rule: 'I brought a rule back from there that I later found in programming books too: leave the place better than you found it. It works for campsites and for other people’s code.',
+		text: 'It matters to me as much as writing code. From 2014 to 2022 I ran my scout group, Grupo Scout San Bartolomé, with 20 leaders and 50 families. I even built their website.',
+		rule: 'I brought back the rule of leaving the place better than you found it, which I later came across in programming books too.',
 		fire: 'Stoke the fire',
 	},
 	talks: {
@@ -222,8 +221,8 @@ export const en: Dictionary = {
 		count: 'Slide {n} of {total}',
 	},
 	end: {
-		title: 'Ea, that’s all.',
-		what: '“Ea” (say EH-ah) is what we say in Jaén once everything’s been said. It usually hasn’t, so:',
+		title: 'Ea, that’s all',
+		what: '“Ea” (say EH-ah) is what we say in Jaén once everything’s been said.',
 		text: 'I’m open for projects and talks. If you’re working on something, your event is short of a speaker, or you just fancy a chat about buttons, drop me a line.',
 		linkedin: 'Talk to me on LinkedIn',
 		mail: 'Copy my email',
@@ -234,7 +233,7 @@ export const en: Dictionary = {
 		letGo: 'Let me go',
 		made: 'Made in Jaén with Vue, Three.js and',
 		springs: 'a lot of springs',
-		rest: 'No cookies, no trackers, no 3D models to download: they’re formulas your browser sculpts.',
+		rest: 'No cookies, no trackers, and your browser makes the 3D models out of formulas.',
 		lost: 'If you feel like getting lost, the 404 is this way.',
 	},
 	lynx: {

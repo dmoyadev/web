@@ -1,10 +1,10 @@
-/** Who wants things to stay still: the system, or whoever presses the button in the header. */
+/** Reduced motion, from the system or from the button in the header. */
 const KEY = 'dmoyadev:still';
 const listeners = new Set<(calm: boolean) => void>();
 let system = false;
 let chosen: boolean | null = null;
 
-/** The choice made here wins over the one made in the system. */
+/** The button wins over the system. */
 export const isCalm = () => chosen ?? system;
 
 function spread() {

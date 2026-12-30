@@ -2,10 +2,15 @@ node_modules
 dist
 .ssr
 .vite
-*.local
+.idea
 .DS_Store
+*.local
+
+# Drafts and notes that only make sense here
+notes
+
 # The big pictures before they are finished. The logos stay
-dev/raw/*.png
-dev/raw/og
-dev/raw/shots
-dev/raw/slides
+tools/assets/raw/*.png
+tools/assets/raw/og
+tools/assets/raw/shots
+tools/assets/raw/slides

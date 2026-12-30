@@ -2,7 +2,7 @@ import type { Text } from './projects';
 
 export interface Talk {
 	id: string;
-	/** What it says on the cartridge. The talks are in Spanish, and so are their names. */
+	/** The two lines on the cartridge. */
 	label: [string, string];
 	title: string;
 	date: string;

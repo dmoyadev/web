@@ -3,9 +3,8 @@ import { onFrame } from './frame';
 import { Spring } from './spring';
 
 /**
- * Something that stands on springs, in CSS. It can be dropped, pressed and pushed to a side, and what it does ends up in
- * a few variables: `--down` and `--lean` for the thing, and `--left` and `--right` for how long each of its springs is.
- * It only asks for frames while it moves.
+ * Something on springs, in CSS. Sets `--down` and `--lean` for the thing, and `--left` and `--right` for the length of each
+ * spring. It only asks for frames while it moves.
  */
 export class Bouncer {
 	private readonly down = new Spring(0, { stiffness: 230, damping: 8.5 });
@@ -13,7 +12,7 @@ export class Bouncer {
 	private stop: (() => void) | undefined;
 	private pressed = false;
 
-	/** `coil` is how tall the springs are when nobody touches them. */
+	/** `coil` is the height of the springs at rest. */
 	constructor(private readonly el: HTMLElement, private readonly coil: number) {}
 
 	private wake() {
@@ -47,7 +46,6 @@ export class Bouncer {
 		style.setProperty('--right', long(down + tilt));
 	}
 
-	/** Squashed first, and then up. */
 	pop() {
 		this.down.value = this.coil * 0.8;
 		this.lean.value = (Math.random() - 0.5) * 3;
@@ -69,7 +67,7 @@ export class Bouncer {
 		}
 	}
 
-	/** From -1 to 1: where it is being pushed from. */
+	/** From -1 to 1. */
 	push(x: number) {
 		this.lean.target = x * 1.7;
 		this.wake();

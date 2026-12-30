@@ -1,18 +1,16 @@
 import type { Text } from './projects';
 
 /**
- * The screenshots of the projects, made by dev/shots.py. Everything in them is made up: names, numbers, messages and pets.
- * `browser` is a window of 16 by 10, `phone` a whole phone and `panel` the side panel of Chrome.
+ * Made by tools/assets/shots.py with made-up data. `browser` is 16:10, `phone` a whole phone and `panel` the side panel of
+ * Chrome.
  */
 export type ShotKind = 'browser' | 'phone' | 'panel';
 
 interface Shot {
 	kind: ShotKind;
-	/** What can be seen, for whoever cannot see it. */
 	alt: Text;
-	/** What the address bar says. */
 	bar?: string;
-	/** How tall it is with a width of one, if it is not like the rest of its kind. */
+	/** Height / width, if it's not the usual one for its kind. */
 	ratio?: number;
 }
 
@@ -73,14 +71,13 @@ export type ShotName = keyof typeof shots;
 const files = import.meta.glob<string>('../assets/shots/*.webp', { eager: true, query: '?url', import: 'default' });
 /** How tall each kind is, with a width of one. */
 const ratios: Record<ShotKind, number> = { browser: 900 / 1440, phone: 1477 / 720, panel: 1303 / 720 };
-/** Each picture comes in two sizes, which are written in the names of the files. */
+/** Two sizes per picture, with the width in the file name. */
 const widths: Record<string, number[]> = {};
 for (const path of Object.keys(files)) {
 	const [, name, width] = path.match(/([\w-]+)-(\d+)\.webp$/)!;
 	(widths[name!] ??= []).push(Number(width));
 }
 
-/** What an <img> needs to know. */
 export function picture(name: ShotName) {
 	const wide = widths[name]!.sort((a, b) => a - b);
 	const most = wide.at(-1)!;

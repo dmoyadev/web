@@ -1,0 +1,11 @@
+/* Squash when the language changes */
+
+.is-switching :is(p, h3, dt, dd, .spring-button__cap, .coil-link, .top__nav a) {
+	animation: squish var(--spring-time) var(--spring);
+}
+
+@keyframes squish {
+	from {
+		transform: scale(0.94, 0.5);
+	}
+}

@@ -1,17 +1,17 @@
 import type { Card, Suit } from './cards';
-import { type GearName, gearLogos } from './gear-logos';
+import { type GearName, gearLogos } from './generated/gear-logos';
 import type { Text } from './projects';
 
 /**
- * What each technology brings to the card of a visitor: the attack it knows, what hurts it and since when it has been
- * around. The first one that they choose rules, the second one adds its attack, and the third one is where they come from.
+ * What each technology gives to a visitor's card. The first one they pick sets the type, the second one adds its attack and the
+ * third one is the origin.
  */
 interface Gear {
 	suit: Exclude<Suit, 'spring'>;
 	born: number;
 	attack: { cost: number; name: Text; text: Text; hit: Text };
 	weak: Text;
-	/** Whose drawing the logo is, where its licence asks for it. */
+	/** Credit for the logo, when its licence asks for it. */
 	credit?: string;
 }
 
@@ -72,7 +72,7 @@ const stories: Text[] = [
 ];
 const toughs: Text[] = [text('reuniones –30', 'meetings –30'), same('deadlines –20'), same('Excel –30'), same('Slack –20'), same('spam –40'), text('lunes –10', 'Mondays –10')];
 
-/** The same name with the same three things always gets the same card. */
+/** Same name and same picks, same card. */
 function seed(from: string) {
 	let h = 2166136261;
 	for (const c of from) {
@@ -83,14 +83,13 @@ function seed(from: string) {
 
 export const NAME_LENGTH = 18;
 
-/** An M takes more than twice the room of an i, and people can be called anything. */
+/** Width in average letters: an M takes more than twice the room of an i. */
 function letters(name: string) {
 	const c = document.createElement('canvas').getContext('2d')!;
 	c.font = '400 100px "Tilt Warp", sans-serif';
 	return c.measureText(name).width / 55;
 }
 
-/** A guest in the collection, so its number goes past the last one, like the ones that are hardest to get. */
 export function guest(name: string, picked: GearName[]): Card {
 	const [first, second, third] = picked.map(p => gear[p]);
 	const who = name.trim();

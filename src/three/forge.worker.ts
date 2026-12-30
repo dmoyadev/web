@@ -1,6 +1,6 @@
 import { type RecipeName, recipes } from './recipes';
 
-/** Collects the buffers inside any nested result, to hand them over instead of copying them. */
+/** Buffers inside any nested result, to transfer them instead of copying them. */
 function buffers(value: unknown, found = new Set<ArrayBuffer>()) {
 	if (ArrayBuffer.isView(value)) {
 		found.add(value.buffer as ArrayBuffer);

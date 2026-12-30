@@ -1,0 +1,104 @@
+.talk {
+	position: fixed;
+	top: 0;
+	left: 0;
+	z-index: 12;
+	width: 0;
+	pointer-events: none;
+}
+
+.talk__bubble {
+	position: absolute;
+	right: 0;
+	top: 0;
+	width: max-content;
+	max-width: min(260px, 62vw, var(--room, 62vw));
+	padding: 12px 17px 14px;
+	border-radius: 20px;
+	background: var(--paper);
+	color: var(--ink);
+	font-size: 1rem;
+	font-weight: 600;
+	line-height: 1.35;
+	overflow-wrap: anywhere;
+	box-shadow:
+		0 5px 0 #c5bfae,
+		0 14px 30px rgb(0 0 0 / 0.3);
+	pointer-events: auto;
+	transform-origin: 100% 50%;
+}
+
+.talk__bubble::after {
+	content: '';
+	position: absolute;
+	pointer-events: none;
+	right: -13px;
+	top: calc(50% - 9px);
+	border: 9px solid transparent;
+	border-left: 15px solid var(--paper);
+	border-right: 0;
+}
+
+@media (max-width: 699px) {
+	.talk__bubble {
+		padding: 9px 13px 11px;
+		border-radius: 17px;
+		font-size: 0.9rem;
+	}
+}
+
+.talk[data-side='right'] .talk__bubble {
+	right: auto;
+	left: 0;
+	transform-origin: 0 50%;
+}
+
+.talk[data-side='right'] .talk__bubble::after {
+	right: auto;
+	left: -13px;
+	border-left: 0;
+	border-right: 15px solid var(--paper);
+}
+
+.talk[data-side='top'] .talk__bubble {
+	transform-origin: var(--tail, 60%) 100%;
+}
+
+.talk[data-side='top'] .talk__bubble::after {
+	right: auto;
+	left: calc(var(--tail, 60%) - 9px);
+	top: 100%;
+	border: 9px solid transparent;
+	border-top: 15px solid var(--paper);
+	border-bottom: 0;
+}
+
+.talk__bubble button {
+	display: block;
+	margin-top: 8px;
+	padding: 6px 13px 7px;
+	border: 0;
+	border-radius: 12px;
+	background: var(--ink);
+	color: var(--paper);
+	font-weight: 700;
+	font-size: 0.9rem;
+}
+
+.talk-enter-active {
+	transition:
+		scale var(--spring-time) var(--spring),
+		opacity 0.12s;
+}
+
+.talk-leave-active {
+	transition:
+		scale 0.16s ease-in,
+		opacity 0.16s;
+}
+
+.talk-enter-from,
+.talk-leave-to {
+	scale: 0.3;
+	opacity: 0;
+}

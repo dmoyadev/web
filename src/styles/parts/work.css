@@ -1,0 +1,225 @@
+.work {
+	padding: var(--gap) max(var(--edge), var(--rail)) var(--gap) var(--edge);
+}
+
+.stairs {
+	--tread: clamp(30px, 6.6vw, 96px);
+	position: relative;
+	margin-top: clamp(72px, 8vw, 112px);
+}
+
+.stairs ol {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.step {
+	--bg: var(--yellow);
+	position: relative;
+	margin-left: calc((var(--steps) - 1 - var(--i)) * var(--tread));
+	padding: clamp(16px, 2.5vw, 32px) clamp(16px, 3vw, 40px) clamp(24px, 3vw, 40px);
+	border-radius: clamp(14px, 1.8vw, 24px) 0 0 0;
+	background: var(--bg);
+	color: var(--ink);
+	box-shadow:
+		inset 0 4px 0 rgb(255 255 255 / 0.42),
+		inset 5px 0 0 rgb(255 255 255 / 0.16);
+}
+
+.step.is-pink {
+	--bg: var(--pink);
+}
+
+.step.is-green {
+	--bg: var(--green);
+}
+
+.step.is-blue {
+	--bg: var(--blue);
+}
+
+.step.is-paper {
+	--bg: var(--paper);
+}
+
+.step:first-child {
+	border-top-right-radius: clamp(14px, 1.8vw, 24px);
+}
+
+.step:last-child {
+	border-radius: clamp(14px, 1.8vw, 24px) 0 clamp(20px, 2.4vw, 34px) clamp(20px, 2.4vw, 34px);
+}
+
+.step + .step {
+	box-shadow:
+		inset 0 4px 0 rgb(255 255 255 / 0.42),
+		inset 5px 0 0 rgb(255 255 255 / 0.16),
+		0 -14px 24px -12px rgb(19 20 21 / 0.34);
+}
+
+.step h3 {
+	font: 400 clamp(1.55rem, 2.9vw, 2.5rem)/1.04 var(--display);
+	letter-spacing: -0.01em;
+	text-wrap: balance;
+}
+
+.step__role {
+	margin-top: 8px;
+	font-weight: 700;
+	line-height: 1.35;
+}
+
+.step__when {
+	margin-top: 3px;
+	font-size: 0.9rem;
+	font-weight: 600;
+	font-variation-settings: 'MONO' 1;
+}
+
+.step__body {
+	margin-top: 12px;
+}
+
+.step__body p {
+	max-width: 40em;
+	line-height: 1.5;
+	text-wrap: pretty;
+}
+
+.step__with {
+	margin-top: 12px;
+	font-size: 0.9rem;
+	font-weight: 600;
+	font-variation-settings: 'MONO' 1;
+}
+
+.stairs__push {
+	position: absolute;
+	left: 0;
+	top: 0;
+	width: 48px;
+	height: 48px;
+	padding: 0;
+	border: 0;
+	border-radius: 40%;
+	background: none;
+	touch-action: manipulation;
+}
+
+@media (max-width: 699px) {
+	.stairs {
+		--tread: 21px;
+		margin-right: calc(max(var(--edge), var(--rail)) * -1);
+		margin-left: calc(var(--edge) * -1 + 8px);
+	}
+
+	.step {
+		padding-right: calc(var(--rail) + 6px);
+		font-size: 1rem;
+	}
+
+	.step:first-child,
+	.step:last-child {
+		border-top-right-radius: 0;
+		border-bottom-right-radius: 0;
+	}
+}
+
+@media (min-width: 900px) {
+	.step {
+		display: grid;
+		grid-template-columns: minmax(0, 0.74fr) minmax(0, 1fr);
+		gap: 10px clamp(24px, 3.4vw, 56px);
+	}
+
+	.step__body {
+		margin-top: 3px;
+	}
+}
+
+/* Two sheets of paper. The first one lifts on hover */
+.cv {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 24px clamp(32px, 4.5vw, 64px);
+	margin-top: clamp(48px, 5vw, 72px);
+}
+
+.cv__sheets {
+	position: relative;
+	flex: none;
+	width: 158px;
+	margin-left: 14px;
+	aspect-ratio: 360 / 509;
+	rotate: -5deg;
+	perspective: 700px;
+	transition:
+		rotate var(--spring-time) var(--spring),
+		scale var(--spring-time) var(--spring);
+}
+
+.cv__sheet {
+	position: absolute;
+	inset: 0;
+	overflow: hidden;
+	border-radius: 4px 9px 9px 4px;
+	background: #fff;
+	box-shadow:
+		0 5px 0 #cfcabc,
+		0 16px 26px rgb(0 0 0 / 0.4);
+}
+
+.cv__sheet img {
+	width: 100%;
+	height: auto;
+}
+
+.cv__sheet.is-front {
+	transform-origin: 0 50%;
+	transition: transform var(--spring-time) var(--spring);
+}
+
+.cv__wire {
+	position: absolute;
+	inset: 0 auto 0 -11px;
+	width: 24px;
+	height: 100%;
+	overflow: visible;
+	fill: none;
+	stroke: var(--pink);
+	stroke-width: 4.5;
+	stroke-linecap: round;
+}
+
+.cv__wire circle {
+	fill: #1b1d1f;
+	stroke: none;
+}
+
+.cv__say {
+	flex: 1 1 260px;
+}
+
+.cv__say p {
+	max-width: 24em;
+	margin-bottom: 20px;
+	font-size: clamp(1.1rem, 1.35vw, 1.2rem);
+	line-height: 1.5;
+	text-wrap: pretty;
+}
+
+.cv__sheets:active {
+	scale: 0.95;
+}
+
+@media (hover: hover) {
+	.cv:has(a:hover) .cv__sheets {
+		rotate: 1deg;
+	}
+
+	.cv:has(a:hover) .is-front {
+		transform: rotateY(-38deg);
+	}
+}

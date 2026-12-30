@@ -1,6 +1,4 @@
-/**
- * What each slide says, for whoever cannot see them. Taken from the PDFs of the talks, in Spanish as they are.
- */
+/** Text of each slide for screen readers, from the PDFs of the talks. */
 export const says: Record<string, string[]> = {
 	slidev: [
 		"Code First Slides: Domina Slidev Presentaciones para Desarrolladores",

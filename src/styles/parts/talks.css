@@ -1,0 +1,101 @@
+.talks {
+	padding: calc(var(--gap) * 0.9) max(var(--edge), var(--rail)) var(--gap) var(--edge);
+	background: var(--blue);
+	color: var(--ink);
+}
+
+.talks__list {
+	display: grid;
+	gap: 56px clamp(24px, 3vw, 48px);
+	margin-top: 32px;
+}
+
+.talks__ask .coil-link {
+	font-weight: 400;
+}
+
+.talks__ask {
+	max-width: 34em;
+	margin-top: clamp(44px, 5vw, 72px);
+	font: 400 clamp(1.2rem, 2.1vw, 1.75rem)/1.35 var(--display);
+	text-wrap: balance;
+}
+
+.cartridge__view {
+	position: relative;
+	display: block;
+	width: 100%;
+	height: 330px;
+	padding: 0;
+	border: 0;
+	border-radius: 28px;
+	background: none;
+	touch-action: pan-y;
+}
+
+.cartridge__view canvas {
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+}
+
+.cartridge__blow {
+	position: absolute;
+	right: 8%;
+	bottom: 8px;
+	padding: 7px 16px 8px;
+	border-radius: 15px;
+	background: var(--ink);
+	color: var(--paper);
+	font-size: 0.9rem;
+	font-weight: 700;
+	rotate: -5deg;
+	transition:
+		rotate var(--spring-time) var(--spring),
+		scale var(--spring-time) var(--spring);
+}
+
+@media (hover: hover) {
+	.cartridge__view:hover .cartridge__blow {
+		rotate: 3deg;
+		scale: 1.14;
+	}
+}
+
+.cartridge h3 {
+	margin-top: 14px;
+	font: 400 1.6rem/1.12 var(--display);
+	text-wrap: balance;
+}
+
+.cartridge__date {
+	margin-top: 6px;
+	font-size: 0.9rem;
+	font-weight: 600;
+}
+
+.cartridge__date + p {
+	margin-top: 10px;
+	line-height: 1.5;
+}
+
+.cartridge__play {
+	margin-top: 16px;
+}
+
+.no-js .cartridge__play {
+	display: none;
+}
+
+.cartridge__links {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 24px;
+	margin-top: 8px;
+}
+
+@media (min-width: 860px) {
+	.talks__list {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+	}
+}

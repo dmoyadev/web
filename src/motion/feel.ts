@@ -1,9 +1,5 @@
-/**
- * One spring to rule the page. Everything that moves asks here how stiff it should be, so the workshop
- * can change the mood of the whole site with three sliders.
- */
+/** Stiffness, damping and mass for the whole site. The workshop panel changes them. */
 export interface Feel {
-	/** Stiffness, damping and mass, as in any physics book. */
 	k: number;
 	c: number;
 	m: number;
@@ -13,7 +9,7 @@ export const factory: Feel = { k: 260, c: 14, m: 1 };
 
 export const feel: Feel = { ...factory };
 
-/** How far the current spring is from the factory one. Other springs scale by this. */
+/** Current / default. Other springs scale by this. */
 export const ratio = { k: 1, c: 1, m: 1 };
 
 const listeners = new Set<(f: Feel) => void>();
@@ -34,7 +30,7 @@ export function setFeel(next: Partial<Feel>) {
 	}
 }
 
-/** Where a spring released at 0 and pulled towards 1 is after t seconds. */
+/** Position after t seconds of a spring released at 0 and pulled towards 1. */
 export function springAt(t: number, { k, c, m }: Feel) {
 	const w0 = Math.sqrt(k / m);
 	const zeta = c / (2 * Math.sqrt(k * m));
@@ -45,14 +41,14 @@ export function springAt(t: number, { k, c, m }: Feel) {
 	return 1 - Math.exp(-w0 * t) * (1 + w0 * t);
 }
 
-/** How long until nobody notices that it still moves. */
+/** Seconds until what's left of the movement is under epsilon. */
 export function settleTime({ k, c, m }: Feel, epsilon = 0.006) {
 	const w0 = Math.sqrt(k / m);
 	const zeta = Math.min(1, c / (2 * Math.sqrt(k * m)));
 	return Math.min(4, Math.max(0.12, -Math.log(epsilon) / (zeta * w0)));
 }
 
-/** The same spring, as a CSS easing. */
+/** As a CSS easing. */
 export function springEasing(f: Feel) {
 	const time = settleTime(f);
 	const points = Math.min(64, Math.max(18, Math.round(time * 34)));

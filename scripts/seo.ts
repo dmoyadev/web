@@ -1,13 +1,10 @@
-/**
- * What machines read about the page: the tags in its head, the structured data, the sitemap and the rest. People only see
- * a bit of it, when they look for the page or somebody sends them the link.
- */
+/** Head tags, structured data, sitemap, robots and llms.txt. */
 import { pages } from '../src/data/pages';
 import { all, find } from '../src/data/projects';
 import { type Lang, dictionaries } from '../src/i18n';
-import { homePath, projectPath } from '../src/lib/paths';
+import { homePath, projectPath } from '../src/lib/routing/paths';
 
-/** Where the page will live. Search engines and chats want whole addresses, so this is the only place that has to know it. */
+/** Search engines and link previews need absolute URLs. */
 export const site = (process.env.SITE_URL ?? 'https://dmoya.dev').replace(/\/$/, '');
 
 export const LANGS: Lang[] = ['es', 'en'];
@@ -18,10 +15,9 @@ const today = new Date().toISOString().slice(0, 10);
 const other = (lang: Lang): Lang => (lang === 'es' ? 'en' : 'es');
 const escape = (s: string) => s.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
 
-/** Each language with its address. Whoever speaks neither of them gets the English one. */
+/** hreflang alternates. x-default is English. */
 const versionsOf = (at: (lang: Lang) => string) => [...LANGS.map(lang => [lang, at(lang)] as const), ['x-default', at('en')] as const];
 
-/** Who he is and what this page is, in the words of schema.org. Both languages talk about the same person and the same site. */
 function facts(lang: Lang) {
 	const { meta } = dictionaries[lang];
 	const spanish = lang === 'es';
@@ -72,7 +68,6 @@ function facts(lang: Lang) {
 	};
 }
 
-/** The same for the page of a project: what it is, who made it and where it is inside the site. */
 function projectFacts(lang: Lang, id: string) {
 	const page = pages[id]!;
 	const { name, year } = find(id)!;
@@ -118,12 +113,11 @@ interface Page {
 	title: string;
 	description: string;
 	at: (lang: Lang) => string;
-	/** What people see when somebody sends them the link. */
 	share: { type: 'website' | 'article'; title: string; text: string; picture: string; alt: string };
 	facts: object;
 }
 
-/** `up` is the way from the page to the root of the site. */
+/** `up` is the relative path to the root of the site. */
 function tags(lang: Lang, up: string, { title, description, at, share, facts }: Page) {
 	const [t, d, st, sd, alt] = [title, description, share.title, share.text, share.alt].map(escape);
 	return [
@@ -162,13 +156,12 @@ export function head(lang: Lang, up: string) {
 		title: meta.title,
 		description: meta.description,
 		at: to => address[to],
-		/* Who he is, and that is it */
 		share: { type: 'website', title: `Dani Moya · ${meta.job}`, text: meta.share, picture: `${site}/img/og-${lang}.jpg`, alt: meta.card },
 		facts: facts(lang),
 	});
 }
 
-/** A few projects have a name in each language, and so they have two pictures. */
+/** Some projects have a translated name, so they get one picture per language. */
 export const projectPicture = (lang: Lang, id: string) => `${site}/img/og/${id}${lang === 'en' && find(id)!.name.en !== find(id)!.name.es ? '-en' : ''}.jpg`;
 
 export function projectHead(lang: Lang, id: string, up: string) {
@@ -194,7 +187,7 @@ export function sitemap() {
 
 export const robots = () => `User-agent: *\nAllow: /\n\nSitemap: ${site}/sitemap.xml\n`;
 
-/** The assistants that read this one may not know where it came from, so its links have to be whole. */
+/** llms.txt may be read on its own, so its links are absolute. */
 export function llms(text: string) {
 	const list = all.map(({ id, name, text }) => `- [${name.es}](${projectAddress('es', id)}): ${text.es} [${name.en}, in English](${projectAddress('en', id)}): ${text.en}`);
 	return text.replace('<!--projects-->', list.join('\n')).replaceAll('](./', `](${site}/`);

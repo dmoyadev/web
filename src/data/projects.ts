@@ -1,11 +1,9 @@
 /**
- * Every project, in a few words: what goes on the cards and in the drawers. What their pages tell is in pages.ts, which is
- * only brought when somebody opens one. Changing the order or adding a project takes changing these two files.
- *
- * - `main` is the main project, the big one, with its two lists.
- * - `featured` are the cards that pile up. They carry one or two 3D toys: with two, the card splits in half.
- * - `shots` are the sites made in one go, in two columns.
- * - `chest` is the chest of drawers, drawer by drawer.
+ * Cards and drawers. The content of each page is in pages.ts.
+ * - `main`: the big one, with its two lists
+ * - `featured`: the cards that pile up, with one or two toys (with two, the card is split in half)
+ * - `shots`: one-go sites, in two columns
+ * - `chest`: the drawers, in order
  */
 export type ToyName = 'lynx' | 'mail' | 'calendar' | 'flats' | 'nobody' | 'tram' | 'mic' | 'coins' | 'bricks' | 'tent';
 export type CardColor = 'yellow' | 'pink' | 'green' | 'blue' | 'paper';
@@ -22,15 +20,13 @@ export interface Link {
 
 export interface Piece {
 	toy: ToyName;
-	/** What happens when you touch the toy. */
 	play: Text;
 }
 
 export interface Project extends Partial<Piece> {
-	/** The last part of its address as well. */
+	/** Also its slug. */
 	id: string;
 	name: Text;
-	/** What it is, in one go. */
 	text: Text;
 	color: CardColor;
 	year: string;
@@ -52,7 +48,6 @@ export interface Drawer {
 	name: Text;
 	items: Project[];
 	color: CardColor;
-	/** Somebody sleeps in this one. */
 	cat?: boolean;
 }
 
@@ -208,12 +203,12 @@ export const chest: Drawer[] = [
 			{ id: 'jaenrss', name: same('JaenRSS'), year: '2019', color: 'yellow', text: { es: 'Los periódicos de Jaén en un lector limpio.', en: 'Jaén’s newspapers in a clean reader.' } },
 			{ id: 'api-eventos', name: { es: 'API de eventos', en: 'Events API' }, year: '2018', color: 'paper', text: { es: 'El motor de una web de eventos, con su lista de espera. De la carrera.', en: 'The engine of an events site, waiting list included. From my student days.' } },
 			{ id: 'animal-adoption', name: same('Animal Adoption'), year: '2017', color: 'yellow', text: { es: 'Una web para adoptar perros y gatos. También de la carrera.', en: 'A site for adopting dogs and cats. Also from my student days.' } },
-			{ id: 'sistema-solar', name: { es: 'Sistema solar', en: 'Solar system' }, year: '2016', color: 'blue', text: { es: 'Un sistema solar en OpenGL que se recorre en nave. Y se puede volar en pedazos.', en: 'A solar system in OpenGL that you fly through. And that you can blow to bits.' } },
+			{ id: 'sistema-solar', name: { es: 'Sistema solar', en: 'Solar system' }, year: '2016', color: 'blue', text: { es: 'Un sistema solar en OpenGL que se recorre en nave y se puede volar en pedazos.', en: 'A solar system in OpenGL that you can fly through and blow to bits.' } },
 		],
 	},
 ];
 
-/** All of them, in the order they go by when you jump from one page to the next. */
+/** In the order of the "next project" links. */
 export const all: Project[] = [main, ...featured.flatMap(p => ('twins' in p ? p.twins : [p])), ...shots, ...chest.flatMap(d => d.items)];
 
 export const find = (id: string) => all.find(p => p.id === id);

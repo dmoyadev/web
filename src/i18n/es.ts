@@ -1,4 +1,3 @@
-/** All the copy in Spanish. English lives in en.ts, with the same keys. */
 export const es = {
 	meta: {
 		title: 'Dani Moya, ingeniero de software en Jaén',
@@ -26,7 +25,7 @@ export const es = {
 		soundOff: 'Poner el sonido',
 	},
 	hero: {
-		title: 'Hago webs que da gusto toquetear.',
+		title: 'Hago webs que da gusto toquetear',
 		text: 'Soy Dani Moya, ingeniero de software en Jaén. Estoy especializado en frontend y tengo debilidad por Vue, pero me apaño igual con el backend, las apps o lo que haga falta.',
 		more: 'También disfruto con cosas que casi nadie me pide, como decidir cuánto tiene que rebotar un botón.',
 		look: 'Busco encargos y charlas',
@@ -101,7 +100,6 @@ export const es = {
 		another: 'Abrir otro',
 		close: 'Cerrar',
 	},
-	/** The picture of a card, to send it to somebody. */
 	share: {
 		name: 'Compartir la carta',
 		send: 'Compartir',
@@ -114,7 +112,6 @@ export const es = {
 		text: 'La carta de {name}. Las demás salen de un sobre en https://dmoya.dev',
 		shut: 'Cerrar la foto',
 	},
-	/** The card that visitors make for themselves. */
 	yours: {
 		ask: '¿Y tú?',
 		title: 'Hazte tu carta',
@@ -138,13 +135,12 @@ export const es = {
 		shots: 'One shots',
 		shotsText: 'Webs hechas de un tirón, por el gusto de hacerlas.',
 		chest: 'La cajonera',
-		chestText: 'Lo que ya no cabe arriba. Tiene algo de polvo y mucho cariño.',
+		chestText: 'Lo que ya no cabe arriba, ordenado por cajones.',
 		withWebya: 'Con webya.es',
 		all: 'Todo mi GitHub',
 		cat: 'Acariciar a Tokyo, la gata calicó, que está dormida',
 		sign: 'No molestar',
 	},
-	/** The page of each project. What they tell is in data/pages.ts. */
 	page: {
 		back: 'Volver',
 		backHome: 'Volver a la portada',
@@ -187,7 +183,7 @@ export const es = {
 	},
 	work: {
 		title: 'Dónde he trabajado',
-		text: 'Dicen que una carrera es una escalera. A los muelles se les da mejor bajar escaleras que subirlas, así que empiezo por hoy y voy hacia atrás.',
+		text: 'A los muelles se les da mejor bajar escaleras que subirlas, así que empiezo por hoy y voy hacia atrás.',
 		now: 'hoy',
 		cv: 'Mi CV',
 		cvText: 'Lo mismo, pero en dos folios y sin escaleras. Está en inglés.',
@@ -195,8 +191,8 @@ export const es = {
 	},
 	camp: {
 		title: 'Y más de 15 años de scout',
-		text: 'No lo pide ninguna oferta de trabajo, pero es una parte de mí tan grande como la de programar. De 2014 a 2022 estuve al frente del Grupo Scout San Bartolomé, con 20 monitores y 50 familias, y hasta les hice la web.',
-		rule: 'De allí me traje una norma que luego me encontré también en los libros de programación: deja el sitio mejor de como estaba. Vale igual para un campamento que para el código de otro.',
+		text: 'Para mí es tan importante como programar. De 2014 a 2022 estuve al frente del Grupo Scout San Bartolomé, con 20 monitores y 50 familias, y hasta les hice la web.',
+		rule: 'De allí me traje la norma de dejar el sitio mejor de como estaba, que luego me encontré también en los libros de programación.',
 		fire: 'Avivar la hoguera',
 	},
 	talks: {
@@ -209,7 +205,6 @@ export const es = {
 		slides: 'Ver las diapositivas',
 		pdf: 'PDF',
 	},
-	/** Where the talks are played. */
 	console: {
 		play: 'Ponlo en la consola',
 		name: 'Consola con la charla {title}',
@@ -224,9 +219,9 @@ export const es = {
 		count: 'Diapositiva {n} de {total}',
 	},
 	end: {
-		title: 'Ea, pues ya está.',
-		what: 'Aquí decimos «ea» cuando ya está todo dicho. Suele quedar por decir justo lo importante, así que:',
-		text: 'Busco encargos y charlas. Si tienes algo entre manos, te falta alguien que hable en tu evento o solo te apetece un rato de botones, escríbeme.',
+		title: 'Ea, pues ya está',
+		what: 'Aquí decimos «ea» cuando ya está todo dicho.',
+		text: 'Busco encargos y charlas. Si tienes algo entre manos, te falta alguien que hable en tu evento o solo te apetece hablar de botones, escríbeme.',
 		linkedin: 'Hablamos por LinkedIn',
 		mail: 'Copiar mi correo',
 		mailCopied: 'Copiado: {mail}',
@@ -236,7 +231,7 @@ export const es = {
 		letGo: 'Suéltame',
 		made: 'Hecho en Jaén con Vue, Three.js y',
 		springs: 'muchos muelles',
-		rest: 'No hay cookies, ni rastreadores, ni modelos 3D que descargar: son fórmulas que esculpe tu navegador.',
+		rest: 'No hay cookies ni rastreadores, y los modelos 3D los genera tu navegador con fórmulas.',
 		lost: 'Si te apetece perderte, la 404 está por aquí.',
 	},
 	lynx: {
@@ -264,7 +259,6 @@ export const es = {
 		unmuted: '¿Se me oye?',
 		english: '',
 	},
-	/** Each silly thing: its name, and the clue for whoever has not found it yet. */
 	secrets: {
 		dizzy: ['Marearme', 'Si me sacudes la cabeza un buen rato, me pasa algo.'],
 		headphones: ['Tocarme los cascos', 'Mis cascos son un interruptor. Dales un toque, donde me veas.', 'Me he quitado los cascos porque no hay sonido. Dale un toque a mi oreja.'],

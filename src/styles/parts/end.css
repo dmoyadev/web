@@ -1,0 +1,154 @@
+.end {
+	position: relative;
+	padding: clamp(84px, 10vw, 130px) max(var(--edge), var(--rail)) 0 var(--edge);
+	overflow: clip;
+	touch-action: pan-y;
+}
+
+.end__word {
+	position: relative;
+	height: clamp(230px, 68vw, 46vh);
+	margin-right: calc(max(var(--edge), var(--rail)) * -1 + var(--edge));
+}
+
+.end__text {
+	position: relative;
+	display: grid;
+	gap: 44px;
+	max-width: 1240px;
+	margin: 0 auto;
+}
+
+.end h2 {
+	font-size: clamp(2.2rem, 4.6vw, 4.2rem);
+}
+
+.end__say > p {
+	max-width: 36em;
+	margin-top: 16px;
+	font-size: clamp(1.1rem, 1.35vw, 1.2rem);
+	line-height: 1.55;
+	text-wrap: pretty;
+}
+
+.end__say .end__ask {
+	margin-top: 12px;
+}
+
+.end .buttons {
+	margin-top: 28px;
+}
+
+.end__neck {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	place-items: start;
+	align-content: start;
+	gap: 20px;
+}
+
+.end__nook {
+	justify-self: end;
+	width: 116px;
+	height: 124px;
+}
+
+.end__neck p {
+	grid-column: 1 / -1;
+	max-width: 30em;
+	color: var(--soft);
+	font-size: 1rem;
+	line-height: 1.6;
+	font-variation-settings: 'MONO' 1;
+	font-variant-numeric: tabular-nums;
+}
+
+/* The springs pile up between the text and this strip */
+.strip {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: space-between;
+	gap: 6px 40px;
+	margin: clamp(130px, 27vh, 230px) calc(max(var(--edge), var(--rail)) * -1) 0 calc(var(--edge) * -1);
+	padding: 20px max(var(--edge), env(safe-area-inset-right)) 22px max(var(--edge), env(safe-area-inset-left));
+	border-top: 3px solid var(--ink-3);
+	background: #0c0d0d;
+	color: #a9a69d;
+	font-size: 0.8rem;
+	line-height: 1.6;
+}
+
+.strip p {
+	max-width: 58em;
+	text-wrap: pretty;
+}
+
+.strip :is(a, button) {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--paper);
+	text-decoration: underline;
+	text-decoration-thickness: 1px;
+	text-underline-offset: 0.25em;
+	transition: color 0.2s;
+}
+
+.strip :is(a, button):hover {
+	color: var(--yellow);
+}
+
+.end__mail span {
+	font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 960px) {
+	/* A bit taller than the window, so at the very end everything is in view below the header */
+	.end {
+		display: grid;
+		grid-template-rows: minmax(200px, 1fr) auto auto;
+		min-height: calc(100vh + 40px);
+		min-height: calc(100svh + 40px);
+		padding-top: 104px;
+	}
+
+	.end__word {
+		height: auto;
+	}
+
+	.end__text {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 380px);
+		gap: 72px;
+		align-items: end;
+		width: 100%;
+	}
+
+	.end h2 {
+		font-size: clamp(2.2rem, 3.4vw, 3.4rem);
+	}
+
+	.end__say > p {
+		max-width: 48em;
+		margin-top: 10px;
+		font-size: 1.1rem;
+		line-height: 1.5;
+	}
+
+	.end__say .end__ask {
+		margin-top: 8px;
+	}
+
+	.end .buttons {
+		margin-top: 20px;
+	}
+
+	.strip {
+		margin-top: clamp(192px, 24vh, 300px);
+	}
+}
+
+@media (min-width: 960px) and (min-height: 820px) {
+	.end__nook {
+		display: none;
+	}
+}

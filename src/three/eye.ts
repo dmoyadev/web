@@ -6,9 +6,9 @@ export interface EyeLook {
 	uPupil: { value: number };
 	uDizzy: { value: number };
 	uTime: { value: number };
-	/** How much they shine on their own, for when the lights go out. */
+	/** Light of their own, for when the lights go out. */
 	uGlow: { value: number };
-	/** How the closed eye curves: 1 asleep, like a U, and -1 laughing, the other way round. */
+	/** Curve of the closed eye: 1 asleep, like a U, and -1 laughing. */
 	uArc: { value: number };
 }
 
@@ -18,21 +18,19 @@ export interface EyeOptions {
 	side: -1 | 1;
 	look: EyeLook;
 	lid: { value: number };
-	/** Colour of the eyelid. */
 	skin: string;
-	/** Colour of the line that closes it. A dark one cannot be seen on a dark lid. */
+	/** Line that closes it. A dark one can't be seen on a dark lid. */
 	line?: string;
 	/** Dark and light side of the iris. */
 	iris: readonly [string, string];
-	/** Cats: no white and a slit for a pupil. */
+	/** No white, and a slit for a pupil. */
 	cat?: boolean;
-	/** A dark line all around, as if they had their eyes done. */
 	liner?: boolean;
 }
 
 const ball = new THREE.SphereGeometry(1, 40, 32);
 
-/** One eye: white, iris, pupil, shine, eyelid and lashes, all painted by the shader on a single ball. */
+/** White, iris, pupil, shine, eyelid and lashes, all painted by the shader on one ball. */
 export function makeEye({ side, look, lid, skin, line = '#271a18', iris, cat = false, liner = false }: EyeOptions) {
 	const material = new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.22, clearcoat: 0.7, clearcoatRoughness: 0.08 });
 	material.onBeforeCompile = (shader) => {
@@ -69,7 +67,7 @@ export function makeEye({ side, look, lid, skin, line = '#271a18', iris, cat = f
 					vec2 g = uGaze * vec2(0.24, 0.2);
 					vec2 p = (e - g) / (0.735 * mix(uPupil, 1.0, uCat));
 					float r = length(p);
-					/* Darker at the top and lit from below, as if there were a window in front */
+					/* Darker at the top and lit from below */
 					vec3 colour = mix(uIrisB, uIrisA, smoothstep(-0.75, 0.55, p.y));
 					colour *= mix(1.0, 0.35, smoothstep(0.8, 0.98, r));
 					float hole = 1.0 - smoothstep(0.5 - aa * 1.6, 0.5 + aa * 1.6, r);
@@ -90,7 +88,7 @@ export function makeEye({ side, look, lid, skin, line = '#271a18', iris, cat = f
 						float line = smoothstep(0.24, 0.3, abs(turns - 0.5));
 						c = mix(c, mix(white, vec3(0.01), line), uDizzy);
 					}
-					/* A thick line on top, like the ones drawn with a marker */
+					/* Thick line on top */
 					vec3 ink = vec3(0.02, 0.009, 0.008);
 					float outline = smoothstep(0.865 - aa, 0.865 + aa, rim) * smoothstep(-0.05, 0.4, e.y);
 					outline = max(outline * (1.0 - uCat * 0.4), uLiner * smoothstep(0.83 - aa, 0.83 + aa, rim + 0.05 * e.y));

@@ -1,9 +1,6 @@
 import type { RecipeName, Recipes } from './recipes';
 
-/**
- * The 3D models are not downloaded: they are formulas, and this turns them into triangles on your device.
- * In a worker, so the page never stops while it sculpts.
- */
+/** The models are formulas turned into triangles on the client. In a worker, so the page doesn't freeze. */
 let worker: Worker | null | undefined;
 let count = 0;
 const waiting = new Map<number, { resolve: (v: unknown) => void; name: RecipeName; quality: number }>();

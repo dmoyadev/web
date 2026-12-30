@@ -1,0 +1,364 @@
+.show {
+	position: fixed;
+	inset: 0;
+	width: 100%;
+	max-width: none;
+	height: 100%;
+	max-height: none;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--paper);
+	overflow: hidden;
+	touch-action: none;
+	user-select: none;
+	-webkit-user-select: none;
+	-webkit-touch-callout: none;
+	--focus: var(--yellow);
+}
+
+.show::backdrop {
+	background: none;
+}
+
+.no-webgl .show {
+	background: rgb(17 19 34 / 0.95);
+	transition: background 0.3s;
+}
+
+.no-webgl .show.is-leaving {
+	background: rgb(17 19 34 / 0);
+}
+
+.show:focus {
+	outline: none;
+}
+
+.show__stage,
+.show__hand {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	touch-action: none;
+}
+
+.show:is(.is-sealed, .is-cutting, .is-burst, .is-leaving) .show__hand {
+	pointer-events: none;
+}
+
+.show__stage {
+	cursor: grab;
+}
+
+.show__stage:active,
+.show__hand:active {
+	cursor: grabbing;
+}
+
+:is(.show, .maker) .tcg {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: var(--card);
+	visibility: hidden;
+	will-change: transform;
+	transition: opacity 0.3s;
+}
+
+:is(.show, .maker) .tcg__turn {
+	transition: none;
+	scale: none !important;
+}
+
+.show .tcg__pick {
+	pointer-events: none;
+}
+
+.show .tcg__pick:focus-visible {
+	outline-color: var(--yellow);
+}
+
+.show.is-look .tcg:not(.is-held) {
+	opacity: 0.24;
+}
+
+.show__top {
+	position: absolute;
+	inset: 0 0 auto;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 14px;
+	min-height: 74px;
+	padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 0 max(20px, env(safe-area-inset-left));
+	pointer-events: none;
+}
+
+.show__top h2 {
+	font: 400 clamp(1.35rem, 5.6vw, 2.1rem)/1.05 var(--display);
+	animation: tip var(--spring-time) var(--spring);
+	transform-origin: 0 50%;
+}
+
+.show__count {
+	font-weight: 700;
+	font-variation-settings: 'MONO' 1;
+}
+
+.show__close,
+.show__buttons.is-round button {
+	flex: none;
+	display: grid;
+	place-items: center;
+	width: 50px;
+	height: 50px;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: rgb(246 242 231 / 0.16);
+	color: var(--paper);
+	pointer-events: auto;
+	transition:
+		rotate var(--spring-time) var(--spring),
+		scale var(--spring-time) var(--spring),
+		background 0.2s;
+}
+
+.show__close {
+	margin-left: auto;
+}
+
+.show :is(.show__close, .is-round) svg {
+	width: 25px;
+	height: 25px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2.8;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.show :is(.show__close, .is-round button):active {
+	scale: 0.86;
+}
+
+@media (hover: hover) {
+	.show__close:hover {
+		rotate: 90deg;
+	}
+
+	.show__buttons.is-round button:hover {
+		scale: 1.1;
+		background: rgb(246 242 231 / 0.28);
+	}
+}
+
+.show__bottom {
+	position: absolute;
+	inset: auto 0 0;
+	display: grid;
+	justify-items: center;
+	align-content: end;
+	gap: 10px;
+	min-height: 140px;
+	padding: 0 16px max(18px, env(safe-area-inset-bottom));
+	text-align: center;
+	pointer-events: none;
+}
+
+.show__hint {
+	min-height: 1.5em;
+	font-weight: 700;
+	line-height: 1.35;
+	text-wrap: balance;
+}
+
+.show__hint span {
+	display: block;
+	animation: tip var(--spring-time) var(--spring);
+}
+
+.show__buttons {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 12px;
+	min-height: 66px;
+}
+
+.show__buttons > * {
+	pointer-events: auto;
+}
+
+.show .spring-button__cap {
+	padding-inline: clamp(14px, 5vw, 24px);
+	white-space: nowrap;
+}
+
+.show__buttons.is-round .is-new {
+	background: var(--yellow);
+	color: var(--ink);
+	animation: nudge 2.4s var(--spring) infinite;
+}
+
+.show__share.is-busy svg {
+	animation: busy 0.5s ease-in-out infinite alternate;
+}
+
+@keyframes busy {
+	from {
+		translate: 0 3px;
+		scale: 1 0.8;
+	}
+
+	to {
+		translate: 0 -4px;
+	}
+}
+
+@keyframes nudge {
+	0%,
+	60%,
+	100% {
+		rotate: 0deg;
+	}
+
+	15% {
+		rotate: -14deg;
+	}
+
+	30% {
+		rotate: 12deg;
+	}
+
+	45% {
+		rotate: -5deg;
+	}
+}
+
+:is(.lynx, .no-webgl) .show__share {
+	display: none !important;
+}
+
+.show__ghost {
+	min-height: 50px;
+	padding: 8px clamp(12px, 4.6vw, 20px) 10px;
+	white-space: nowrap;
+	border: 0;
+	border-radius: 19px;
+	background: rgb(246 242 231 / 0.16);
+	color: var(--paper);
+	font-weight: 700;
+	transition:
+		scale var(--spring-time) var(--spring),
+		background 0.2s;
+}
+
+.show__ghost:active {
+	scale: 0.94;
+}
+
+@media (hover: hover) {
+	.show__ghost:hover {
+		background: rgb(246 242 231 / 0.28);
+	}
+}
+
+.show :is(.show__top, .show__bottom) {
+	transition: opacity 0.25s;
+}
+
+.show:is(.is-leaving, .is-burst) :is(.show__top, .show__bottom) {
+	opacity: 0;
+}
+
+.show.is-cutting:not(.is-lost) .show__bottom {
+	opacity: 0;
+}
+
+/* Landscape phones: cards at full height, with the buttons next to them */
+@media (max-height: 519px) and (orientation: landscape) {
+	.show__top {
+		inset: 0 auto auto 0;
+		display: grid;
+		justify-items: start;
+		width: 184px;
+		min-height: 0;
+		padding-top: 16px;
+	}
+
+	.show__close {
+		position: fixed;
+		top: 14px;
+		right: max(14px, env(safe-area-inset-right));
+	}
+
+	.show__bottom {
+		inset: auto 0 0 auto;
+		width: 196px;
+		min-height: 0;
+		padding: 0 max(10px, env(safe-area-inset-right)) 14px 6px;
+	}
+
+	.show__ghost {
+		padding-inline: 14px;
+	}
+
+	.show__buttons:not(.is-round) {
+		flex-direction: column-reverse;
+	}
+}
+
+@media (min-width: 960px) {
+	.box__inner {
+		grid-template-columns: minmax(300px, 0.82fr) minmax(0, 2fr);
+		grid-template-rows: auto 1fr;
+		gap: 34px clamp(30px, 3.4vw, 56px);
+	}
+
+	.box__small {
+		align-content: end;
+	}
+
+	.table {
+		grid-area: 1 / 2 / 3 / 3;
+		margin-inline: 0;
+	}
+
+	.table__cards {
+		grid-auto-flow: row;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: clamp(14px, 1.5vw, 22px);
+		padding: 0;
+		overflow: visible;
+	}
+
+	.table__pack {
+		left: -5%;
+		top: calc(var(--gap) * -0.85);
+		width: 110%;
+		height: calc(100% + var(--gap) * 0.85);
+		mask: none;
+		-webkit-mask: none;
+	}
+
+	.tcg {
+		z-index: 1;
+	}
+
+	.box .title {
+		font-size: clamp(2.6rem, 4.7vw, 4.3rem);
+	}
+}
+
+@media (min-width: 960px) and (hover: hover) {
+	.tcg:hover {
+		z-index: 5;
+	}
+
+	.tcg:hover .tcg__turn {
+		scale: 1.14;
+	}
+}

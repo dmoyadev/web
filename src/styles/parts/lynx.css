@@ -1,0 +1,314 @@
+.prize-enter-active {
+	transition:
+		scale 1s cubic-bezier(0.3, 2.2, 0.4, 1),
+		rotate 1s cubic-bezier(0.3, 1.8, 0.4, 1);
+}
+
+.prize-enter-from {
+	scale: 0;
+	rotate: -200deg;
+}
+
+.lynx-switch {
+	gap: 4px;
+	padding: 0 3px;
+	border: 0;
+	font-size: 0.9rem;
+	font-weight: 700;
+	transition:
+		translate var(--spring-time) var(--spring),
+		background 0.2s,
+		color 0.2s;
+}
+
+.lynx-switch svg {
+	width: 40px;
+	height: 40px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2.6;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.lynx-switch__iris {
+	fill: var(--green);
+	stroke: none;
+	transition: fill 0.2s;
+}
+
+.lynx-switch__slit {
+	fill: var(--ink);
+	stroke: none;
+	transform-origin: 22px 24.5px;
+	transition: scale var(--spring-time) var(--spring);
+	animation: slit 7s ease-in-out infinite;
+}
+
+.lynx-switch__lid {
+	transform-origin: 22px 24.5px;
+	animation: blink 6s infinite;
+}
+
+.lynx-switch__ear {
+	translate: 0 9px;
+	opacity: 0;
+	transition:
+		translate var(--spring-time) var(--spring),
+		opacity 0.1s;
+}
+
+.lynx-switch[aria-checked='true'] {
+	background: var(--green);
+	color: var(--ink);
+}
+
+.lynx-switch[aria-checked='true'] .lynx-switch__iris {
+	fill: var(--ink);
+}
+
+.lynx-switch[aria-checked='true'] .lynx-switch__slit {
+	fill: var(--green);
+	scale: 0.55 1;
+}
+
+.lynx-switch[aria-checked='true'] .lynx-switch__ear {
+	translate: 0 0;
+	opacity: 1;
+}
+
+.lynx-switch:active {
+	translate: 0 4px;
+}
+
+@media (hover: hover) {
+	.lynx-switch:hover .lynx-switch__ear {
+		translate: 0 0;
+		opacity: 1;
+	}
+
+	.lynx-switch:hover .lynx-switch__slit {
+		scale: 2 1;
+	}
+}
+
+@keyframes slit {
+	0%,
+	40%,
+	100% {
+		translate: 0 0;
+	}
+
+	45%,
+	60% {
+		translate: -5px 0;
+	}
+
+	66%,
+	82% {
+		translate: 5px 0;
+	}
+
+	88% {
+		translate: 0 0;
+	}
+}
+
+@keyframes blink {
+	0%,
+	94%,
+	100% {
+		scale: 1;
+	}
+
+	97% {
+		scale: 1 0.1;
+	}
+}
+
+.lens {
+	position: fixed;
+	top: 0;
+	left: 0;
+	z-index: 15;
+	border: 2px solid var(--pink);
+	pointer-events: none;
+}
+
+.lens span {
+	position: absolute;
+	left: -2px;
+	bottom: 100%;
+	padding: 3px 8px 4px;
+	background: var(--pink);
+	color: var(--ink);
+	font-size: 12.5px;
+	font-weight: 700;
+	line-height: 1.4;
+	font-variation-settings: 'MONO' 1;
+	white-space: pre;
+}
+
+.lens.is-below span {
+	bottom: auto;
+	top: 100%;
+}
+
+.lynx {
+	--display: 'Tilt Prism', 'Tilt Warp', sans-serif;
+}
+
+.lynx body {
+	background-color: #0a0c0c;
+	background-image:
+		linear-gradient(rgb(123 255 94 / 0.07) 1px, transparent 1px),
+		linear-gradient(90deg, rgb(123 255 94 / 0.07) 1px, transparent 1px);
+	background-size: 24px 24px;
+}
+
+.lynx
+	:is(
+		.hero,
+		.box,
+		.talks,
+		.end,
+		.card,
+		.twin,
+		.tcg__front,
+		.tcg__art,
+		.chest__top,
+		.chest__frame,
+		.drawer__front button,
+		.drawer__inside,
+		.step,
+		.camp,
+		.panel,
+		.panel__view,
+		.strip
+	) {
+	background: none;
+	box-shadow: none;
+	color: var(--paper);
+	outline: 1.5px dashed var(--c, var(--green));
+	outline-offset: -1px;
+}
+
+.lynx :is(.card, .tcg__front, .step, .panel) {
+	background: #0a0c0c;
+	--fg: var(--paper);
+}
+
+.lynx .step {
+	--c: var(--bg);
+}
+
+.lynx .tcg {
+	--c: var(--tint);
+}
+
+.lynx .tcg__front {
+	color: var(--paper);
+}
+
+.lynx .tcg__front::before,
+.lynx .tcg__gloss {
+	display: none;
+}
+
+.lynx .tcg__panel {
+	outline: 1px dashed var(--tint);
+}
+
+.lynx .tcg__story,
+.lynx .tcg__stage b {
+	background: none;
+	color: var(--tint);
+}
+
+.lynx .tcg .tcg__line span {
+	background: none;
+	color: var(--tint);
+	clip-path: none;
+}
+
+.lynx .show .tcg .tcg__front {
+	background: #0a0c0c;
+}
+
+.lynx .tcg__stats dt {
+	color: var(--tint);
+}
+
+.lynx .tcg__attacks li + li,
+.lynx .tcg__stats {
+	border-color: rgb(246 242 231 / 0.3);
+}
+
+.lynx .tcg :is(.tcg__cost, .tcg__stats) :is(svg.is-coil, .tcg__cost svg, i) {
+	background: none;
+	color: var(--tint);
+	stroke: var(--tint);
+	box-shadow: inset 0 0 0 0.4cqw var(--tint);
+}
+
+.lynx .box {
+	--c: var(--yellow);
+}
+
+.lynx .talks {
+	--c: var(--blue);
+}
+
+.lynx :is(h1, h2, h3, h4) {
+	color: var(--yellow);
+}
+
+.lynx main p,
+.lynx footer p,
+.lynx dd,
+.lynx dt {
+	outline: 1px solid rgb(94 186 255 / 0.4);
+}
+
+.lynx .tilt__letter {
+	outline: 1px solid rgb(255 94 214 / 0.35);
+}
+
+.lynx main a,
+.lynx footer a,
+.lynx main button,
+.lynx footer button {
+	outline: 1px solid rgb(255 94 214 / 0.75);
+}
+
+.lynx .binding__holes {
+	opacity: 0;
+}
+
+.lynx .spring-button__cap {
+	background: none;
+	box-shadow: inset 0 0 0 2px var(--cap);
+	color: var(--cap);
+}
+
+.lynx .spring-button {
+	--coil: #a9adb2;
+}
+
+.lynx .spring-button.is-ink {
+	--cap: var(--paper);
+}
+
+.lynx .pieces__list svg {
+	stroke: var(--yellow);
+}
+
+.lynx .pieces__list svg :is(circle, path, ellipse) {
+	fill: none !important;
+}
+
+.lynx .drawer__label {
+	background: none;
+	color: var(--tint);
+	box-shadow: 0 0 0 1px var(--tint);
+}

@@ -1,16 +1,11 @@
 import type { Link, Text } from './projects';
 import type { ShotName } from './shots';
-import type { StickerName } from './stickers';
+import type { StickerName } from './generated/stickers';
 
-/**
- * What the page of each project tells. It only comes to the browser when somebody opens one.
- * In the texts, [[id|words]] goes to another project and [words](address) to anywhere else.
- */
+/** Content of the project pages, loaded on demand. [[id|words]] links to another project and [words](url) anywhere else. */
 export interface Key {
-	/** What is written on it. */
 	cap: string;
 	does: Text;
-	/** Wider than the rest. */
 	wide?: boolean;
 }
 
@@ -23,32 +18,27 @@ export interface Path {
 export interface Part {
 	title: Text;
 	text: Text;
-	/** One picture goes next to the text, and several phones fan out. Some of them talk, so they come in each language. */
+	/** One goes next to the text, several phones fan out. Per language if they have text. */
 	shots?: ShotName[] | { es: ShotName[]; en: ShotName[] };
-	/** The picture takes the whole width. */
 	wide?: boolean;
-	/** The same thing in different clothes, to choose from. */
 	outfits?: { name: Text; shot: ShotName }[];
-	/** Something for the terminal. */
 	command?: string;
 	keys?: Key[];
 	paths?: Path[];
 }
 
 export interface Page {
-	/** What kind of thing it is, in a couple of words. */
 	kind: Text;
-	/** How it is called in the tab of the browser and in a search. */
+	/** Title of the tab. */
 	title: Text;
 	lead: Text;
 	links: Link[];
 	parts: Part[];
 	stack: StickerName[];
-	/** Things that do not fit anywhere else. */
 	bits?: Text[];
-	/** The picture at the top, for those without a toy. */
+	/** Picture for the ones without a toy. */
 	cover?: ShotName;
-	/** Or some big buttons, if there is nothing to look at. */
+	/** Or some big keys. */
 	pad?: Key[];
 }
 
@@ -62,8 +52,8 @@ export const pages: Record<string, Page> = {
 		kind: { es: 'Programa y app para comunidades', en: 'Software and app for blocks of flats' },
 		title: { es: 'gobernança, para llevar comunidades de vecinos', en: 'gobernança, for running blocks of flats' },
 		lead: {
-			es: 'Una comunidad de vecinos es como una empresa, pero sin jefe y con gente que a veces no se habla en el ascensor. gobernança pone a todos a mirar lo mismo: el administrador desde el despacho y los vecinos desde el móvil.',
-			en: 'A block of flats is a bit like a company, only with no boss and with people who sometimes don’t speak in the lift. gobernança gets everyone looking at the same thing: the manager from the office and the neighbours from their phones.',
+			es: 'Una comunidad de vecinos es como una empresa, pero sin jefe y con gente que a veces no se habla en el ascensor. Con gobernança todos miran lo mismo, el administrador desde el despacho y los vecinos desde el móvil.',
+			en: 'A block of flats is a bit like a company, only with no boss and with people who sometimes don’t speak in the lift. With gobernança everyone looks at the same thing, the manager from the office and the neighbours from their phones.',
 		},
 		links: [link('Ir a gobernança', 'Visit gobernança', 'https://dmoyadev.github.io/gobernansa/'), code('gobernansa')],
 		parts: [
@@ -93,7 +83,7 @@ export const pages: Record<string, Page> = {
 				shots: ['gobernansa-junta'],
 			},
 			{
-				title: { es: 'Una avería, hasta que se arregla', en: 'A repair, until it’s actually fixed' },
+				title: { es: 'Una avería, hasta que se arregla', en: 'A repair, until it’s fixed' },
 				text: {
 					es: 'Cada aviso tiene su prioridad, su estado y alguien que lo lleva. Al técnico le llega un enlace con el parte, sin crearse ninguna cuenta. Y el vecino ve por dónde va, que es lo que todo el mundo pregunta en la escalera.',
 					en: 'Every report has a priority, a status and somebody in charge. The tradesperson gets a link with the job, no account needed. And the neighbour can see how it’s going, which is what everyone asks on the stairs.',
@@ -103,8 +93,8 @@ export const pages: Record<string, Page> = {
 			{
 				title: { es: 'Y el papeleo que nadie quiere hacer', en: 'And the paperwork nobody wants to do' },
 				text: {
-					es: 'Remesas de recibos, deudas por antigüedad, modelos de Hacienda y las inspecciones del edificio, cada cosa con su fecha. Avisa antes de que venza. Y si ya se ha pasado, también, en rojo.',
-					en: 'Direct debits, debts by age, tax forms and the building’s inspections, each with its date. It warns you before the deadline. And after it too, in red.',
+					es: 'Remesas de recibos, deudas por antigüedad, modelos de Hacienda y las inspecciones del edificio, cada cosa con su fecha. Avisa antes de que venza, y en rojo si ya se ha pasado.',
+					en: 'Direct debits, debts by age, tax forms and the building’s inspections, each with its date. It warns you before the deadline, and in red once it’s gone by.',
 				},
 				shots: ['gobernansa-obligaciones', 'gobernansa-morosidad'],
 				wide: true,
@@ -121,16 +111,16 @@ export const pages: Record<string, Page> = {
 		kind: { es: 'Librería de componentes para Vue', en: 'Component library for Vue' },
 		title: { es: 'lnx, componentes accesibles para Vue', en: 'lnx, accessible components for Vue' },
 		lead: {
-			es: 'Hacer un botón es fácil. Hacer un calendario que se maneje con el teclado, que escriba las fechas como en cada país y que se entienda con un lector de pantalla ya es otra cosa. lnx son unas treinta piezas de esas, para no tener que hacerlas dos veces.',
-			en: 'Making a button is easy. Making a calendar that works with the keyboard, writes dates the way each country does and makes sense to a screen reader is another story. lnx is about thirty pieces like that, so nobody has to make them twice.',
+			es: 'Un calendario que se maneje con el teclado, que escriba las fechas como en cada país y que se entienda con un lector de pantalla da mucho trabajo. lnx son unas treinta piezas así, para no tener que hacerlas dos veces.',
+			en: 'A calendar that works with the keyboard, writes dates the way each country does and makes sense to a screen reader is a lot of work. lnx is about thirty pieces like that, so nobody has to make them twice.',
 		},
 		links: [link('Ver la documentación', 'Read the docs', 'https://lnx.dmoya.dev/'), code('lnx'), link('npm', 'npm', 'https://www.npmjs.com/package/lnxjs-components')],
 		parts: [
 			{
 				title: { es: 'Las piezas, para tocarlas', en: 'Pieces you can play with' },
 				text: {
-					es: 'En la portada de la documentación hay un buen puñado, y están vivas. Puedes abrir un menú, elegir un día o encender la visión nocturna, que para algo va de linces. Y cada una tiene su página, con el código al lado.',
-					en: 'There’s a good handful on the front page of the docs, and they’re alive. Open a menu, pick a day or turn on the night vision, since this is about lynxes after all. And each of them has its own page, with the code next to it.',
+					es: 'En la portada de la documentación puedes probar un buen puñado: abrir un menú, elegir un día o encender la visión nocturna, que para algo va de linces. Cada una tiene su página, con el código al lado.',
+					en: 'You can try a good handful on the front page of the docs: open a menu, pick a day or turn on the night vision, since this is about lynxes after all. Each one has its own page, with the code next to it.',
 				},
 				shots: ['lnx-piezas'],
 				wide: true,
@@ -162,7 +152,7 @@ export const pages: Record<string, Page> = {
 		],
 		stack: ['vue', 'typescript', 'vite', 'nuxt', 'sass', 'vitepress'],
 		bits: [
-			{ es: 'Se llama así por el lince ibérico. En 2002 quedaban menos de cien. Hoy pasan de dos mil.', en: 'It’s named after the Iberian lynx. In 2002 there were fewer than a hundred left. Today there are over two thousand.' },
+			{ es: 'Se llama así por el lince ibérico. En 2002 quedaban menos de cien y hoy pasan de dos mil.', en: 'It’s named after the Iberian lynx. In 2002 there were fewer than a hundred left, and today there are over two thousand.' },
 			{ es: '[[gobernansa|gobernança]] está hecha con ella. Si algo se rompe, el primero en enterarse soy yo.', en: '[[gobernansa|gobernança]] is built with it. If something breaks, I’m the first to know.' },
 		],
 	},
@@ -209,7 +199,7 @@ export const pages: Record<string, Page> = {
 			{
 				title: { es: 'Sin soltar el teclado', en: 'Hands on the keyboard' },
 				text: {
-					es: 'Para quien usa Vim, o para quien le ha perdido el ratón al gato. Estas teclas se pueden pulsar, aunque aquí solo suenan.',
+					es: 'Para quien usa Vim, o para quien tiene un gato que le ha robado el ratón. Estas teclas se pueden pulsar, aunque aquí solo suenan.',
 					en: 'For people who use Vim, or whose cat has stolen the mouse. You can press these, though here they only make a noise.',
 				},
 				keys: [
@@ -322,7 +312,7 @@ export const pages: Record<string, Page> = {
 		],
 		stack: ['html5', 'css', 'javascript'],
 		bits: [
-			{ es: 'No lleva ningún framework. HTML, CSS y JavaScript, como se ha hecho toda la vida.', en: 'There’s no framework in it. HTML, CSS and JavaScript, the old-fashioned way.' },
+			{ es: 'No lleva ningún framework, solo HTML, CSS y JavaScript.', en: 'There’s no framework in it, only HTML, CSS and JavaScript.' },
 			{ es: 'Está hecha con [webya.es](https://webya.es).', en: 'It was made with [webya.es](https://webya.es).' },
 		],
 	},
@@ -395,7 +385,7 @@ export const pages: Record<string, Page> = {
 			},
 		],
 		stack: ['javascript', 'chrome', 'gitlab'],
-		bits: [{ es: 'El chat de la captura es de mentira. Las tarjetas son de verdad. El canal de gatos debería serlo.', en: 'The chat in the picture is fake. The cards are real. The cat channel should be.' }],
+		bits: [{ es: 'El chat de la captura es de mentira, pero las tarjetas son de verdad.', en: 'The chat in the picture is fake, but the cards are real.' }],
 	},
 
 	'bitbucket-artifact-previewer': {
@@ -416,10 +406,10 @@ export const pages: Record<string, Page> = {
 				},
 			},
 			{
-				title: { es: 'Y los tests, para humanos', en: 'And the tests, for humans' },
+				title: { es: 'Y los informes de JUnit', en: 'And the JUnit reports' },
 				text: {
-					es: 'Si dentro viene un informe de JUnit, que es un XML que no hay quien lea, lo pinta de colores: qué ha pasado, qué no y por qué.',
-					en: 'If there’s a JUnit report inside, which is an XML file nobody can read, it paints it in colours: what passed, what didn’t and why.',
+					es: 'Si dentro viene un informe de JUnit, que es un XML que no hay quien lea, te lo pinta de colores y se ve qué ha pasado, qué no y por qué.',
+					en: 'If there’s a JUnit report inside, which is an XML file nobody can read, it paints it in colours so you can see what passed, what didn’t and why.',
 				},
 				shots: ['bitbucket-tests'],
 			},
@@ -474,7 +464,7 @@ export const pages: Record<string, Page> = {
 				shots: ['paytks-perfil'],
 			},
 			{
-				title: { es: 'Dos salidas y un solo camino', en: 'Two ways out, one way in' },
+				title: { es: 'En la web y en el móvil', en: 'On the web and on your phone' },
 				text: {
 					es: 'Trabajé en ella entre mayo y julio de 2023. Salía como web instalable y como app de móvil, las dos hechas con Ionic y con una librería de componentes propia.',
 					en: 'I worked on it between May and July 2023. It came out as an installable website and as a mobile app, both made with Ionic and a component library of our own.',
@@ -496,8 +486,8 @@ export const pages: Record<string, Page> = {
 			{
 				title: { es: 'Lo difícil no se veía', en: 'The hard part didn’t show' },
 				text: {
-					es: 'Pedir un precio es fácil. Comparar los que llegan, cada uno contado a su manera, ya no tanto. Había mucha lógica por detrás para que delante pareciera sencillo.',
-					en: 'Asking for a price is easy. Comparing the ones you get, each written in its own way, not so much. There was a lot of logic at the back so that the front could look simple.',
+					es: 'Cada precio llegaba contado a su manera, y había mucha lógica por detrás para poder compararlos.',
+					en: 'Every price came written in its own way, and it took a lot of logic behind the scenes to compare them.',
 				},
 			},
 			{
@@ -584,13 +574,13 @@ export const pages: Record<string, Page> = {
 			{
 				title: { es: 'Lo que se quedó en el taller', en: 'What stayed in the garage' },
 				text: {
-					es: 'Los coches y los repostajes están hechos. Las averías y el historial tienen su botón, pero no llevan a ninguna parte. Todavía.',
-					en: 'Cars and fill-ups are done. Repairs and history have their buttons, but those don’t go anywhere. Yet.',
+					es: 'Los coches y los repostajes están hechos. Las averías y el historial tienen su botón, pero no llevan a ninguna parte.',
+					en: 'Cars and fill-ups are done. Repairs and history have their buttons, but those don’t go anywhere.',
 				},
 			},
 		],
 		stack: ['vue', 'typescript', 'vite', 'firebase', 'sass'],
-		bits: [{ es: 'El Seat 600 de la captura se llama El Pelotilla y no existe. Una pena.', en: 'The Seat 600 in the picture is called El Pelotilla and it doesn’t exist. Such a shame.' }],
+		bits: [{ es: 'El Seat 600 de la captura se llama El Pelotilla y, por desgracia, no existe.', en: 'The Seat 600 in the picture is called El Pelotilla and, sadly, it doesn’t exist.' }],
 	},
 
 	'gescout': {
@@ -605,15 +595,8 @@ export const pages: Record<string, Page> = {
 			{
 				title: { es: 'Un título muy largo', en: 'A very long title' },
 				text: {
-					es: 'El oficial es «Prototipo de aplicación web para la gestión en internet de asociaciones Scout». Lo hice entre enero y julio de 2019, en la Universidad de Jaén.',
-					en: 'The official one translates as “Prototype of a web application for the online management of Scout associations”. I made it between January and July 2019, at the University of Jaén.',
-				},
-			},
-			{
-				title: { es: 'Y una nota muy corta', en: 'And a very short mark' },
-				text: {
-					es: 'Un 10. Vale, con matrícula de honor, así que tampoco era tan corta.',
-					en: 'A 10 out of 10. With honours, so not that short after all.',
+					es: 'El oficial es «Prototipo de aplicación web para la gestión en internet de asociaciones Scout». Lo hice entre enero y julio de 2019, en la Universidad de Jaén, y le pusieron un 10 con matrícula de honor.',
+					en: 'The official one translates as “Prototype of a web application for the online management of Scout associations”. I made it between January and July 2019, at the University of Jaén, and it got a 10 out of 10, with honours.',
 				},
 			},
 		],
@@ -683,8 +666,8 @@ export const pages: Record<string, Page> = {
 			{
 				title: { es: 'Lo que se le puede pedir', en: 'What you can ask it for' },
 				text: {
-					es: 'Lo hicimos entre un compañero y yo, y lo que tiene es esto. Nada que pinchar, todo que pedir.',
-					en: 'A classmate and I made it, and this is what’s in it. Nothing to click on, plenty to ask for.',
+					es: 'Lo hicimos entre un compañero y yo, y esto es todo lo que tiene.',
+					en: 'A classmate and I made it, and this is everything in it.',
 				},
 				paths: [
 					{ path: '/eventos', verbs: ['GET'], does: { es: 'Todos los eventos', en: 'Every event' } },
