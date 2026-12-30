@@ -23,13 +23,17 @@ export interface Piece {
 	play: Text;
 }
 
-export interface Project extends Partial<Piece> {
-	/** Also its slug. */
-	id: string;
+/** An old project with no page. */
+export interface Relic {
 	name: Text;
 	text: Text;
-	color: CardColor;
 	year: string;
+}
+
+export interface Project extends Relic, Partial<Piece> {
+	/** Also its slug. */
+	id: string;
+	color: CardColor;
 	/** Made with webya.es. */
 	webya?: boolean;
 }
@@ -46,7 +50,7 @@ export interface Twins {
 export interface Drawer {
 	id: string;
 	name: Text;
-	items: Project[];
+	items: (Project | Relic)[];
 	color: CardColor;
 	cat?: boolean;
 }
@@ -167,7 +171,7 @@ export const chest: Drawer[] = [
 	},
 	{
 		id: 'side',
-		name: { es: 'Proyectos en paralelo', en: 'Side projects' },
+		name: same('Side projects'),
 		color: 'paper',
 		items: [
 			{ id: 'iartistsontheway', name: same('iArtistsOnTheWay'), year: '2024', color: 'pink', toy: 'mic', play: { es: 'Probar el micro', en: 'Test the mic' }, text: { es: 'Una red social para que artistas y promotores se encuentren.', en: 'A social network where artists and promoters find each other.' } },
@@ -180,9 +184,7 @@ export const chest: Drawer[] = [
 		name: { es: 'Proyectos antiguos', en: 'Old projects' },
 		color: 'pink',
 		items: [
-			{ id: 'gudbooks', name: same('güdbooks'), year: '2024', color: 'yellow', text: { es: 'Para tener tus libros apuntados y no olvidar ninguna historia.', en: 'Keeps track of your books so you don’t forget a story.' } },
-			{ id: 'genoma', name: same('genoma'), year: '2024', color: 'blue', text: { es: 'Tu árbol genealógico, empezando por quien tú quieras.', en: 'Your family tree, starting from whoever you like.' } },
-			{ id: 'gas', name: same('gas!'), year: '2023', color: 'green', text: { es: 'Todos los repostajes de tus coches, en un solo sitio.', en: 'Every fill-up of every car, in one place.' } },
+			{ id: 'gudbooks-genoma-gas', name: { es: 'güdbooks, genoma y gas!', en: 'güdbooks, genoma and gas!' }, year: '2023-2024', color: 'yellow', text: { es: 'Tres apps para apuntar cosas. Una lleva tus libros, otra tu familia y la última lo que gasta tu coche.', en: 'Three apps for keeping track of things. One does your books, one your family and the last one what your car drinks.' } },
 		],
 	},
 	{
@@ -200,15 +202,15 @@ export const chest: Drawer[] = [
 		cat: true,
 		items: [
 			{ id: 'ikamu', name: same('ikamu'), year: '2019', color: 'pink', text: { es: 'Un montón de actividades cortas para montar gymkanas.', en: 'A pile of short activities for putting together scavenger hunts.' } },
-			{ id: 'jaenrss', name: same('JaenRSS'), year: '2019', color: 'yellow', text: { es: 'Los periódicos de Jaén en un lector limpio.', en: 'Jaén’s newspapers in a clean reader.' } },
-			{ id: 'api-eventos', name: { es: 'API de eventos', en: 'Events API' }, year: '2018', color: 'paper', text: { es: 'El motor de una web de eventos, con su lista de espera. De la carrera.', en: 'The engine of an events site, waiting list included. From my student days.' } },
-			{ id: 'animal-adoption', name: same('Animal Adoption'), year: '2017', color: 'yellow', text: { es: 'Una web para adoptar perros y gatos. También de la carrera.', en: 'A site for adopting dogs and cats. Also from my student days.' } },
-			{ id: 'sistema-solar', name: { es: 'Sistema solar', en: 'Solar system' }, year: '2016', color: 'blue', text: { es: 'Un sistema solar en OpenGL que se recorre en nave y se puede volar en pedazos.', en: 'A solar system in OpenGL that you can fly through and blow to bits.' } },
+			{ name: same('JaenRSS'), year: '2019', text: { es: 'Los periódicos de Jaén en un lector limpio.', en: 'Jaén’s newspapers in a clean reader.' } },
+			{ name: { es: 'API de eventos', en: 'Events API' }, year: '2018', text: { es: 'El motor de una web de eventos, con su lista de espera. De la carrera.', en: 'The engine of an events site, waiting list included. From my student days.' } },
+			{ name: same('Animal Adoption'), year: '2017', text: { es: 'Una web para adoptar perros y gatos. También de la carrera.', en: 'A site for adopting dogs and cats. Also from my student days.' } },
+			{ name: { es: 'Sistema solar', en: 'Solar system' }, year: '2016', text: { es: 'Un sistema solar en OpenGL que se recorre en nave y se puede volar en pedazos.', en: 'A solar system in OpenGL that you can fly through and blow to bits.' } },
 		],
 	},
 ];
 
 /** In the order of the "next project" links. */
-export const all: Project[] = [main, ...featured.flatMap(p => ('twins' in p ? p.twins : [p])), ...shots, ...chest.flatMap(d => d.items)];
+export const all: Project[] = [main, ...featured.flatMap(p => ('twins' in p ? p.twins : [p])), ...shots, ...chest.flatMap(d => d.items).filter(p => 'id' in p)];
 
 export const find = (id: string) => all.find(p => p.id === id);

@@ -12,7 +12,7 @@ HERE = Path(__file__).parent
 RAW = HERE / 'raw' / 'shots'
 OUT = HERE.parent.parent / 'src' / 'assets' / 'shots'
 
-# name: (file, kind, crop)
+# name: (file, kind)
 SHOTS = {
     'gobernansa-comunidad': ('gobx-comm', 'browser'),
     'gobernansa-morosidad': ('gobx-arrears', 'browser'),
@@ -55,10 +55,6 @@ SHOTS = {
     'gas-inicio': ('gas-home', 'phone'),
     'gas-repostaje': ('gas-refill', 'phone'),
     'ikamu-actividades': ('ikamu-home', 'browser'),
-    'jaenrss-lector': ('rss-desk', 'browser'),
-    'jaenrss-movil': ('rss-list', 'phone'),
-    'solar-planetas': ('sol-big1', 'browser', (0, 165, 1400, 1040)),
-    'mascotas-lista': ('adopt-list', 'browser'),
     'iartists-cuentas': ('iartists-accounts', 'browser'),
     'paytks-perfil': ('paytks-profile', 'phone'),
 }
@@ -66,7 +62,7 @@ WIDTHS = {'browser': (1440, 760), 'phone': (720, 420), 'panel': (720, 420)}
 
 only = sys.argv[1:]
 total = 0
-for name, (file, kind, *crop) in SHOTS.items():
+for name, (file, kind) in SHOTS.items():
     if only and not name.startswith(tuple(only)):
         continue
     source = RAW / f'{file}.png'
@@ -74,8 +70,6 @@ for name, (file, kind, *crop) in SHOTS.items():
         print('missing', source)
         continue
     image = Image.open(source).convert('RGB')
-    if crop:
-        image = image.crop(crop[0])
     for width in sorted({min(width, image.width) for width in WIDTHS[kind]}):
         small = image.resize((width, round(image.height * width / image.width)), Image.LANCZOS)
         target = OUT / f'{name}-{width}.webp'

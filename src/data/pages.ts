@@ -9,12 +9,6 @@ export interface Key {
 	wide?: boolean;
 }
 
-export interface Path {
-	path: string;
-	verbs: ('GET' | 'POST' | 'PUT' | 'DELETE')[];
-	does: Text;
-}
-
 export interface Part {
 	title: Text;
 	text: Text;
@@ -24,7 +18,6 @@ export interface Part {
 	outfits?: { name: Text; shot: ShotName }[];
 	command?: string;
 	keys?: Key[];
-	paths?: Path[];
 }
 
 export interface Page {
@@ -38,14 +31,11 @@ export interface Page {
 	bits?: Text[];
 	/** Picture for the ones without a toy. */
 	cover?: ShotName;
-	/** Or some big keys. */
-	pad?: Key[];
 }
 
 const link = (es: string, en: string, href: string): Link => ({ label: { es, en }, href });
 const code = (repo: string) => link('Ver el código', 'See the code', `https://github.com/dmoyadev/${repo}`);
 const EXTENSION: Text = { es: 'Extensión de Chrome', en: 'Chrome extension' };
-const DEGREE: Text = { es: 'De la carrera', en: 'From my degree' };
 
 export const pages: Record<string, Page> = {
 	'gobernansa': {
@@ -501,86 +491,46 @@ export const pages: Record<string, Page> = {
 		stack: ['angular', 'php'],
 	},
 
-	'gudbooks': {
-		kind: { es: 'App para tus libros', en: 'App for your books' },
-		title: { es: 'güdbooks, para no olvidar ningún libro', en: 'güdbooks, for not forgetting a single book' },
+	'gudbooks-genoma-gas': {
+		kind: { es: 'Tres apps para apuntar cosas', en: 'Three apps for keeping track' },
+		title: { es: 'güdbooks, genoma y gas!, tres apps para apuntarlo todo', en: 'güdbooks, genoma and gas!, three apps for writing it all down' },
 		lead: {
-			es: 'Para apuntar los libros que lees y no olvidar ninguna historia. Buscas uno por su título o por quien lo escribió y te cuenta de qué va, cuántas páginas tiene y qué nota le ponen.',
-			en: 'For writing down the books you read, so you don’t forget a story. Look one up by title or by author and it tells you what it’s about, how many pages it has and how people rate it.',
+			es: 'Tres apps con la misma idea, que es apuntar algo para que no se te olvide. En una van los libros que lees, en otra quién es quién en tu familia y en la última lo que gasta tu coche. Dos se quedaron a medias, pero las tres se pueden probar.',
+			en: 'Three apps with the same idea, which is writing something down so you don’t forget it. One is for the books you read, another for who’s who in your family and the last one for what your car drinks. Two were left half done, but you can try all three.',
 		},
-		links: [link('Probarla', 'Try it', 'https://gudbooks.danimoya.es/'), code('gudbooks')],
+		links: [],
 		cover: 'gudbooks-buscar',
 		parts: [
 			{
-				title: { es: 'Buscar, que funciona', en: 'Searching, which works' },
+				title: { es: 'güdbooks, para no olvidar ningún libro', en: 'güdbooks, for not forgetting a single book' },
 				text: {
-					es: 'Los libros salen de Google Books. Cada uno tiene su ficha, con la portada a lo grande y sus hojas asomando por el canto, para que dé la sensación de tenerlo en la mano.',
-					en: 'The books come from Google Books. Each one gets its own page, with a big cover and the edges of its paper showing, so it feels like you’re holding it.',
+					es: 'Buscas un libro por su título o por quien lo escribió y te cuenta de qué va, cuántas páginas tiene y qué nota le ponen. La estantería con todo lo leído se quedó a medias, como ese libro que llevas un año diciendo que vas a terminar. [Pruébala](https://gudbooks.danimoya.es/) o [mira el código](https://github.com/dmoyadev/gudbooks).',
+					en: 'Look a book up by title or by author and it tells you what it’s about, how many pages it has and how people rate it. The shelf with everything you’ve read was left half done, like that book you’ve been meaning to finish for a year. [Try it](https://gudbooks.danimoya.es/) or [see the code](https://github.com/dmoyadev/gudbooks).',
 				},
 				shots: ['gudbooks-libro'],
 			},
 			{
-				title: { es: 'La estantería, que no', en: 'The bookshelf, which doesn’t' },
+				title: { es: 'genoma, tu árbol genealógico', en: 'genoma, your family tree' },
 				text: {
-					es: 'La idea era tener una estantería con todo lo leído. Se quedó a medias, como ese libro que llevas un año diciendo que vas a terminar.',
-					en: 'The idea was a shelf with everything you’ve read. It was left half done, like that book you’ve been meaning to finish for a year.',
+					es: 'Eliges a una persona y ordena a las demás por grados: la pareja, los hijos, los suegros, los cuñados, y así hasta llegar al chozno. Tú solo apuntas padres, hermanos, parejas e hijos. El resto lo saca ella, que no se lía nunca en las cenas de Navidad. [Pruébala](https://genoma.danimoya.es/) o [mira el código](https://github.com/dmoyadev/genoma).',
+					en: 'Pick a person and it sorts everybody else by degree: partner, children, parents-in-law, brothers-in-law, and so on down to the great-great-great-grandchildren. You only write down parents, siblings, partners and children. It works out the rest, and it never gets muddled over Christmas dinner. [Try it](https://genoma.danimoya.es/) or [see the code](https://github.com/dmoyadev/genoma).',
 				},
+				shots: ['genoma-inicio', 'genoma-zeus'],
+			},
+			{
+				title: { es: 'gas!, para saber lo que gasta tu coche', en: 'gas!, for knowing what your car really drinks' },
+				text: {
+					es: 'Cada vez que llenas el depósito, lo apuntas. A cambio te dice a cuánto te salió el litro y cuánto gasta tu coche de verdad, que nunca es lo que ponía en el anuncio. Las averías y el historial tienen su botón, pero no llevan a ninguna parte. [Pruébala](https://gas.danimoya.es/) o [mira el código](https://github.com/dmoyadev/gas).',
+					en: 'Every time you fill up, you write it down. In return it tells you what you paid per litre and how much your car really drinks, which is never what the advert said. Repairs and history have their buttons, but those don’t go anywhere. [Try it](https://gas.danimoya.es/) or [see the code](https://github.com/dmoyadev/gas).',
+				},
+				shots: ['gas-inicio', 'gas-repostaje'],
 			},
 		],
 		stack: ['vue', 'typescript', 'vite', 'vitest', 'firebase', 'sass'],
-	},
-
-	'genoma': {
-		kind: { es: 'Árbol genealógico', en: 'Family tree' },
-		title: { es: 'genoma, tu árbol genealógico', en: 'genoma, your family tree' },
-		lead: {
-			es: 'Tu familia, contada desde quien tú quieras. Eliges a una persona y ordena a las demás por grados: la pareja, los hijos, los suegros, los cuñados, y así hasta llegar al chozno.',
-			en: 'Your family, told from whoever you like. Pick a person and it sorts everybody else by degree: partner, children, parents-in-law, brothers-in-law, and so on down to the great-great-great-grandchildren.',
-		},
-		links: [link('Probarla', 'Try it', 'https://genoma.danimoya.es/'), code('genoma')],
-		cover: 'genoma-inicio',
-		parts: [
-			{
-				title: { es: '«¿Y ese a mí qué me toca?»', en: '“So how are we related?”' },
-				text: {
-					es: 'De cada persona apuntas quiénes son sus padres, sus hermanos, sus parejas y sus hijos. El resto lo saca genoma, que no se lía nunca en las cenas de Navidad.',
-					en: 'For each person you write down their parents, siblings, partners and children. genoma works out the rest, and it never gets muddled over Christmas dinner.',
-				},
-				shots: ['genoma-zeus'],
-			},
+		bits: [
+			{ es: 'La familia de las capturas es la de Afrodita. Si aguanta la del Olimpo, aguanta la tuya.', en: 'The family in the pictures is Aphrodite’s. If it can handle Mount Olympus, it can handle yours.' },
+			{ es: 'El Seat 600 se llama El Pelotilla y, por desgracia, no existe.', en: 'The Seat 600 is called El Pelotilla and, sadly, it doesn’t exist.' },
 		],
-		stack: ['vue', 'typescript', 'vite', 'firebase', 'sass'],
-		bits: [{ es: 'La familia de las capturas es la de Afrodita. Si aguanta la del Olimpo, aguanta la tuya.', en: 'The family in the pictures is Aphrodite’s. If it can handle Mount Olympus, it can handle yours.' }],
-	},
-
-	'gas': {
-		kind: { es: 'App para tus repostajes', en: 'App for your fill-ups' },
-		title: { es: 'gas!, para saber lo que gasta tu coche', en: 'gas!, for knowing what your car really drinks' },
-		lead: {
-			es: 'Cada vez que llenas el depósito, lo apuntas. A cambio te dice a cuánto te salió el litro y cuánto gasta tu coche de verdad, que nunca es lo que ponía en el anuncio.',
-			en: 'Every time you fill up, you write it down. In return it tells you what you paid per litre and how much your car really drinks, which is never what the advert said.',
-		},
-		links: [link('Probarla', 'Try it', 'https://gas.danimoya.es/'), code('gas')],
-		cover: 'gas-inicio',
-		parts: [
-			{
-				title: { es: 'Como el tique, pero sin perderlo', en: 'Like the receipt, but it can’t get lost' },
-				text: {
-					es: 'Vale para coches y para motos, con gasolina o con enchufe. Apuntas la gasolinera, el precio y los kilómetros, y el último repostaje se queda arriba, impreso en su papelito.',
-					en: 'It works for cars and motorbikes, on petrol or on a plug. You put in the station, the price and the kilometres, and your last fill-up stays at the top, printed on its little slip of paper.',
-				},
-				shots: ['gas-repostaje'],
-			},
-			{
-				title: { es: 'Lo que se quedó en el taller', en: 'What stayed in the garage' },
-				text: {
-					es: 'Los coches y los repostajes están hechos. Las averías y el historial tienen su botón, pero no llevan a ninguna parte.',
-					en: 'Cars and fill-ups are done. Repairs and history have their buttons, but those don’t go anywhere.',
-				},
-			},
-		],
-		stack: ['vue', 'typescript', 'vite', 'firebase', 'sass'],
-		bits: [{ es: 'El Seat 600 de la captura se llama El Pelotilla y, por desgracia, no existe.', en: 'The Seat 600 in the picture is called El Pelotilla and, sadly, it doesn’t exist.' }],
 	},
 
 	'gescout': {
@@ -623,117 +573,5 @@ export const pages: Record<string, Page> = {
 		],
 		stack: ['vue', 'firebase', 'sass'],
 		bits: [{ es: 'Si te suena a scout, es que ya has leído [esa parte](#scouts).', en: 'If it sounds like scouts to you, you’ve already read [that part](#scouts).' }],
-	},
-
-	'jaenrss': {
-		kind: { es: 'Lector de noticias', en: 'News reader' },
-		title: { es: 'JaenRSS, los periódicos de Jaén en un lector limpio', en: 'JaenRSS, Jaén’s newspapers in a clean reader' },
-		lead: {
-			es: 'Los periódicos de Jaén sin ventanas que saltan ni vídeos que arrancan solos, y con la letra del tamaño que a ti te venga bien.',
-			en: 'Jaén’s newspapers without the pop-ups or the videos that start by themselves, and with the letters as big as you need them.',
-		},
-		links: [code('JaenRSS')],
-		cover: 'jaenrss-lector',
-		parts: [
-			{
-				title: { es: 'Elige periódico', en: 'Pick a newspaper' },
-				text: {
-					es: 'Trae puestos el Diario Jaén, el Ideal, el 20 Minutos y el Diario Digital de la universidad. Y si lo que quieres leer es otra cosa, pegas la dirección de su RSS y ya está.',
-					en: 'It comes with Diario Jaén, Ideal, 20 Minutos and the university’s Diario Digital. And if you’d rather read something else, paste the address of its RSS feed and that’s it.',
-				},
-				shots: ['jaenrss-movil'],
-			},
-		],
-		stack: ['vue', 'sass'],
-		bits: [{ es: 'Las noticias de la captura son inventadas. De momento ningún muelle ha bajado solo las escaleras de la catedral.', en: 'The news in the pictures is made up. So far no spring has gone down the cathedral steps on its own.' }],
-	},
-
-	'api-eventos': {
-		kind: DEGREE,
-		title: { es: 'API de eventos, el motor de una web para apuntarse a cosas', en: 'Events API, the engine of a site for signing up to things' },
-		lead: {
-			es: 'La parte de una web de eventos que no se ve: quién se apunta, quién organiza y quién se ha quedado en la lista de espera.',
-			en: 'The part of an events site nobody sees: who’s signed up, who’s organising and who’s been left on the waiting list.',
-		},
-		links: [code('API-REST-DAE')],
-		pad: [
-			{ cap: 'GET', does: { es: 'Dame', en: 'Give me' }, wide: true },
-			{ cap: 'POST', does: { es: 'Toma', en: 'Here you go' }, wide: true },
-			{ cap: 'PUT', does: { es: 'Mejor así', en: 'Better like this' }, wide: true },
-			{ cap: 'DELETE', does: { es: 'Olvídalo', en: 'Forget it' }, wide: true },
-		],
-		parts: [
-			{
-				title: { es: 'Lo que se le puede pedir', en: 'What you can ask it for' },
-				text: {
-					es: 'Lo hicimos entre un compañero y yo, y esto es todo lo que tiene.',
-					en: 'A classmate and I made it, and this is everything in it.',
-				},
-				paths: [
-					{ path: '/eventos', verbs: ['GET'], does: { es: 'Todos los eventos', en: 'Every event' } },
-					{ path: '/eventos/{id}', verbs: ['GET', 'POST', 'PUT'], does: { es: 'Ver, crear o cambiar uno', en: 'See, create or change one' } },
-					{ path: '/eventos/{id}/asistentes', verbs: ['GET'], does: { es: 'Quién va', en: 'Who’s going' } },
-					{ path: '/eventos/{id}/asistentes/{username}', verbs: ['PUT', 'DELETE'], does: { es: 'Apuntarse o borrarse', en: 'Sign up or drop out' } },
-					{ path: '/eventos/{id}/inscritos', verbs: ['GET'], does: { es: 'La lista de espera', en: 'The waiting list' } },
-					{ path: '/eventos/{id}/inscritos/{username}', verbs: ['DELETE'], does: { es: 'Cansarse de esperar', en: 'Get tired of waiting' } },
-					{ path: '/eventos/{id}/organizador', verbs: ['GET'], does: { es: 'A quién echarle la culpa', en: 'Who to blame' } },
-					{ path: '/usuarios/{username}', verbs: ['GET', 'POST'], does: { es: 'Ver o crear a alguien', en: 'See or create someone' } },
-					{ path: '/usuarios/{username}/eventos', verbs: ['GET'], does: { es: 'Sus planes', en: 'Their plans' } },
-					{ path: '/usuarios/{username}/listaEspera', verbs: ['GET'], does: { es: 'Sus esperanzas', en: 'Their hopes' } },
-				],
-			},
-		],
-		stack: ['java', 'spring'],
-	},
-
-	'animal-adoption': {
-		kind: DEGREE,
-		title: { es: 'Animal Adoption, una web para adoptar perros y gatos', en: 'Animal Adoption, a site for adopting dogs and cats' },
-		lead: {
-			es: 'Perros y gatos que buscan casa, con su nombre, su raza y su edad. Fue un trabajo de clase de 2017, hecho con un compañero, y sigue arrancando.',
-			en: 'Dogs and cats looking for a home, with their name, breed and age. It was coursework from 2017, made with a classmate, and it still starts up.',
-		},
-		links: [code('Animal-Adoption-WebApp')],
-		cover: 'mascotas-lista',
-		parts: [
-			{
-				title: { es: 'De la perrera al sofá', en: 'From the shelter to the sofa' },
-				text: {
-					es: 'Se busca por raza, se mira la ficha de cada uno y se pueden añadir animales nuevos. Está hecha en Java, con las páginas montadas en el servidor, que era como se hacían entonces y como se vuelven a hacer ahora.',
-					en: 'You browse by breed, look at each one’s profile and add new animals. It’s made in Java, with pages put together on the server, which is how it was done back then and how it’s done again now.',
-				},
-			},
-		],
-		stack: ['java', 'spring', 'bootstrap'],
-		bits: [{ es: 'Muelle, Aceituna y compañía no buscan casa: son dibujos, hechos para la captura. Los que sí la buscan están en la protectora de tu ciudad.', en: 'Muelle, Aceituna and friends aren’t looking for a home: they’re drawings, made for the picture. The ones who are looking for one are at your local shelter.' }],
-	},
-
-	'sistema-solar': {
-		kind: DEGREE,
-		title: { es: 'Sistema solar en C++ y OpenGL', en: 'Solar system in C++ and OpenGL' },
-		lead: {
-			es: 'Un sistema solar entero para recorrerlo en nave. Lo hice en 2016 para la clase de informática gráfica, y si haces clic en un planeta, revienta.',
-			en: 'A whole solar system to fly through. I made it in 2016 for my computer graphics class, and if you click on a planet, it blows up.',
-		},
-		links: [code('igvProject')],
-		cover: 'solar-planetas',
-		parts: [
-			{
-				title: { es: 'Los mandos', en: 'The controls' },
-				text: {
-					es: 'Diez años después sigue volando, y esta captura es la prueba. La nave se lleva así, más el ratón para mirar y para reventar cosas.',
-					en: 'Ten years later it still flies, and the picture proves it. This is how you steer the ship, plus the mouse for looking around and blowing things up.',
-				},
-				keys: [
-					{ cap: 'W', does: { es: 'Adelante', en: 'Forwards' } },
-					{ cap: 'A', does: { es: 'Izquierda', en: 'Left' } },
-					{ cap: 'S', does: { es: 'Atrás', en: 'Backwards' } },
-					{ cap: 'D', does: { es: 'Derecha', en: 'Right' } },
-					{ cap: 'F', does: { es: 'Pantalla completa', en: 'Full screen' } },
-					{ cap: 'Esc', does: { es: 'Volver a la Tierra', en: 'Back to Earth' }, wide: true },
-				],
-			},
-		],
-		stack: ['cplusplus', 'opengl'],
 	},
 };

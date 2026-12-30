@@ -58,12 +58,8 @@ export const shots = {
 	'gas-inicio': shot('phone', 'Un Seat 600 en gas!, con sus kilómetros y lo que ha costado el litro en cada repostaje.', 'A Seat 600 in gas!, with its mileage and what a litre cost every time.'),
 	'gas-repostaje': shot('phone', 'Un repostaje nuevo en gas!, con el último encima, en forma de tique.', 'A new fill-up in gas!, with the last one above it, drawn as a receipt.'),
 	'ikamu-actividades': shot('browser', 'Seis actividades de ikamu, con sus participantes, su duración y su categoría.', 'Six activities in ikamu, with how many people they take, how long they last and their category.', 'ikamu'),
-	'jaenrss-lector': shot('browser', 'JaenRSS, con el periódico a elegir, los botones para el tamaño de letra y dos noticias.', 'JaenRSS, with the newspapers to choose from, the buttons for the font size and two pieces of news.', 'JaenRSS'),
-	'jaenrss-movil': shot('phone', 'Las noticias de JaenRSS en el móvil.', 'The news in JaenRSS on a phone.'),
-	'mascotas-lista': shot('browser', 'Seis animales en adopción, tres perros y tres gatos, con su nombre, su raza y su edad.', 'Six animals up for adoption, three dogs and three cats, with their name, breed and age.', 'Animal Adoption'),
 	'iartists-cuentas': shot('browser', 'El panel de cuentas de iArtistsOnTheWay: una tabla con diez artistas, salas y promotores inventados.', 'The iArtistsOnTheWay accounts panel: a table with ten made-up artists, venues and promoters.', 'iArtistsOnTheWay', 871 / 1269),
 	'paytks-perfil': shot('phone', 'El perfil de PayTKS en el móvil, en rojo y morado, con los documentos, los datos y las direcciones.', 'The PayTKS profile on a phone, in red and purple, with the documents, the details and the addresses.', undefined, 664 / 371),
-	'solar-planetas': shot('browser', 'El sol y cuatro planetas en el espacio, con satélites y naves alrededor.', 'The sun and four planets in space, with satellites and ships around them.', 'Sistema solar'),
 } satisfies Record<string, Shot>;
 
 export type ShotName = keyof typeof shots;

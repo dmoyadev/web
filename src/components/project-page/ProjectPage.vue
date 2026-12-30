@@ -14,11 +14,9 @@ import SpiralBinding from '../ui/SpiralBinding.vue';
 import SpringButton from '../ui/SpringButton.vue';
 import TiltTitle from '../ui/TiltTitle.vue';
 import ToyButton from '../projects/ToyButton.vue';
-import ApiPaths from './ApiPaths.vue';
 import CommandLine from './CommandLine.vue';
 import KeyCaps from './KeyCaps.vue';
 import NeckRail from './NeckRail.vue';
-import OnSprings from './OnSprings.vue';
 import OutfitPicker from './OutfitPicker.vue';
 import RichText from './RichText.vue';
 import ShotFrame from './ShotFrame.vue';
@@ -48,7 +46,7 @@ const wires = { blue: 'yellow', yellow: 'pink', pink: 'blue', paper: 'pink', gre
 const TINTS = ['yellow', 'pink', 'blue'] as const;
 
 const shotsOf = (part: Part): ShotName[] => (Array.isArray(part.shots) ? part.shots : part.shots?.[lang.value] ?? []);
-const isNote = (part: Part) => !part.shots && !part.outfits && !part.command && !part.keys && !part.paths;
+const isNote = (part: Part) => !part.shots && !part.outfits && !part.command && !part.keys;
 /** Parts with only text are grouped as notes. The rest alternate sides. */
 const blocks = computed(() => {
 	const out: ({ notes: Part[] } | { part: Part; back: boolean })[] = [];
@@ -63,7 +61,7 @@ const blocks = computed(() => {
 			}
 		} else {
 			out.push({ part, back: side });
-			side = part.wide || part.keys || part.paths ? side : !side;
+			side = part.wide || part.keys ? side : !side;
 		}
 	}
 	return out;
@@ -101,7 +99,6 @@ defineExpose({ root });
 				<div class="page__show">
 					<ToyButton v-if="project.toy" class="page__toy" :piece="(project as Star)" :coil="coils[project.color]" />
 					<ShotFrame v-else-if="page.cover" :name="page.cover" first sizes="(min-width: 1000px) 46vw, 88vw" />
-					<OnSprings v-else-if="page.pad" class="page__pad" first><KeyCaps :keys="page.pad" /></OnSprings>
 				</div>
 			</section>
 			<SpiralBinding :color="wires[project.color]" />
@@ -114,7 +111,7 @@ defineExpose({ root });
 							<p><RichText :text="pick(note.text)" /></p>
 						</section>
 					</div>
-					<section v-else class="part" :class="{ 'is-back': block.back, 'is-wide': block.part.wide || block.part.paths, 'is-fan': shotsOf(block.part).length > 2 }">
+					<section v-else class="part" :class="{ 'is-back': block.back, 'is-wide': block.part.wide, 'is-fan': shotsOf(block.part).length > 2 }">
 						<div class="part__say">
 							<component :is="sub" class="part__title">{{ pick(block.part.title) }}</component>
 							<p><RichText :text="pick(block.part.text)" /></p>
@@ -122,7 +119,6 @@ defineExpose({ root });
 						<div class="part__show" :class="{ 'is-pair': shotsOf(block.part).length === 2 }">
 							<CommandLine v-if="block.part.command" :line="block.part.command" />
 							<KeyCaps v-else-if="block.part.keys" :keys="block.part.keys" />
-							<ApiPaths v-else-if="block.part.paths" :paths="block.part.paths" />
 							<OutfitPicker v-else-if="block.part.outfits" :outfits="block.part.outfits" />
 							<template v-else><ShotFrame v-for="(shot, s) in shotsOf(block.part)" :key="shot" :name="shot" :tint="TINTS[(b + s) % 3]" :sizes="block.part.wide ? (shotsOf(block.part).length > 1 ? '(min-width: 1000px) 42vw, 90vw' : '(min-width: 1300px) 1160px, 90vw') : undefined" /></template>
 						</div>

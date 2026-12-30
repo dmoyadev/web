@@ -16,17 +16,11 @@ const wanted = [
 	['vue', 'vuedotjs', 'Vue'], ['nuxt', 'nuxt', 'Nuxt', '#00b874'], ['typescript', 'typescript', 'TypeScript'], ['javascript', 'javascript', 'JavaScript', '#d9b700'],
 	['vite', 'vite', 'Vite'], ['vitest', 'vitest', 'Vitest', '#22a855'], ['vitepress', 'vitepress', 'VitePress'], ['firebase', 'firebase', 'Firebase'], ['sass', 'sass', 'Sass'],
 	['html5', 'html5', 'HTML'], ['css', 'css', 'CSS'], ['chrome', 'googlechrome', 'Chrome'], ['gemini', 'googlegemini', 'Gemini Nano'], ['angular', 'angular', 'Angular', '#dd0031'],
-	['ionic', 'ionic', 'Ionic'], ['capacitor', 'capacitor', 'Capacitor'], ['php', 'php', 'PHP'], ['spring', 'spring', 'Spring'], ['bootstrap', 'bootstrap', 'Bootstrap'],
-	['cplusplus', 'cplusplus', 'C++'], ['opengl', 'opengl', 'OpenGL'], ['gitlab', 'gitlab', 'GitLab'], ['bitbucket', 'bitbucket', 'Bitbucket'],
-	/* No logo for this one */
-	['java', '', 'Java', '#e76f00'],
+	['ionic', 'ionic', 'Ionic'], ['capacitor', 'capacitor', 'Capacitor'], ['php', 'php', 'PHP'], ['gitlab', 'gitlab', 'GitLab'], ['bitbucket', 'bitbucket', 'Bitbucket'],
 ];
 
 const own = readFileSync(new URL('../../src/data/generated/logos.ts', import.meta.url), 'utf8');
 const lines = wanted.map(([name, slug, label, color]) => {
-	if (!slug) {
-		return `\t${name}: { label: '${label}', color: '${color}', path: '' },`;
-	}
 	const icon = list.find(i => (i.slug ?? slugOf(i.title)) === slug);
 	/* The newest logos are already in logos.ts */
 	const kept = own.match(new RegExp(`^\\t${name}: '([^']+)'`, 'm'))?.[1];

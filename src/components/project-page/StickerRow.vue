@@ -39,7 +39,7 @@ function drop() {
 <template>
 	<ul class="stickers" role="list">
 		<li v-for="(name, i) in names" :key="name" class="sticker" :style="{ '--tilt': `${TILTS[i % TILTS.length]}deg`, '--ink-of': stickers[name].color }" @pointerdown="grab" @pointermove="drag" @pointerup="drop" @pointercancel="drop" @dragstart.prevent>
-			<svg v-if="stickers[name].path" viewBox="0 0 24 24" aria-hidden="true"><path :d="stickers[name].path" /></svg>
+			<svg viewBox="0 0 24 24" aria-hidden="true"><path :d="stickers[name].path" /></svg>
 			<span>{{ stickers[name].label }}</span>
 		</li>
 	</ul>

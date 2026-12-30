@@ -1017,30 +1017,6 @@
 	width: auto;
 }
 
-.page__pad {
-	width: min(100%, 400px);
-}
-
-.page__pad .keys {
-	display: grid;
-	grid-template-columns: 1fr 1fr;
-}
-
-.page__pad .keys li {
-	width: auto;
-	font-size: 1rem;
-	color: var(--paper);
-}
-
-.page__pad .key {
-	height: 92px;
-}
-
-.page__pad .key kbd {
-	height: 80px;
-	font-size: clamp(1.2rem, 6vw, 1.7rem);
-}
-
 .key {
 	position: relative;
 	width: 100%;
@@ -1154,71 +1130,6 @@
 @media (hover: hover) {
 	.outfits__list button:not([aria-pressed='true']):hover {
 		translate: 0 -3px;
-	}
-}
-
-.paths {
-	display: grid;
-	border-radius: 26px;
-	background: #212427;
-	box-shadow:
-		inset 0 3px 0 rgb(255 255 255 / 0.08),
-		inset 0 -7px 0 #0f1011;
-	padding: 12px clamp(16px, 2.6vw, 32px) 20px;
-}
-
-.paths li {
-	display: grid;
-	gap: 4px 20px;
-	padding: 12px 0;
-	align-items: center;
-}
-
-.paths li + li {
-	border-top: 1.5px dashed var(--ink-3);
-}
-
-.paths code {
-	font: 600 1rem/1.45 var(--text);
-	font-variation-settings: 'MONO' 1;
-	overflow-wrap: anywhere;
-}
-
-.paths__verbs {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 6px;
-}
-
-.paths__verbs b {
-	padding: 2px 8px 3px;
-	border-radius: 8px;
-	background: var(--green);
-	color: var(--ink);
-	font-size: 0.7rem;
-	font-variation-settings: 'MONO' 1;
-}
-
-.paths__verbs .is-post {
-	background: var(--yellow);
-}
-
-.paths__verbs .is-put {
-	background: var(--blue);
-}
-
-.paths__verbs .is-delete {
-	background: var(--pink);
-}
-
-.paths__does {
-	color: var(--soft);
-	font-size: 1rem;
-}
-
-@media (min-width: 860px) {
-	.paths li {
-		grid-template-columns: minmax(0, 1.25fr) 176px minmax(0, 1fr);
 	}
 }
 
