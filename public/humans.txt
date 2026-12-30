@@ -1,16 +1,14 @@
-        ______
-       /      \
-      |  o  o  |      Dani Moya (dmoyadev)
-      |   __   |      Jaén
-       \______/       https://github.com/dmoyadev
-          )
-         (
-          )           Letras / Type:
-         (            Tilt Warp y Tilt Prism (Andy Clymer), Recursive (Arrow Type)
-       ___)___
-                      Hecho con / Made with: Vue, TypeScript, Three.js
 
-                      Logos: Simple Icons (CC0). Vue: Evan You (CC BY-NC-SA 4.0).
+        ______        Dani Moya (dmoyadev)
+       /      \       Jaén
+      |  o  o  |      https://github.com/dmoyadev
+      |   __   |
+       \______/       Tipografías / Fonts:
+          )           Tilt Warp y Tilt Prism (Andy Clymer), Recursive (Arrow Type)
+         (
+          )           Hecho con / Made with: Vue, TypeScript, Three.js
+         (
+       ___)___        Logos: Simple Icons (CC0). Vue: Evan You (CC BY-NC-SA 4.0).
                       Angular: Google (CC BY 4.0). Sass (CC BY-NC-SA 3.0).
                       PHP: Colin Viebrock (CC BY-SA 4.0). Rust (CC BY 4.0).
                       Ruby: Yukihiro Matsumoto (CC BY-SA 2.5). Git: Jason Long (CC BY 3.0).

@@ -52,7 +52,7 @@ function facts(lang: Lang) {
 				'alternateName': ['Daniel Moya Leiva', 'dmoyadev'],
 				'url': `${site}/`,
 				'image': `${site}/img/icon-512.png`,
-				'description': spanish ? 'Ingeniero de software en Jaén, especializado en frontend y en Vue.' : 'Software engineer from Jaén, Spain, who specialises in frontend and Vue.',
+				'description': spanish ? 'Ingeniero de software de Jaén, especializado en frontend y en Vue.' : 'Software engineer from Jaén, Spain, who specialises in frontend and Vue.',
 				'jobTitle': spanish ? 'Ingeniero de software' : 'Software engineer',
 				'worksFor': { '@type': 'Organization', 'name': 'Quiktrak' },
 				'address': { '@type': 'PostalAddress', 'addressLocality': 'Jaén', 'addressCountry': 'ES' },
