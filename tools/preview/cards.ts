@@ -1,5 +1,5 @@
 import { createApp, h, ref } from 'vue';
-import '../../src/styles/main.css';
+import '../../src/styles/main.scss';
 import TradingCard from '../../src/components/cards/TradingCard.vue';
 import { cards } from '../../src/data/cards';
 import { LANG, type Lang } from '../../src/i18n';

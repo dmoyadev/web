@@ -1,8 +1,6 @@
 node_modules
 dist
-.ssr
-.vite
-.idea
+.*/
 .DS_Store
 *.local
 

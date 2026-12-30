@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue';
-import '../../styles/maker.css';
+import '../../styles/card-maker.scss';
 import type { Card } from '../../data/cards';
 import { NAME_LENGTH, gear, gearNames, guest } from '../../data/gear';
 import { type GearName, gearLogos } from '../../data/generated/gear-logos';

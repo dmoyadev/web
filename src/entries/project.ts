@@ -2,7 +2,7 @@ import { createApp, createSSRApp } from 'vue';
 import ProjectShell from '../pages/ProjectShell.vue';
 import type { Lang } from '../i18n';
 import { projectAt } from '../lib/routing/routes';
-import '../styles/main.css';
+import '../styles/main.scss';
 
 const root = document.documentElement;
 /* In dev there's one HTML for all of them, so take it from the URL */

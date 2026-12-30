@@ -13,7 +13,7 @@ defineExpose({ section, word });
 <template>
 	<section id="inicio" ref="section" class="hero">
 		<div ref="word" class="hero__word">
-			<!-- First frame of the 3D, see styles/parts/hero.css and tools/assets/pictures.mjs -->
+			<!-- First frame of the 3D, see styles/layout.scss and tools/assets/pictures.mjs -->
 			<picture>
 				<source media="(max-aspect-ratio: 4/5)" type="image/avif" srcset="../../assets/img/dani-tall-700.avif 700w, ../../assets/img/dani-tall-1140.avif 1140w" sizes="93vw" width="1140" height="955">
 				<source media="(max-aspect-ratio: 4/5)" srcset="../../assets/img/dani-tall.webp" width="1140" height="955">

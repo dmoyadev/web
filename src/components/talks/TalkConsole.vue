@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, shallowRef, useTemplateRef } from 'vue';
-import '../../styles/console.css';
+import '../../styles/talk-console.scss';
 import { type Slide, slidesOf } from '../../data/deck';
 import type { Talk } from '../../data/talks';
 import { useText } from '../../i18n';
@@ -309,12 +309,12 @@ defineExpose({ open });
 				</div>
 			</div>
 			<div ref="left" class="console__grip">
-				<button type="button" class="knob is-pink" :aria-label="t.console.previous" @click="go(-1)"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.500 5 8 12l6.500 7" /></svg></span></button>
-				<button type="button" class="knob is-small" :aria-label="t.console.eject" @click="leave"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.500 14 12 6l6.500 8zM5.500 18.500h13" /></svg></span></button>
+				<button type="button" class="console__knob is-pink" :aria-label="t.console.previous" @click="go(-1)"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.500 5 8 12l6.500 7" /></svg></span></button>
+				<button type="button" class="console__knob is-small" :aria-label="t.console.eject" @click="leave"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.500 14 12 6l6.500 8zM5.500 18.500h13" /></svg></span></button>
 			</div>
 			<div ref="right" class="console__grip">
-				<button type="button" class="knob is-yellow" :aria-label="t.console.next" autofocus @click="go(1)"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.500 5 16 12l-6.500 7" /></svg></span></button>
-				<button type="button" class="knob is-small" :aria-label="t.console.grow" @click="grow(true)"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" /></svg></span></button>
+				<button type="button" class="console__knob is-yellow" :aria-label="t.console.next" autofocus @click="go(1)"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.500 5 16 12l-6.500 7" /></svg></span></button>
+				<button type="button" class="console__knob is-small" :aria-label="t.console.grow" @click="grow(true)"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" /></svg></span></button>
 			</div>
 		</div>
 		<p class="console__hint" role="status">{{ act === 'fault' ? t.console.faultHint : act === 'on' && fresh ? t.console.hint : '' }}</p>

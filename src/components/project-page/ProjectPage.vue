@@ -23,7 +23,7 @@ import ShotFrame from './ShotFrame.vue';
 import ShotZoom from './ShotZoom.vue';
 import StickerRow from './StickerRow.vue';
 import { ZOOM } from './zoom';
-import '../../styles/page.css';
+import '../../styles/project-page.scss';
 
 const props = defineProps<{ id: string; sheet?: boolean }>();
 const emit = defineEmits<{ language: [Lang]; close: [] }>();

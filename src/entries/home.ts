@@ -1,7 +1,7 @@
 import { createApp, createSSRApp } from 'vue';
 import App from '../pages/HomePage.vue';
 import type { Lang } from '../i18n';
-import '../styles/main.css';
+import '../styles/main.scss';
 
 const lang: Lang = document.documentElement.lang === 'en' || (import.meta.env.DEV && location.pathname.startsWith('/en/')) ? 'en' : 'es';
 /* Nothing is prerendered in dev */

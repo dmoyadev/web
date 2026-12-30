@@ -1,0 +1,300 @@
+@font-face {
+	font-family: 'Tilt Warp';
+	src: url('../assets/fonts/tilt-warp.woff2') format('woff2');
+	font-display: swap;
+}
+
+/* latin-ext, only for the names that visitors write */
+@font-face {
+	font-family: 'Tilt Warp';
+	src: url('../assets/fonts/tilt-warp-names.woff2') format('woff2');
+	font-display: swap;
+	unicode-range:
+		U+C0, U+C2-C6, U+C8, U+CA-CC, U+CE-D0, U+D2, U+D4-D6, U+D8, U+D9, U+DB, U+DD, U+DE, U+E0, U+E2-E6, U+E8, U+EA-EC, U+EE-F0,
+		U+F2, U+F4-F6, U+F8, U+F9, U+FB, U+FD-FF;
+}
+
+@font-face {
+	font-family: 'Tilt Warp';
+	src: url('../assets/fonts/tilt-warp-names-ext.woff2') format('woff2');
+	font-display: swap;
+	unicode-range: U+100-24F;
+}
+
+@font-face {
+	font-family: 'Tilt Prism';
+	src: url('../assets/fonts/tilt-prism.woff2') format('woff2');
+	font-display: swap;
+}
+
+@font-face {
+	font-family: 'Recursive';
+	src: url('../assets/fonts/recursive.woff2') format('woff2');
+	font-weight: 400 800;
+	font-display: swap;
+}
+
+/* System fonts stretched to the size of the two above, so nothing moves when they load */
+@font-face {
+	font-family: 'Tilt Warp Meanwhile';
+	src: local('Arial'), local('Roboto'), local('Helvetica Neue'), local('Liberation Sans');
+	size-adjust: 105.8%;
+	ascent-override: 93.6%;
+	descent-override: 25.7%;
+	line-gap-override: 0%;
+}
+
+@font-face {
+	font-family: 'Recursive Meanwhile';
+	src: local('Arial'), local('Roboto'), local('Helvetica Neue'), local('Liberation Sans');
+	font-weight: 400 500;
+	size-adjust: 112.3%;
+	ascent-override: 84.6%;
+	descent-override: 22.3%;
+	line-gap-override: 0%;
+}
+
+@font-face {
+	font-family: 'Recursive Meanwhile';
+	src:
+		local('Arial Bold'), local('Arial-BoldMT'), local('Roboto Bold'), local('Roboto-Bold'), local('Helvetica Neue Bold'),
+		local('Liberation Sans Bold');
+	font-weight: 600 800;
+	size-adjust: 103.6%;
+	ascent-override: 91.7%;
+	descent-override: 24.1%;
+	line-gap-override: 0%;
+}
+
+:root {
+	--ink: #131415;
+	--ink-2: #1c1e20;
+	--ink-3: #2b2e31;
+	--paper: #f6f2e7;
+	--soft: #b9b6ad;
+	--yellow: #fff05e;
+	--pink: #ff5ed6;
+	--green: #7bff5e;
+	--blue: #5ebaff;
+	--display: 'Tilt Warp', 'Tilt Warp Meanwhile', system-ui, sans-serif;
+	--text: 'Recursive', 'Recursive Meanwhile', system-ui, sans-serif;
+	--spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+	--spring-time: 520ms;
+	--edge: clamp(20px, 5vw, 80px);
+	--rail: 44px;
+	--gap: clamp(88px, 13vw, 180px);
+	--coil-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 16'%3E%3Cpath d='M-2 12.500C8 15 17 12 17 6.500S9.500 1 9.500 6.500 16 15 26 12.500' fill='none' stroke='%23fff05e' stroke-width='2.600' stroke-linecap='round'/%3E%3C/svg%3E");
+
+	@media (min-width: 700px) {
+		--rail: 96px;
+	}
+
+	@media (min-width: 1000px) {
+		--rail: 128px;
+	}
+
+	/* Locks the page under an open dialog */
+	&:has(dialog:modal) {
+		overflow: hidden;
+		scrollbar-gutter: stable;
+	}
+}
+
+/* springEasing() of `factory` in motion/feel.ts. The workshop panel rewrites these two */
+@supports (transition-timing-function: linear(0, 1)) {
+	:root {
+		--spring: linear(
+			0,
+			0.096,
+			0.321,
+			0.592,
+			0.845,
+			1.041,
+			1.164,
+			1.216,
+			1.212,
+			1.171,
+			1.114,
+			1.055,
+			1.006,
+			0.973,
+			0.955,
+			0.952,
+			0.958,
+			0.97,
+			0.983,
+			0.995,
+			1.003,
+			1.009,
+			1.011,
+			1.01,
+			1.008,
+			1
+		);
+		--spring-time: 731ms;
+	}
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+html {
+	background: var(--ink);
+	color: var(--paper);
+	font: 400 18px/1.6 var(--text);
+	font-variation-settings: 'MONO' 0;
+	-webkit-text-size-adjust: 100%;
+	text-size-adjust: 100%;
+	-webkit-tap-highlight-color: transparent;
+	scroll-padding-top: 84px;
+}
+
+body {
+	margin: 0;
+	overflow-x: clip;
+}
+
+:is(h1, h2, h3, h4, p, ul, dl, dd, pre) {
+	margin: 0;
+	padding: 0;
+}
+
+ul {
+	list-style: none;
+}
+
+a {
+	color: inherit;
+}
+
+button,
+input {
+	color: inherit;
+	font: inherit;
+}
+
+button {
+	padding: 0;
+	border: 0;
+	background: none;
+	cursor: pointer;
+}
+
+/* They all take the whole window, and each one paints its own background */
+dialog {
+	position: fixed;
+	inset: 0;
+	width: 100%;
+	max-width: none;
+	height: 100%;
+	max-height: none;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--paper);
+
+	&::backdrop {
+		background: none;
+	}
+}
+
+canvas,
+svg,
+img {
+	display: block;
+}
+
+::selection {
+	background: var(--pink);
+	color: var(--ink);
+}
+
+:focus-visible {
+	outline: 3px solid var(--focus, var(--yellow));
+	outline-offset: 4px;
+	border-radius: 6px;
+}
+
+.is-field,
+.card {
+	--focus: var(--ink);
+}
+
+.visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+.skip {
+	position: fixed;
+	top: 10px;
+	left: 50%;
+	z-index: 40;
+	padding: 12px 20px;
+	border-radius: 14px;
+	background: var(--yellow);
+	color: var(--ink);
+	font-weight: 700;
+	translate: -50% -200%;
+	transition: translate 0.2s;
+
+	&:focus {
+		translate: -50% 0;
+	}
+}
+
+/* The layout below the fold is skipped at first (src/lib/loading/turns.ts) */
+.brief :is(main > section:not(.hero), footer) {
+	content-visibility: auto;
+	contain-intrinsic-size: auto 1400px;
+}
+
+/* The menu leaves each section at the top of the window, spiral included */
+:is(#quien-soy, #proyectos, #experiencia, #charlas, #contacto) {
+	scroll-margin-top: -84px;
+}
+
+/* Everything still, from the workshop panel */
+.calm {
+	*,
+	*::before,
+	*::after {
+		animation: none !important;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	:root {
+		--spring: ease-out !important;
+		--spring-time: 1ms !important;
+	}
+
+	*,
+	*::before,
+	*::after {
+		animation: none !important;
+		transition-duration: 1ms !important;
+	}
+}
+
+@media print {
+	.stage,
+	.grip,
+	.talk,
+	.top,
+	.binding,
+	.panel,
+	.neck,
+	.page__top,
+	.page__next {
+		display: none !important;
+	}
+}

@@ -32,7 +32,7 @@ function signUp(run: () => void) {
 
 export const inTurn = <T extends AsyncComponentLoader>(loader: T) => defineAsyncComponent({ loader, hydrate: signUp });
 
-/** Lays out the `.brief` sections (styles/parts/base.css) one at a time. */
+/** Lays out the `.brief` sections (styles/base.scss) one at a time. */
 export function unfold() {
 	const root = document.documentElement;
 	if (root.classList.contains('brief')) {

@@ -1,0 +1,151 @@
+/* Lynx mode: every box shows its outline */
+.lynx {
+	--display: 'Tilt Prism', 'Tilt Warp', sans-serif;
+
+	body {
+		background-color: #0a0c0c;
+		background-image:
+			linear-gradient(rgb(123 255 94 / 0.07) 1px, transparent 1px),
+			linear-gradient(90deg, rgb(123 255 94 / 0.07) 1px, transparent 1px);
+		background-size: 24px 24px;
+	}
+
+	:is(
+			.hero,
+			.box,
+			.talks,
+			.end,
+			.card,
+			.twin,
+			.tcg__front,
+			.tcg__art,
+			.chest__top,
+			.chest__frame,
+			.drawer__front button,
+			.drawer__inside,
+			.step,
+			.camp,
+			.panel,
+			.panel__view,
+			.strip
+		) {
+		background: none;
+		box-shadow: none;
+		color: var(--paper);
+		outline: 1.5px dashed var(--c, var(--green));
+		outline-offset: -1px;
+	}
+
+	:is(.card, .tcg__front, .step, .panel) {
+		background: #0a0c0c;
+		--fg: var(--paper);
+	}
+
+	.step {
+		--c: var(--bg);
+	}
+
+	.tcg {
+		--c: var(--tint);
+
+		.tcg__line span {
+			background: none;
+			color: var(--tint);
+			clip-path: none;
+		}
+
+		:is(.tcg__cost :is(svg, i), .tcg__stats :is(.is-coil, i)) {
+			background: none;
+			color: var(--tint);
+			stroke: var(--tint);
+			box-shadow: inset 0 0 0 0.4cqw var(--tint);
+		}
+	}
+
+	.tcg__front::before,
+	.tcg__gloss {
+		display: none;
+	}
+
+	.tcg__panel {
+		outline: 1px dashed var(--tint);
+	}
+
+	.tcg__story,
+	.tcg__stage b {
+		background: none;
+		color: var(--tint);
+	}
+
+	.show .tcg .tcg__front {
+		background: #0a0c0c;
+	}
+
+	.tcg__stats dt {
+		color: var(--tint);
+	}
+
+	.tcg__attacks li + li,
+	.tcg__stats {
+		border-color: rgb(246 242 231 / 0.3);
+	}
+
+	.box {
+		--c: var(--yellow);
+	}
+
+	.talks {
+		--c: var(--blue);
+	}
+
+	:is(h1, h2, h3, h4) {
+		color: var(--yellow);
+	}
+
+	main p,
+	footer p,
+	dd,
+	dt {
+		outline: 1px solid rgb(94 186 255 / 0.4);
+	}
+
+	.tilt__letter {
+		outline: 1px solid rgb(255 94 214 / 0.35);
+	}
+
+	:is(main, footer) :is(a, button) {
+		outline: 1px solid rgb(255 94 214 / 0.75);
+	}
+
+	.binding__holes {
+		opacity: 0;
+	}
+
+	.spring-button__cap {
+		background: none;
+		box-shadow: inset 0 0 0 2px var(--cap);
+		color: var(--cap);
+	}
+
+	.spring-button {
+		--coil: #a9adb2;
+
+		&.is-ink {
+			--cap: var(--paper);
+		}
+	}
+
+	.pieces__list svg {
+		stroke: var(--yellow);
+
+		:is(circle, path, ellipse) {
+			fill: none !important;
+		}
+	}
+
+	.drawer__label {
+		background: none;
+		color: var(--tint);
+		box-shadow: 0 0 0 1px var(--tint);
+	}
+}
