@@ -10,6 +10,7 @@ Vue 3, TypeScript, Vite y three.js. Necesita Node 22.
 npm install
 npm run dev      # http://localhost:5611
 npm run check    # tipos
+npm run lint     # estilo del código, con -- --fix lo arregla
 npm run build    # la deja en dist/
 ```
 

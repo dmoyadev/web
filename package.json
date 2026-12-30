@@ -7,6 +7,7 @@
 		"dev": "vite",
 		"build": "tsx scripts/build.ts",
 		"check": "vue-tsc --noEmit",
+		"lint": "eslint . --max-warnings 0",
 		"preview": "vite preview",
 		"preview:models": "vite -c tools/preview/vite.config.ts"
 	},
@@ -16,9 +17,14 @@
 	},
 	"devDependencies": {
 		"@fontsource-variable/recursive": "^6.0.1",
+		"@stylistic/eslint-plugin": "^6.1.2",
 		"@types/node": "^26.6.12",
 		"@types/three": "^0.188.0",
+		"@typescript-eslint/parser": "^8.79.0",
 		"@vitejs/plugin-vue": "^6.1.2",
+		"eslint": "^10.17.0",
+		"eslint-plugin-simple-import-sort": "^14.0.0",
+		"eslint-plugin-vue": "^10.14.0",
 		"sass": "^1.109.0",
 		"tsx": "^4.23.16",
 		"typescript": "^6.0.3",
