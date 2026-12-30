@@ -17,7 +17,6 @@ import { bubble, hush, say, stage } from '../lib/play/say';
 import { secrets } from '../lib/play/secrets';
 import { inTurn, settled, unfold } from '../lib/loading/turns';
 import { type Sheet, receiveVisits, sheetView } from '../lib/routing/visit';
-import { awake } from '../lib/loading/wake';
 import { initCalm, isCalm } from '../motion/calm';
 import { glideLinks, isGliding } from '../motion/glide';
 import { isSoundOn, onSound, setSound, sound } from '../sound';
@@ -149,6 +148,8 @@ onBeforeMount(initCalm);
 onMounted(async () => {
 	cleanups.push(glideLinks(), receiveVisits(() => sheet.value));
 	unfold();
+	/* Until the 3D is ready the name is a picture, so it gets ready while the rest hydrates */
+	const parts = Promise.all([import('../stage/home/stage'), model('head'), model('headLight')]);
 	await whole;
 	secrets.load();
 	cleanups.push(secrets.on((_, n) => {
@@ -165,9 +166,7 @@ onMounted(async () => {
 		}, 1500);
 	}));
 
-	/* Until then the name is a picture */
-	await awake();
-	const [{ Stage }, head, light] = await Promise.all([import('../stage/home/stage'), model('head'), model('headLight')]);
+	const [{ Stage }, head, light] = await parts;
 	try {
 		stage.value = new Stage({
 			canvas: canvas.value!,
@@ -237,6 +236,12 @@ onMounted(async () => {
 	cleanups.push(comment());
 
 	await s.warm();
+	/* Ends the current bounce, so the picture and the 3D are in the same place */
+	const [bounce] = hero.value!.word!.querySelector('img')!.getAnimations();
+	if (bounce) {
+		bounce.effect!.updateTiming({ iterations: bounce.effect!.getComputedTiming().currentIteration! + 1 });
+		await bounce.finished;
+	}
 	s.enter();
 	document.documentElement.classList.add('is-ready');
 	if (lynxOn.value) {

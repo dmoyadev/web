@@ -1,16 +1,13 @@
 import { sight } from './sight';
 
-/**
- * The page works without the 3D, so it waits for the first move, touch, scroll or key. If there's none, it starts a bit after
- * load.
- */
+/** What's below the fold waits for the first move, touch, scroll or key. If there's none, it starts a bit after load. */
 const SIGNS = ['pointermove', 'pointerdown', 'touchstart', 'wheel', 'scroll', 'keydown'] as const;
 /** ms after load. */
 const PATIENCE = 2600;
 
 let up: Promise<void> | undefined;
 
-export function awake() {
+function awake() {
 	return up ??= new Promise<void>((resolve) => {
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		let still = '';

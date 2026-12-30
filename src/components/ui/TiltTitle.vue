@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef } from 'vue';
 import { sight } from '../../lib/loading/sight';
-import { awake } from '../../lib/loading/wake';
 import { sound } from '../../sound';
 import { isCalm, onCalm } from '../../motion/calm';
 import { Spring } from '../../motion/spring';
@@ -31,7 +30,6 @@ let observer: IntersectionObserver | undefined;
 let resize: ResizeObserver | undefined;
 let uncalm: (() => void) | undefined;
 let visible = false;
-let up = false;
 const pointer = { x: 0, y: 0, near: false };
 let box = { left: 0, top: 0, width: 0, height: 0 };
 
@@ -114,7 +112,7 @@ function follow(e: PointerEvent) {
 }
 
 function play() {
-	const go = up && visible && !isCalm();
+	const go = visible && !isCalm();
 	if (go && !stop) {
 		measure();
 		stop = onFrame(frame);
@@ -134,10 +132,6 @@ onMounted(() => {
 		play();
 	}, '0px 0px -8% 0px');
 	uncalm = onCalm(play);
-	void awake().then(() => {
-		up = true;
-		play();
-	});
 	observer.observe(root.value!);
 	resize = new ResizeObserver(() => stop && measure());
 	resize.observe(root.value!);

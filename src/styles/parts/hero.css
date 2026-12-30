@@ -24,6 +24,15 @@
 	object-position: 50% 100%;
 	pointer-events: none;
 	user-select: none;
+	transform-origin: 50% 100%;
+	/* Until the 3D is ready, and six times at most */
+	animation: bounce var(--spring-time) var(--spring) 6;
+}
+
+@keyframes bounce {
+	from {
+		transform: scale(1.03, 0.9);
+	}
 }
 
 @media (max-aspect-ratio: 4/5) {
