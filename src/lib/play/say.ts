@@ -18,13 +18,29 @@ let timer: ReturnType<typeof setTimeout> | undefined;
 let since = 0;
 
 /** `gentle` lines never cut off another one. */
-export function say(text: string, options: { seconds?: number; gentle?: boolean; passing?: boolean; action?: Bubble['action'] } = {}) {
-	if (!text || (options.gentle && bubble.value && !bubble.value.passing && Date.now() - since < 2600)) {
+export function say(
+	text: string,
+	options: {
+		seconds?: number;
+		gentle?: boolean;
+		passing?: boolean;
+		action?: Bubble['action'];
+	} = {},
+) {
+	if (
+		!text ||
+		(options.gentle && bubble.value && !bubble.value.passing && Date.now() - since < 2600)
+	) {
 		return;
 	}
 	const seconds = options.seconds ?? 1.6 + text.length * 0.055;
 	since = Date.now();
-	bubble.value = { text, id: ++count, action: options.action, passing: options.passing };
+	bubble.value = {
+		text,
+		id: ++count,
+		action: options.action,
+		passing: options.passing,
+	};
 	stage.value?.speak(Math.min(1.8, text.length * 0.04));
 	clearTimeout(timer);
 	timer = setTimeout(() => {

@@ -1,12 +1,15 @@
 import vue from '@vitejs/plugin-vue';
-import { type Plugin, defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 
 /** One HTML for all the project pages in dev. */
 const projects: Plugin = {
 	name: 'projects',
 	configureServer(server) {
 		server.middlewares.use((req, _, next) => {
-			req.url = req.url?.replace(/^\/(?:proyectos|en\/projects)\/[\w-]+\/(?=$|\?)/, '/project.html');
+			req.url = req.url?.replace(
+				/^\/(?:proyectos|en\/projects)\/[\w-]+\/(?=$|\?)/,
+				'/project.html',
+			);
 			next();
 		});
 	},
@@ -23,6 +26,16 @@ export default defineConfig(({ isSsrBuild }) => ({
 		assetsInlineLimit: 0,
 		modulePreload: { polyfill: false },
 		chunkSizeWarningLimit: 700,
-		...(isSsrBuild ? {} : { rollupOptions: { input: { index: 'index.html', project: 'project.html', lost: '404.html' } } }),
+		...(isSsrBuild
+			? {}
+			: {
+				rollupOptions: {
+					input: {
+						index: 'index.html',
+						project: 'project.html',
+						lost: '404.html',
+					},
+				},
+			}),
 	},
 }));

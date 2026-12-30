@@ -8,7 +8,7 @@ const KEY = 'dmoyadev:secrets';
 const PETTED = 'dmoyadev:cats';
 const found = ref<Secret[]>([]);
 const cats = new Set<CatName>();
-const listeners = new Set<(s: Secret, count: number) => void>();
+const listeners = new Set<(secret: Secret, count: number) => void>();
 
 const read = (key: string) => {
 	try {
@@ -34,7 +34,7 @@ export const secrets = {
 	all: computed(() => found.value.length === SECRETS.length),
 	load() {
 		const kept = read(KEY);
-		found.value = SECRETS.filter(s => kept.includes(s));
+		found.value = SECRETS.filter((secret) => kept.includes(secret));
 		for (const cat of read(PETTED)) {
 			cats.add(cat as CatName);
 		}
@@ -43,7 +43,7 @@ export const secrets = {
 		if (found.value.includes(secret)) {
 			return false;
 		}
-		found.value = SECRETS.filter(s => s === secret || found.value.includes(s));
+		found.value = SECRETS.filter((other) => other === secret || found.value.includes(other));
 		keep(KEY, found.value);
 		for (const run of listeners) {
 			run(secret, found.value.length);
@@ -57,15 +57,15 @@ export const secrets = {
 		return cats.size === 2 && this.find('cats');
 	},
 	cheat() {
-		for (const s of SECRETS) {
-			found.value = SECRETS.filter(x => x === s || found.value.includes(x));
+		for (const secret of SECRETS) {
+			found.value = SECRETS.filter((one) => one === secret || found.value.includes(one));
 		}
 		keep(KEY, found.value);
 		for (const run of listeners) {
 			run('blow', found.value.length);
 		}
 	},
-	on(run: (s: Secret, count: number) => void) {
+	on(run: (secret: Secret, count: number) => void) {
 		listeners.add(run);
 		return () => listeners.delete(run);
 	},

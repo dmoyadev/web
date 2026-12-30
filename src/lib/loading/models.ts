@@ -1,5 +1,5 @@
 import { forge } from '../../three/forge';
-import type { Recipes, RecipeName } from '../../three/recipes';
+import type { RecipeName, Recipes } from '../../three/recipes';
 
 /** Each model is built once. */
 const kept = new Map<RecipeName, Promise<unknown>>();

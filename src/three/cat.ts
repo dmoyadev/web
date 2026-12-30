@@ -1,11 +1,20 @@
 import * as THREE from 'three';
+import { Spring } from '../motion/spring';
 import { makeEye, makeLook } from './eye';
 import { toGeometry } from './mascot';
 import { type CatKind, type CatMeshes, EYES } from './models/cat';
-import { Spring } from '../motion/spring';
 
 /** Black fur has to stay black, so the calico gets much less shine. */
-export const furry = (kind: CatKind) => new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.7, sheen: kind === 'calico' ? 0.06 : 0.4, sheenRoughness: 0.55, sheenColor: new THREE.Color('#ffd9a8'), envMapIntensity: 0.85, specularIntensity: kind === 'calico' ? 0.4 : 1 });
+export const furry = (kind: CatKind) =>
+	new THREE.MeshPhysicalMaterial({
+		vertexColors: true,
+		roughness: 0.7,
+		sheen: kind === 'calico' ? 0.06 : 0.4,
+		sheenRoughness: 0.55,
+		sheenColor: new THREE.Color('#ffd9a8'),
+		envMapIntensity: 0.85,
+		specularIntensity: kind === 'calico' ? 0.4 : 1,
+	});
 
 export class Cat {
 	readonly group = new THREE.Group();
@@ -27,18 +36,38 @@ export class Cat {
 		const coat = furry(meshes.kind);
 		/* Some light of its own, like his face */
 		coat.onBeforeCompile = (shader) => {
-			shader.fragmentShader = shader.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * 0.16 * uAwake;').replace('#include <common>', '#include <common>\nuniform float uAwake;');
+			shader.fragmentShader = shader.fragmentShader
+				.replace(
+					'#include <emissivemap_fragment>',
+					'#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * 0.16 * uAwake;',
+				)
+				.replace('#include <common>', '#include <common>\nuniform float uAwake;');
 			shader.uniforms.uAwake = this.awake;
 		};
 		const fur = new THREE.Mesh(toGeometry(meshes.fur), coat);
-		const nose = new THREE.Mesh(toGeometry(meshes.nose), new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.3, clearcoat: 0.8 }));
-		this.tufts = new THREE.Mesh(toGeometry(meshes.tufts), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }));
+		const nose = new THREE.Mesh(
+			toGeometry(meshes.nose),
+			new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.3, clearcoat: 0.8 }),
+		);
+		this.tufts = new THREE.Mesh(
+			toGeometry(meshes.tufts),
+			new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }),
+		);
 		this.tufts.visible = isWild;
 		this.group.add(fur, this.tufts, nose);
 		this.look.uArc.value = -1;
 		const { lid: skin, line: closed, iris } = EYES[meshes.kind];
 		for (const side of [-1, 1] as const) {
-			const eye = makeEye({ side, look: this.look, lid: this.lid, skin, line: closed, iris, cat: true, liner: isWild });
+			const eye = makeEye({
+				side,
+				look: this.look,
+				lid: this.lid,
+				skin,
+				line: closed,
+				iris,
+				cat: true,
+				liner: isWild,
+			});
 			eye.scale.set(isWild ? 0.245 : 0.225, isWild ? 0.265 : 0.25, 0.09);
 			eye.position.set(side * 0.385, 0.1, 0.735);
 			eye.rotation.set(-0.06, side * 0.42, side * -0.06);
@@ -63,7 +92,10 @@ export class Cat {
 					new THREE.Vector3(side * 0.67, 0.19, 0.61),
 					new THREE.Vector3(side * 0.75, 0.29, 0.52),
 				]);
-				const tip = new THREE.Mesh(new THREE.TubeGeometry(flick, 8, 0.019, 6), new THREE.MeshStandardMaterial({ color: '#1c110e', roughness: 0.6 }));
+				const tip = new THREE.Mesh(
+					new THREE.TubeGeometry(flick, 8, 0.019, 6),
+					new THREE.MeshStandardMaterial({ color: '#1c110e', roughness: 0.6 }),
+				);
 				this.group.add(tip);
 			}
 			for (let i = 0; i < 2; i++) {
@@ -117,13 +149,18 @@ export class Cat {
 		this.blink = Math.max(0, this.blink - dt * 5);
 		this.meow = Math.max(0, this.meow - dt);
 		this.open.target = this.meow > 0 || this.asleep ? 1 : 0;
-		this.pupil.target = Math.abs(this.gx.velocity) > 1.5 ? 3 : 2;
+		this.pupil.target = Math.abs(this.gx.velocity) > 1.5
+			? 3
+			: 2;
 		this.open.step(dt);
 		this.pupil.step(dt);
 		this.gx.step(dt);
 		this.gy.step(dt);
 		this.look.uGaze.value.set(this.gx.value, this.gy.value);
 		this.look.uPupil.value = this.pupil.value;
-		this.lid.value = Math.min(1, Math.max(this.open.value, calm ? 0 : Math.sin(this.blink * Math.PI)));
+		this.lid.value = Math.min(
+			1,
+			Math.max(this.open.value, calm ? 0 : Math.sin(this.blink * Math.PI)),
+		);
 	}
 }

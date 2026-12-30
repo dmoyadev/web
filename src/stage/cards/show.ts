@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Party } from '../home/party';
 
 /** What surrounds a pack while it's opened: backdrop, light of the cut, sparks and explosion. */
-const quad = /* glsl */`
+const quad = /* glsl */ `
 	varying vec2 vUv;
 	void main() {
 		vUv = uv;
@@ -10,7 +10,7 @@ const quad = /* glsl */`
 	}
 `;
 
-const backdrop = /* glsl */`
+const backdrop = /* glsl */ `
 	precision highp float;
 	varying vec2 vUv;
 	uniform vec2 uSize, uMid;
@@ -47,7 +47,7 @@ const backdrop = /* glsl */`
 `;
 
 /** x goes from -1 to 1 along the cut, y is the distance to it in pack units. */
-const seam = /* glsl */`
+const seam = /* glsl */ `
 	precision highp float;
 	varying vec2 vP;
 	uniform float uTime, uFront, uFrom, uPower, uGuide, uOpen;
@@ -78,9 +78,21 @@ const seam = /* glsl */`
 `;
 
 const SPARKS = 260;
-const HOT = ['#fff6c8', '#fff05e', '#ff5ed6', '#5ebaff', '#7bff5e', '#ffffff'].map(c => new THREE.Color(c));
+const HOT = ['#fff6c8', '#fff05e', '#ff5ed6', '#5ebaff', '#7bff5e', '#ffffff'].map(
+	(color) => new THREE.Color(color),
+);
 
-interface Spark { x: number; y: number; z: number; vx: number; vy: number; vz: number; life: number; full: number; size: number }
+interface Spark {
+	x: number;
+	y: number;
+	z: number;
+	vx: number;
+	vy: number;
+	vz: number;
+	life: number;
+	full: number;
+	size: number;
+}
 
 export class Show {
 	readonly group = new THREE.Group();
@@ -93,7 +105,11 @@ export class Show {
 	private readonly dots: THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial>;
 	private next = 0;
 	private wave = 1;
-	private readonly mood = { a: new THREE.Color('#ff5ed6'), b: new THREE.Color('#5ebaff'), rays: 0.35 };
+	private readonly mood = {
+		inner: new THREE.Color('#ff5ed6'),
+		outer: new THREE.Color('#5ebaff'),
+		rays: 0.35,
+	};
 	/** Fades on its own. */
 	power = 0;
 	/** From 0 to 1, how much of the page it hides. */
@@ -102,74 +118,139 @@ export class Show {
 
 	constructor(width: number) {
 		const plane = new THREE.PlaneGeometry(2, 2);
-		this.back = new THREE.Mesh(plane, new THREE.ShaderMaterial({
-			vertexShader: quad,
-			fragmentShader: backdrop,
-			depthTest: false,
-			depthWrite: false,
-			uniforms: { uSize: { value: new THREE.Vector2(1, 1) }, uMid: { value: new THREE.Vector2() }, uTime: { value: 0 }, uRays: { value: 0.3 }, uWave: { value: 0 }, uPower: { value: 0 }, uVeil: { value: 0 }, uA: { value: new THREE.Color('#ff5ed6') }, uB: { value: new THREE.Color('#5ebaff') } },
-		}));
+		this.back = new THREE.Mesh(
+			plane,
+			new THREE.ShaderMaterial({
+				vertexShader: quad,
+				fragmentShader: backdrop,
+				depthTest: false,
+				depthWrite: false,
+				uniforms: {
+					uSize: {
+						value: new THREE.Vector2(1, 1),
+					},
+					uMid: {
+						value: new THREE.Vector2(),
+					},
+					uTime: { value: 0 },
+					uRays: { value: 0.3 },
+					uWave: { value: 0 },
+					uPower: { value: 0 },
+					uVeil: { value: 0 },
+					uA: {
+						value: new THREE.Color('#ff5ed6'),
+					},
+					uB: {
+						value: new THREE.Color('#5ebaff'),
+					},
+				},
+			}),
+		);
 		this.back.renderOrder = -10;
-		this.flash = new THREE.Mesh(plane, new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0, depthTest: false, depthWrite: false, toneMapped: false }));
+		this.flash = new THREE.Mesh(
+			plane,
+			new THREE.MeshBasicMaterial({
+				color: '#ffffff',
+				transparent: true,
+				opacity: 0,
+				depthTest: false,
+				depthWrite: false,
+				toneMapped: false,
+			}),
+		);
 		this.flash.onBeforeRender = () => undefined;
 		this.flash.material.onBeforeCompile = (shader) => {
-			shader.vertexShader = shader.vertexShader.replace('#include <project_vertex>', 'vec4 mvPosition = vec4(0.0); gl_Position = vec4(position.xy, 0.0, 1.0);');
+			shader.vertexShader = shader.vertexShader.replace(
+				'#include <project_vertex>',
+				'vec4 mvPosition = vec4(0.0); gl_Position = vec4(position.xy, 0.0, 1.0);',
+			);
 		};
 		this.flash.renderOrder = 50;
-		for (const m of [this.back, this.flash]) {
-			m.frustumCulled = false;
-			m.userData.solid = true;
+		for (const mesh of [this.back, this.flash]) {
+			mesh.frustumCulled = false;
+			mesh.userData.solid = true;
 		}
 
 		const strip = new THREE.PlaneGeometry(width * 1.2, 3.4, 1, 1);
 		strip.translate(0, 1.4, 0);
-		this.seam = new THREE.Mesh(strip, new THREE.ShaderMaterial({
-			vertexShader: `varying vec2 vP; void main() { vP = vec2(position.x / ${(width / 2).toFixed(3)}, position.y); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-			fragmentShader: seam,
-			transparent: true,
-			blending: THREE.CustomBlending,
-			blendSrc: THREE.OneFactor,
-			blendDst: THREE.OneFactor,
-			depthTest: false,
-			depthWrite: false,
-			uniforms: { uTime: { value: 0 }, uFront: { value: -1 }, uFrom: { value: 1 }, uPower: { value: 0 }, uGuide: { value: -9 }, uOpen: { value: 0 } },
-		}));
+		this.seam = new THREE.Mesh(
+			strip,
+			new THREE.ShaderMaterial({
+				vertexShader: `varying vec2 vP; void main() { vP = vec2(position.x / ${(width / 2).toFixed(3)}, position.y); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+				fragmentShader: seam,
+				transparent: true,
+				blending: THREE.CustomBlending,
+				blendSrc: THREE.OneFactor,
+				blendDst: THREE.OneFactor,
+				depthTest: false,
+				depthWrite: false,
+				uniforms: {
+					uTime: { value: 0 },
+					uFront: { value: -1 },
+					uFrom: { value: 1 },
+					uPower: { value: 0 },
+					uGuide: { value: -9 },
+					uOpen: { value: 0 },
+				},
+			}),
+		);
 		this.seam.renderOrder = 20;
 		this.seam.userData.solid = true;
 
-		const g = new THREE.BufferGeometry();
-		g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(SPARKS * 3), 3));
-		g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(SPARKS * 3), 3));
-		g.setAttribute('size', new THREE.BufferAttribute(new Float32Array(SPARKS), 1));
-		this.dots = new THREE.Points(g, new THREE.ShaderMaterial({
-			vertexShader: 'attribute float size; attribute vec3 color; varying vec3 vColor; uniform float uScale; void main() { vColor = color; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_PointSize = min(size * uScale, 90.0); }',
-			fragmentShader: 'precision highp float; varying vec3 vColor; void main() { vec2 p = gl_PointCoord * 2.0 - 1.0; float d = length(p); vec2 q = abs(p); float s = exp(-d * d * 9.0) + 0.55 * exp(-q.x * q.y * 60.0) * smoothstep(1.0, 0.0, d); gl_FragColor = vec4(mix(vColor, vec3(1.0), exp(-d * d * 22.0)) * s, 0.0); }',
-			transparent: true,
-			blending: THREE.CustomBlending,
-			blendSrc: THREE.OneFactor,
-			blendDst: THREE.OneFactor,
-			depthTest: false,
-			depthWrite: false,
-			uniforms: { uScale: { value: 100 } },
-		}));
+		const geometry = new THREE.BufferGeometry();
+		geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(SPARKS * 3), 3));
+		geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(SPARKS * 3), 3));
+		geometry.setAttribute('size', new THREE.BufferAttribute(new Float32Array(SPARKS), 1));
+		this.dots = new THREE.Points(
+			geometry,
+			new THREE.ShaderMaterial({
+				vertexShader:
+					'attribute float size; attribute vec3 color; varying vec3 vColor; uniform float uScale; void main() { vColor = color; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_PointSize = min(size * uScale, 90.0); }',
+				fragmentShader:
+					'precision highp float; varying vec3 vColor; void main() { vec2 p = gl_PointCoord * 2.0 - 1.0; float d = length(p); vec2 q = abs(p); float s = exp(-d * d * 9.0) + 0.55 * exp(-q.x * q.y * 60.0) * smoothstep(1.0, 0.0, d); gl_FragColor = vec4(mix(vColor, vec3(1.0), exp(-d * d * 22.0)) * s, 0.0); }',
+				transparent: true,
+				blending: THREE.CustomBlending,
+				blendSrc: THREE.OneFactor,
+				blendDst: THREE.OneFactor,
+				depthTest: false,
+				depthWrite: false,
+				uniforms: { uScale: { value: 100 } },
+			}),
+		);
 		this.dots.frustumCulled = false;
 		this.dots.renderOrder = 30;
 		for (let i = 0; i < SPARKS; i++) {
-			this.sparks.push({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, life: 0, full: 1, size: 0 });
+			this.sparks.push({
+				x: 0,
+				y: 0,
+				z: 0,
+				vx: 0,
+				vy: 0,
+				vz: 0,
+				life: 0,
+				full: 1,
+				size: 0,
+			});
 		}
 		this.group.add(this.back, this.dots, this.flash, this.party.group);
 		this.party.group.renderOrder = 25;
 	}
 
 	/** `mid` is the middle of the pack in pixels, `ppu` is pixels per unit. */
-	resized(w: number, h: number, mid: { x: number; y: number }, ppu: number, ratio: number) {
-		const u = this.back.material.uniforms;
-		u.uSize!.value.set(w, h);
-		u.uMid!.value.set(mid.x, mid.y);
+	resized(
+		width: number,
+		height: number,
+		mid: { x: number; y: number },
+		ppu: number,
+		ratio: number,
+	) {
+		const uniforms = this.back.material.uniforms;
+		uniforms.uSize!.value.set(width, height);
+		uniforms.uMid!.value.set(mid.x, mid.y);
 		this.dots.material.uniforms.uScale!.value = ppu * ratio;
 		this.party.group.parent?.updateMatrixWorld();
 		this.party.group.scale.setScalar(1 / ppu);
-		this.party.group.position.set((w / 2 - mid.x) / ppu, (mid.y - h / 2) / ppu, 0);
+		this.party.group.position.set((width / 2 - mid.x) / ppu, (mid.y - height / 2) / ppu, 0);
 	}
 
 	clear() {
@@ -177,28 +258,38 @@ export class Show {
 		this.wave = 1;
 		this.flash.material.opacity = 0;
 		this.party.stop();
-		for (const s of this.sparks) {
-			s.life = 0;
+		for (const spark of this.sparks) {
+			spark.life = 0;
 		}
 	}
 
-	light(a: string, b: string, rays: number) {
-		this.mood.a.set(a);
-		this.mood.b.set(b);
+	light(inner: string, outer: string, rays: number) {
+		this.mood.inner.set(inner);
+		this.mood.outer.set(outer);
 		this.mood.rays = rays;
 	}
 
 	spark(x: number, y: number, z: number, count: number, speed: number, up = 0.4) {
 		const at = this.dots.geometry.attributes.color as THREE.BufferAttribute;
 		for (let i = 0; i < count; i++) {
-			const k = this.next;
+			const slot = this.next;
 			this.next = (this.next + 1) % SPARKS;
-			const a = Math.random() * Math.PI * 2;
-			const v = speed * (0.25 + Math.random() * 0.75);
+			const angle = Math.random() * Math.PI * 2;
+			const velocity = speed * (0.25 + Math.random() * 0.75);
 			const life = 0.45 + Math.random() * 0.75;
-			Object.assign(this.sparks[k]!, { x, y, z, vx: Math.cos(a) * v, vy: Math.sin(a) * v + speed * up, vz: (Math.random() - 0.3) * v * 0.6, life, full: life, size: 0.07 + Math.random() ** 2 * 0.2 });
-			const c = HOT[Math.floor(Math.random() * HOT.length)]!;
-			at.setXYZ(k, c.r, c.g, c.b);
+			Object.assign(this.sparks[slot]!, {
+				x,
+				y,
+				z,
+				vx: Math.cos(angle) * velocity,
+				vy: Math.sin(angle) * velocity + speed * up,
+				vz: (Math.random() - 0.3) * velocity * 0.6,
+				life,
+				full: life,
+				size: 0.07 + Math.random() ** 2 * 0.2,
+			});
+			const tint = HOT[Math.floor(Math.random() * HOT.length)]!;
+			at.setXYZ(slot, tint.r, tint.g, tint.b);
 		}
 		at.needsUpdate = true;
 	}
@@ -210,42 +301,50 @@ export class Show {
 		this.flash.material.opacity = 0.85 * strength;
 	}
 
-	step(dt: number, time: number, size: { w: number; h: number }) {
-		const b = this.back.material.uniforms;
-		const k = Math.min(1, dt * 4);
-		b.uTime!.value = time;
-		b.uA!.value.lerp(this.mood.a, k);
-		b.uB!.value.lerp(this.mood.b, k);
-		b.uRays!.value += (this.mood.rays - b.uRays!.value) * k;
-		this.veiled += Math.sign(this.veil - this.veiled) * Math.min(Math.abs(this.veil - this.veiled), dt * 4.2);
-		b.uVeil!.value = this.veiled * this.veiled * (3 - 2 * this.veiled);
+	step(dt: number, time: number, size: { width: number; height: number }) {
+		const uniforms = this.back.material.uniforms;
+		const ease = Math.min(1, dt * 4);
+		uniforms.uTime!.value = time;
+		uniforms.uA!.value.lerp(this.mood.inner, ease);
+		uniforms.uB!.value.lerp(this.mood.outer, ease);
+		uniforms.uRays!.value += (this.mood.rays - uniforms.uRays!.value) * ease;
+		this.veiled +=
+			Math.sign(this.veil - this.veiled) * Math.min(Math.abs(this.veil - this.veiled), dt * 4.2);
+		uniforms.uVeil!.value = this.veiled * this.veiled * (3 - 2 * this.veiled);
 		this.wave = Math.min(1, this.wave + dt / 0.85);
-		b.uWave!.value = this.wave >= 1 ? 0 : this.wave;
-		b.uPower!.value = this.power;
+		uniforms.uWave!.value = this.wave >= 1 ? 0 : this.wave;
+		uniforms.uPower!.value = this.power;
 		this.seam.material.uniforms.uTime!.value = time;
 		this.flash.material.opacity *= Math.exp(-dt * 6.5);
 		this.flash.visible = this.flash.material.opacity > 0.004;
 		if (this.party.active) {
-			this.party.step(dt, size.w, size.h, size.h);
+			this.party.step(dt, size.width, size.height, size.height);
 		}
 
 		const at = this.dots.geometry.attributes.position as THREE.BufferAttribute;
 		const big = this.dots.geometry.attributes.size as THREE.BufferAttribute;
 		let alive = false;
-		this.sparks.forEach((s, i) => {
-			s.life -= dt;
-			if (s.life > 0) {
+		this.sparks.forEach((spark, i) => {
+			spark.life -= dt;
+			if (spark.life > 0) {
 				alive = true;
-				s.vy -= 4.6 * dt;
+				spark.vy -= 4.6 * dt;
 				const drag = Math.exp(-dt * 1.7);
-				s.vx *= drag;
-				s.vy *= drag;
-				s.x += s.vx * dt;
-				s.y += s.vy * dt;
-				s.z += s.vz * dt;
-				at.setXYZ(i, s.x, s.y, s.z);
+				spark.vx *= drag;
+				spark.vy *= drag;
+				spark.x += spark.vx * dt;
+				spark.y += spark.vy * dt;
+				spark.z += spark.vz * dt;
+				at.setXYZ(i, spark.x, spark.y, spark.z);
 			}
-			big.setX(i, s.life > 0 ? s.size * Math.min(1, (s.life / s.full) * 1.8) * (0.72 + 0.28 * Math.sin(time * 38 + i)) : 0);
+			big.setX(
+				i,
+				spark.life > 0
+					? spark.size *
+					Math.min(1, (spark.life / spark.full) * 1.8) *
+					(0.72 + 0.28 * Math.sin(time * 38 + i))
+					: 0,
+			);
 		});
 		this.dots.visible = alive;
 		at.needsUpdate = alive;
@@ -253,9 +352,9 @@ export class Show {
 	}
 
 	dispose() {
-		for (const m of [this.back, this.flash, this.seam, this.dots]) {
-			m.geometry.dispose();
-			(m.material as THREE.Material).dispose();
+		for (const mesh of [this.back, this.flash, this.seam, this.dots]) {
+			mesh.geometry.dispose();
+			(mesh.material as THREE.Material).dispose();
 		}
 	}
 }

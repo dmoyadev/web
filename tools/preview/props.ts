@@ -1,13 +1,15 @@
 import * as THREE from 'three';
-import { studio } from '../../src/three/studio';
-import { recipes } from '../../src/three/recipes';
 import { toGeometry } from '../../src/three/mascot';
 import type { Parts } from '../../src/three/models/toys';
+import { recipes } from '../../src/three/recipes';
+import { studio } from '../../src/three/studio';
 
 /* ?names=scarf,lis&d=6&ry=0,0.6 */
-const q = new URLSearchParams(location.search);
-const names = (q.get('names') ?? 'scarf,lis,cap,balloon,camp,calendar').split(',') as (keyof typeof recipes)[];
-const turns = (q.get('ry') ?? '-0.3,0.6').split(',').map(Number);
+const params = new URLSearchParams(location.search);
+const names = (params.get('names') ?? 'scarf,lis,cap,balloon,camp,calendar').split(
+	',',
+) as (keyof typeof recipes)[];
+const turns = (params.get('ry') ?? '-0.3,0.6').split(',').map(Number);
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.toneMapping = THREE.NeutralToneMapping;
 renderer.setSize(innerWidth, innerHeight);
@@ -15,20 +17,25 @@ renderer.setClearColor('#2a2d33');
 document.body.append(renderer.domElement);
 renderer.setScissorTest(true);
 const env = studio(renderer);
-const w = innerWidth / names.length;
-const h = innerHeight / turns.length;
+const width = innerWidth / names.length;
+const height = innerHeight / turns.length;
 names.forEach((name, i) => {
-	const t = performance.now();
+	const started = performance.now();
 	const parts = recipes[name](1) as Parts;
-	let n = 0;
+	let triangles = 0;
 	const scene = new THREE.Scene();
 	scene.environment = env;
 	const group = new THREE.Group();
 	for (const part of Object.values(parts)) {
-		n += part.index.length / 3;
-		group.add(new THREE.Mesh(toGeometry(part), new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.45, clearcoat: 0.3 })));
+		triangles += part.index.length / 3;
+		group.add(
+			new THREE.Mesh(
+				toGeometry(part),
+				new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.45, clearcoat: 0.3 }),
+			),
+		);
 	}
-	console.log(name, Math.round(performance.now() - t), 'ms', n, 'triangles');
+	console.log(name, Math.round(performance.now() - started), 'ms', triangles, 'triangles');
 	const box = new THREE.Box3().setFromObject(group);
 	const centre = box.getCenter(new THREE.Vector3());
 	const size = box.getSize(new THREE.Vector3()).length();
@@ -36,13 +43,17 @@ names.forEach((name, i) => {
 	const key = new THREE.DirectionalLight('#fff4e8', 2);
 	key.position.set(-3, 6, 7);
 	scene.add(key);
-	turns.forEach((ry, j) => {
-		const camera = new THREE.PerspectiveCamera(24, w / h, 0.1, 100);
-		const d = size * 2.35;
-		camera.position.set(centre.x + Math.sin(ry) * d, centre.y + d * 0.2, centre.z + Math.cos(ry) * d);
+	turns.forEach((ry, row) => {
+		const camera = new THREE.PerspectiveCamera(24, width / height, 0.1, 100);
+		const distance = size * 2.35;
+		camera.position.set(
+			centre.x + Math.sin(ry) * distance,
+			centre.y + distance * 0.2,
+			centre.z + Math.cos(ry) * distance,
+		);
 		camera.lookAt(centre);
-		renderer.setViewport(i * w, (turns.length - 1 - j) * h, w, h);
-		renderer.setScissor(i * w, (turns.length - 1 - j) * h, w, h);
+		renderer.setViewport(i * width, (turns.length - 1 - row) * height, width, height);
+		renderer.setScissor(i * width, (turns.length - 1 - row) * height, width, height);
 		renderer.render(scene, camera);
 	});
 });

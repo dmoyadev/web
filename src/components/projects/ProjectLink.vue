@@ -4,10 +4,34 @@ import { useText } from '../../i18n';
 import { projectUrl } from '../../lib/routing/routes';
 import SpringButton from '../ui/SpringButton.vue';
 
-defineProps<{ project: Project; color?: 'ink' | 'yellow'; small?: boolean }>();
+defineProps<{
+	project: Project;
+	color?: 'ink' | 'yellow';
+	small?: boolean;
+}>();
 const { t, lang, pick } = useText();
 </script>
 
 <template>
-	<SpringButton :href="projectUrl(lang, project.id)" :data-project="project.id" :color="color ?? 'ink'" :small="small"><template v-if="small"><span class="is-short">{{ t.page.openShort }}</span><span class="is-long">{{ t.page.open }}</span></template><template v-else>{{ t.page.open }}</template><span class="visually-hidden">: {{ pick(project.name) }}</span></SpringButton>
+	<SpringButton
+		:href="projectUrl(lang, project.id)"
+		:data-project="project.id"
+		:color="color ?? 'ink'"
+		:small="small"
+	>
+		<template v-if="small">
+			<span class="is-short">
+				{{ t.page.openShort }}
+			</span>
+			<span class="is-long">
+				{{ t.page.open }}
+			</span>
+		</template>
+		<template v-else>
+			{{ t.page.open }}
+		</template>
+		<span class="visually-hidden">
+			{{ `: ${pick(project.name)}` }}
+		</span>
+	</SpringButton>
 </template>

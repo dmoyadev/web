@@ -6,12 +6,26 @@ export function studio(renderer: THREE.WebGLRenderer): THREE.Texture {
 	const shellMat = new THREE.MeshBasicMaterial({ color: '#23262b', side: THREE.BackSide });
 	const shell = new THREE.Mesh(new THREE.BoxGeometry(20, 14, 20), shellMat);
 	room.add(shell);
-	const panel = (w: number, h: number, color: string, power: number, x: number, y: number, z: number) => {
-		const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(power), side: THREE.DoubleSide }));
-		m.position.set(x, y, z);
-		m.lookAt(0, 0, 0);
-		room.add(m);
-		return m;
+	const panel = (
+		width: number,
+		height: number,
+		color: string,
+		power: number,
+		x: number,
+		y: number,
+		z: number,
+	) => {
+		const mesh = new THREE.Mesh(
+			new THREE.PlaneGeometry(width, height),
+			new THREE.MeshBasicMaterial({
+				color: new THREE.Color(color).multiplyScalar(power),
+				side: THREE.DoubleSide,
+			}),
+		);
+		mesh.position.set(x, y, z);
+		mesh.lookAt(0, 0, 0);
+		room.add(mesh);
+		return mesh;
 	};
 	const panels = [
 		panel(9, 5, '#fff6ea', 9, 0, 6.5, 2),
@@ -26,9 +40,9 @@ export function studio(renderer: THREE.WebGLRenderer): THREE.Texture {
 	pmrem.dispose();
 	shell.geometry.dispose();
 	shellMat.dispose();
-	for (const p of panels) {
-		p.geometry.dispose();
-		p.material.dispose();
+	for (const panel of panels) {
+		panel.geometry.dispose();
+		panel.material.dispose();
 	}
 	return env;
 }

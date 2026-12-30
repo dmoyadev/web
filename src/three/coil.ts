@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 
 /**
- * A spring bent along any curve. It's a tube around a centreline, done in the vertex shader: JS only moves a few points and says
- * how far each part has slid along the wire.
+ * A spring bent along any curve. It's a tube around a centreline, done in the vertex shader: JS
+ * only moves a few points and says how far each part has slid along the wire.
  * The wire keeps its length, so it gets thinner when it's pulled and fatter when it's squashed.
  */
 export const POINTS = 16;
@@ -30,7 +30,7 @@ export interface CoilUniforms {
 	uTaper: { value: number };
 }
 
-const PARS = /* glsl */`
+const PARS = /* glsl */ `
 	attribute vec3 coil; /* along the wire 0..1, angle around it, cap scale */
 	uniform vec3 uPoints[${POINTS}];
 	uniform float uSlide[${SLIDES}];
@@ -108,38 +108,41 @@ function wireGeometry(segments: number, sides: number) {
 	}
 	const caps = [0, 0.38, 0.71, 0.92];
 	const rings: [number, number][] = [
-		...caps.map(c => [0, c] as [number, number]),
+		...caps.map((cap) => [0, cap] as [number, number]),
 		...Array.from({ length: segments + 1 }, (_, i) => [i / segments, 1] as [number, number]),
-		...caps.toReversed().map(c => [1, c] as [number, number]),
+		...caps.toReversed().map((cap) => [1, cap] as [number, number]),
 	];
 	const coil = new Float32Array(rings.length * (sides + 1) * 3);
-	let v = 0;
-	for (const [t, cap] of rings) {
+	let slot = 0;
+	for (const [along, cap] of rings) {
 		for (let j = 0; j <= sides; j++) {
-			coil[v++] = t;
-			coil[v++] = (j / sides) * Math.PI * 2;
-			coil[v++] = cap;
+			coil[slot++] = along;
+			coil[slot++] = (j / sides) * Math.PI * 2;
+			coil[slot++] = cap;
 		}
 	}
 	const index = new Uint32Array((rings.length - 1) * sides * 6);
-	let k = 0;
+	let at = 0;
 	for (let i = 0; i < rings.length - 1; i++) {
 		for (let j = 0; j < sides; j++) {
-			const a = i * (sides + 1) + j;
-			const b = a + sides + 1;
-			index.set([a, a + 1, b, b, a + 1, b + 1], k);
-			k += 6;
+			const here = i * (sides + 1) + j;
+			const next = here + sides + 1;
+			index.set([here, here + 1, next, next, here + 1, next + 1], at);
+			at += 6;
 		}
 	}
-	const g = new THREE.BufferGeometry();
-	g.setAttribute('coil', new THREE.BufferAttribute(coil, 3));
-	/* The shader ignores these two, but three.js counts vertices with one and drops smooth shading without the other */
+	const geometry = new THREE.BufferGeometry();
+	geometry.setAttribute('coil', new THREE.BufferAttribute(coil, 3));
+	/*
+	 * The shader ignores these two, but three.js counts vertices with one and drops smooth shading
+	 * without the other
+	 */
 	const same = new THREE.BufferAttribute(coil, 3);
-	g.setAttribute('position', same);
-	g.setAttribute('normal', same);
-	g.setIndex(new THREE.BufferAttribute(index, 1));
-	drawer.set(key, g);
-	return g;
+	geometry.setAttribute('position', same);
+	geometry.setAttribute('normal', same);
+	geometry.setIndex(new THREE.BufferAttribute(index, 1));
+	drawer.set(key, geometry);
+	return geometry;
 }
 
 export class Coil {
@@ -149,7 +152,14 @@ export class Coil {
 	readonly slide: Float32Array;
 
 	constructor(readonly options: CoilOptions) {
-		const { turns, radius, wire, color, segments = 24, sides = 10 } = options;
+		const {
+			turns,
+			radius,
+			wire,
+			color,
+			segments = 24,
+			sides = 10,
+		} = options;
 		this.points = Array.from({ length: POINTS }, () => new THREE.Vector3());
 		this.slide = new Float32Array(SLIDES);
 		this.uniforms = {
@@ -162,7 +172,12 @@ export class Coil {
 			uShade: { value: 0.62 },
 			uTaper: { value: 0 },
 		};
-		const material = new THREE.MeshPhysicalMaterial({ color, roughness: 0.3, clearcoat: 0.6, clearcoatRoughness: 0.22 });
+		const material = new THREE.MeshPhysicalMaterial({
+			color,
+			roughness: 0.3,
+			clearcoat: 0.6,
+			clearcoatRoughness: 0.22,
+		});
 		material.emissive = new THREE.Color(color);
 		material.emissiveIntensity = 0.3;
 		material.onBeforeCompile = (shader) => {
@@ -173,10 +188,22 @@ export class Coil {
 				.replace('#include <begin_vertex>', 'vec3 transformed = coilPosition;');
 			/* Shades the back of each turn. Cheap, and the letters are easier to read */
 			shader.fragmentShader = shader.fragmentShader
-				.replace('#include <common>', '#include <common>\nuniform float uShade;\nvarying float vBack;\nvarying float vAlong;')
-				.replace('#include <color_fragment>', '#include <color_fragment>\nfloat shade = mix(1.0 - uShade, 1.0, smoothstep(-0.9, 0.35, vBack));\ndiffuseColor.rgb *= shade;')
-				.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= shade;')
-				.replace('#include <opaque_fragment>', 'outgoingLight *= mix(shade, 1.0, 0.35);\n#include <opaque_fragment>');
+				.replace(
+					'#include <common>',
+					'#include <common>\nuniform float uShade;\nvarying float vBack;\nvarying float vAlong;',
+				)
+				.replace(
+					'#include <color_fragment>',
+					'#include <color_fragment>\nfloat shade = mix(1.0 - uShade, 1.0, smoothstep(-0.9, 0.35, vBack));\ndiffuseColor.rgb *= shade;',
+				)
+				.replace(
+					'#include <emissivemap_fragment>',
+					'#include <emissivemap_fragment>\ntotalEmissiveRadiance *= shade;',
+				)
+				.replace(
+					'#include <opaque_fragment>',
+					'outgoingLight *= mix(shade, 1.0, 0.35);\n#include <opaque_fragment>',
+				);
 		};
 		this.mesh = new THREE.Mesh(wireGeometry(Math.round(turns * segments), sides), material);
 		this.mesh.frustumCulled = false;
@@ -203,27 +230,43 @@ const dense = Array.from({ length: 49 }, () => new THREE.Vector3());
 const lengths = new Float32Array(dense.length);
 
 /** Along a cubic Bézier, evenly spaced. Runs on every frame, so it doesn't allocate. */
-export function bend(points: THREE.Vector3[], a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, d: THREE.Vector3) {
-	const n = dense.length - 1;
-	for (let i = 0; i <= n; i++) {
-		const t = i / n;
-		const u = 1 - t;
-		const w0 = u * u * u;
-		const w1 = 3 * u * u * t;
-		const w2 = 3 * u * t * t;
-		const w3 = t * t * t;
-		dense[i]!.set(a.x * w0 + b.x * w1 + c.x * w2 + d.x * w3, a.y * w0 + b.y * w1 + c.y * w2 + d.y * w3, a.z * w0 + b.z * w1 + c.z * w2 + d.z * w3);
-		lengths[i] = i ? lengths[i - 1]! + dense[i]!.distanceTo(dense[i - 1]!) : 0;
+export function bend(
+	points: THREE.Vector3[],
+	start: THREE.Vector3,
+	startHandle: THREE.Vector3,
+	endHandle: THREE.Vector3,
+	end: THREE.Vector3,
+) {
+	const last = dense.length - 1;
+	for (let i = 0; i <= last; i++) {
+		const along = i / last;
+		const left = 1 - along;
+		const w0 = left * left * left;
+		const w1 = 3 * left * left * along;
+		const w2 = 3 * left * along * along;
+		const w3 = along * along * along;
+		dense[i]!.set(
+			start.x * w0 + startHandle.x * w1 + endHandle.x * w2 + end.x * w3,
+			start.y * w0 + startHandle.y * w1 + endHandle.y * w2 + end.y * w3,
+			start.z * w0 + startHandle.z * w1 + endHandle.z * w2 + end.z * w3,
+		);
+		lengths[i] = i
+			? lengths[i - 1]! + dense[i]!.distanceTo(dense[i - 1]!)
+			: 0;
 	}
-	const total = lengths[n]! || 1e-6;
-	let j = 0;
+	const total = lengths[last]! || 1e-6;
+	let piece = 0;
 	for (let i = 0; i < points.length; i++) {
 		const at = (total * i) / (points.length - 1);
-		while (j < n - 1 && lengths[j + 1]! < at) {
-			j++;
+		while (piece < last - 1 && lengths[piece + 1]! < at) {
+			piece++;
 		}
-		const span = lengths[j + 1]! - lengths[j]! || 1e-6;
-		points[i]!.lerpVectors(dense[j]!, dense[j + 1]!, Math.min(1, (at - lengths[j]!) / span));
+		const span = lengths[piece + 1]! - lengths[piece]! || 1e-6;
+		points[i]!.lerpVectors(
+			dense[piece]!,
+			dense[piece + 1]!,
+			Math.min(1, (at - lengths[piece]!) / span),
+		);
 	}
 	return total;
 }

@@ -6,7 +6,9 @@ let last = 0;
 let time = 0;
 
 function loop(now: number) {
-	const dt = last ? Math.min(0.05, (now - last) / 1000) : 1 / 60;
+	const dt = last
+		? Math.min(0.05, (now - last) / 1000)
+		: 1 / 60;
 	last = now;
 	time += dt;
 	for (const run of runs) {

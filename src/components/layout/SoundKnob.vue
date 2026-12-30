@@ -8,8 +8,8 @@ const on = ref(true);
 let forget: (() => void) | undefined;
 onMounted(() => {
 	on.value = initSound();
-	forget = onSound((v) => {
-		on.value = v;
+	forget = onSound((isOn) => {
+		on.value = isOn;
 	});
 });
 onBeforeUnmount(() => forget?.());
@@ -21,7 +21,23 @@ function toggle() {
 </script>
 
 <template>
-	<button class="knob pill" type="button" :aria-pressed="on" :aria-label="t.header.sound" :title="on ? t.header.soundOn : t.header.soundOff" @click="toggle">
-		<span class="bars" :class="{ 'is-on': on }" aria-hidden="true"><i /><i /><i /><i /></span>
+	<button
+		class="knob pill"
+		type="button"
+		:aria-pressed="on"
+		:aria-label="t.header.sound"
+		:title="on ? t.header.soundOn : t.header.soundOff"
+		@click="toggle"
+	>
+		<span
+			class="bars"
+			:class="{ 'is-on': on }"
+			aria-hidden="true"
+		>
+			<i />
+			<i />
+			<i />
+			<i />
+		</span>
 	</button>
 </template>

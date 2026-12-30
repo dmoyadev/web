@@ -3,5 +3,12 @@ defineProps<{ color: 'yellow' | 'pink' | 'green' | 'blue' }>();
 </script>
 
 <template>
-	<div class="binding" :class="`is-${color}`" aria-hidden="true"><div class="binding__holes" /><div class="binding__wire" /></div>
+	<div
+		class="binding"
+		:class="`is-${color}`"
+		aria-hidden="true"
+	>
+		<div class="binding__holes" />
+		<div class="binding__wire" />
+	</div>
 </template>

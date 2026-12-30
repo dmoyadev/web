@@ -14,7 +14,9 @@ function change(to: Lang) {
 	lang.value = to;
 	document.documentElement.lang = to;
 	document.title = `${pages[props.id]!.title[to]} · Dani Moya`;
-	document.querySelector('meta[name="description"]')?.setAttribute('content', pages[props.id]!.lead[to]);
+	document
+		.querySelector('meta[name="description"]')
+		?.setAttribute('content', pages[props.id]!.lead[to]);
 	try {
 		localStorage.setItem('dmoyadev:lang', to);
 	} catch {
@@ -28,8 +30,8 @@ function change(to: Lang) {
 /** After a reload on top of the home page, its steps are still in the history. */
 const travel = () => projectAt(location.pathname) !== props.id && location.reload();
 /** View transition: the strip of the next project becomes its page. */
-function leave(e: MouseEvent) {
-	const strip = (e.target as Element).closest<HTMLElement>('.page__next');
+function leave(event: MouseEvent) {
+	const strip = (event.target as Element).closest<HTMLElement>('.page__next');
 	if (strip) {
 		document.querySelector<HTMLElement>('.page__hero')!.style.viewTransitionName = 'none';
 		strip.style.viewTransitionName = 'project';
@@ -47,5 +49,8 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-	<ProjectPage :id="id" @language="change" />
+	<ProjectPage
+		:id="id"
+		@language="change"
+	/>
 </template>

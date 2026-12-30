@@ -1,8 +1,11 @@
+import type { StickerName } from './generated/stickers';
 import type { Link, Text } from './projects';
 import type { ShotName } from './shots';
-import type { StickerName } from './generated/stickers';
 
-/** Content of the project pages, loaded on demand. [[id|words]] links to another project and [words](url) anywhere else. */
+/**
+ * Content of the project pages, loaded on demand. [[id|words]] links to another project and
+ * [words](url) anywhere else.
+ */
 export interface Key {
 	cap: string;
 	does: Text;
@@ -33,22 +36,38 @@ export interface Page {
 	cover?: ShotName;
 }
 
-const link = (es: string, en: string, href: string): Link => ({ label: { es, en }, href });
-const code = (repo: string) => link('Ver el código', 'See the code', `https://github.com/dmoyadev/${repo}`);
+const link = (es: string, en: string, href: string): Link => ({
+	label: { es, en },
+	href,
+});
+const code = (repo: string) =>
+	link('Ver el código', 'See the code', `https://github.com/dmoyadev/${repo}`);
 const EXTENSION: Text = { es: 'Extensión de Chrome', en: 'Chrome extension' };
 
 export const pages: Record<string, Page> = {
-	'gobernansa': {
-		kind: { es: 'Programa y app para comunidades', en: 'Software and app for blocks of flats' },
-		title: { es: 'gobernança, para llevar comunidades de vecinos', en: 'gobernança, for running blocks of flats' },
+	gobernansa: {
+		kind: {
+			es: 'Programa y app para comunidades',
+			en: 'Software and app for blocks of flats',
+		},
+		title: {
+			es: 'gobernança, para llevar comunidades de vecinos',
+			en: 'gobernança, for running blocks of flats',
+		},
 		lead: {
 			es: 'Una comunidad de vecinos es como una empresa, pero sin jefe y con gente que a veces no se habla en el ascensor. Con gobernança todos miran lo mismo, el administrador desde el despacho y los vecinos desde el móvil.',
 			en: 'A block of flats is a bit like a company, only with no boss and with people who sometimes don’t speak in the lift. With gobernança everyone looks at the same thing, the manager from the office and the neighbours from their phones.',
 		},
-		links: [link('Ir a gobernança', 'Visit gobernança', 'https://dmoyadev.github.io/gobernansa/'), code('gobernansa')],
+		links: [
+			link('Ir a gobernança', 'Visit gobernança', 'https://dmoyadev.github.io/gobernansa/'),
+			code('gobernansa'),
+		],
 		parts: [
 			{
-				title: { es: 'Todo el edificio en una pantalla', en: 'The whole building on one screen' },
+				title: {
+					es: 'Todo el edificio en una pantalla',
+					en: 'The whole building on one screen',
+				},
 				text: {
 					es: 'Cuánto hay en la cuenta, quién debe, qué está roto y qué inspección toca. El administrador entra en una comunidad y lo ve todo sin abrir nada más.',
 					en: 'How much is in the account, who owes money, what’s broken and which inspection is due. The manager opens a building and there it all is, without opening anything else.',
@@ -57,7 +76,10 @@ export const pages: Record<string, Page> = {
 				wide: true,
 			},
 			{
-				title: { es: 'El vecino, desde el sofá', en: 'The neighbour, from the sofa' },
+				title: {
+					es: 'El vecino, desde el sofá',
+					en: 'The neighbour, from the sofa',
+				},
 				text: {
 					es: 'Ve su recibo y lo paga, reserva la pista de pádel y dice si va a la junta o delega el voto. Y si se funde la luz del portal, dar el aviso son tres pasos y una foto.',
 					en: 'They check their bill and pay it, book the padel court, and say whether they’re coming to the meeting or handing over their vote. And when the hallway light goes, reporting it takes three steps and a photo.',
@@ -65,7 +87,10 @@ export const pages: Record<string, Page> = {
 				shots: ['gobernansa-reservas', 'gobernansa-inicio', 'gobernansa-convocatoria'],
 			},
 			{
-				title: { es: 'Las juntas, sin pelearse por el acta', en: 'Meetings without a fight over the minutes' },
+				title: {
+					es: 'Las juntas, sin pelearse por el acta',
+					en: 'Meetings without a fight over the minutes',
+				},
 				text: {
 					es: 'Se convocan desde aquí y se votan punto por punto, y quien no puede ir delega. Al terminar se firma el acta, que lleva un QR para comprobar que es la buena.',
 					en: 'They’re called from here and voted item by item, and anyone who can’t make it hands over their vote. When it’s over the minutes get signed, with a QR code to check they’re the real ones.',
@@ -73,7 +98,10 @@ export const pages: Record<string, Page> = {
 				shots: ['gobernansa-junta'],
 			},
 			{
-				title: { es: 'Una avería, hasta que se arregla', en: 'A repair, until it’s fixed' },
+				title: {
+					es: 'Una avería, hasta que se arregla',
+					en: 'A repair, until it’s fixed',
+				},
 				text: {
 					es: 'Cada aviso tiene su prioridad, su estado y alguien que lo lleva. Al técnico le llega un enlace con el parte, sin crearse ninguna cuenta. Y el vecino ve por dónde va, que es lo que todo el mundo pregunta en la escalera.',
 					en: 'Every report has a priority, a status and somebody in charge. The tradesperson gets a link with the job, no account needed. And the neighbour can see how it’s going, which is what everyone asks on the stairs.',
@@ -81,7 +109,10 @@ export const pages: Record<string, Page> = {
 				shots: ['gobernansa-averias'],
 			},
 			{
-				title: { es: 'Y el papeleo que nadie quiere hacer', en: 'And the paperwork nobody wants to do' },
+				title: {
+					es: 'Y el papeleo que nadie quiere hacer',
+					en: 'And the paperwork nobody wants to do',
+				},
 				text: {
 					es: 'Remesas de recibos, deudas por antigüedad, modelos de Hacienda y las inspecciones del edificio, cada cosa con su fecha. Avisa antes de que venza, y en rojo si ya se ha pasado.',
 					en: 'Direct debits, debts by age, tax forms and the building’s inspections, each with its date. It warns you before the deadline, and in red once it’s gone by.',
@@ -92,22 +123,41 @@ export const pages: Record<string, Page> = {
 		],
 		stack: ['vue', 'typescript', 'vite', 'firebase', 'sass'],
 		bits: [
-			{ es: 'Los botones, los formularios y las fechas son de [[lnx|lnx]], mi librería de componentes. Es la mejor manera de saber si sirve para algo.', en: 'The buttons, the forms and the dates come from [[lnx|lnx]], my component library. There’s no better way to find out whether it’s any use.' },
-			{ es: 'El Residencial Los Olivos de las capturas no existe. Sus chispas en el cuarto de contadores, por suerte, tampoco.', en: 'The Residencial Los Olivos in the pictures doesn’t exist. Neither, luckily, do the sparks in its meter room.' },
+			{
+				es: 'Los botones, los formularios y las fechas son de [[lnx|lnx]], mi librería de componentes. Es la mejor manera de saber si sirve para algo.',
+				en: 'The buttons, the forms and the dates come from [[lnx|lnx]], my component library. There’s no better way to find out whether it’s any use.',
+			},
+			{
+				es: 'El Residencial Los Olivos de las capturas no existe. Sus chispas en el cuarto de contadores, por suerte, tampoco.',
+				en: 'The Residencial Los Olivos in the pictures doesn’t exist. Neither, luckily, do the sparks in its meter room.',
+			},
 		],
 	},
 
-	'lnx': {
-		kind: { es: 'Librería de componentes para Vue', en: 'Component library for Vue' },
-		title: { es: 'lnx, componentes accesibles para Vue', en: 'lnx, accessible components for Vue' },
+	lnx: {
+		kind: {
+			es: 'Librería de componentes para Vue',
+			en: 'Component library for Vue',
+		},
+		title: {
+			es: 'lnx, componentes accesibles para Vue',
+			en: 'lnx, accessible components for Vue',
+		},
 		lead: {
 			es: 'Un calendario que se maneje con el teclado, que escriba las fechas como en cada país y que se entienda con un lector de pantalla da mucho trabajo. lnx son unas treinta piezas así, para no tener que hacerlas dos veces.',
 			en: 'A calendar that works with the keyboard, writes dates the way each country does and makes sense to a screen reader is a lot of work. lnx is about thirty pieces like that, so nobody has to make them twice.',
 		},
-		links: [link('Ver la documentación', 'Read the docs', 'https://lnx.dmoya.dev/'), code('lnx'), link('npm', 'npm', 'https://www.npmjs.com/package/lnxjs-components')],
+		links: [
+			link('Ver la documentación', 'Read the docs', 'https://lnx.dmoya.dev/'),
+			code('lnx'),
+			link('npm', 'npm', 'https://www.npmjs.com/package/lnxjs-components'),
+		],
 		parts: [
 			{
-				title: { es: 'Las piezas, para tocarlas', en: 'Pieces you can play with' },
+				title: {
+					es: 'Las piezas, para tocarlas',
+					en: 'Pieces you can play with',
+				},
 				text: {
 					es: 'En la portada de la documentación puedes probar un buen puñado: abrir un menú, elegir un día o encender la visión nocturna, que para algo va de linces. Cada una tiene su página, con el código al lado.',
 					en: 'You can try a good handful on the front page of the docs: open a menu, pick a day or turn on the night vision, since this is about lynxes after all. Each one has its own page, with the code next to it.',
@@ -116,7 +166,10 @@ export const pages: Record<string, Page> = {
 				wide: true,
 			},
 			{
-				title: { es: 'Una línea y a correr', en: 'One line and off you go' },
+				title: {
+					es: 'Una línea y a correr',
+					en: 'One line and off you go',
+				},
 				text: {
 					es: 'Se instala desde npm. Y si usas Nuxt, hay un módulo que trae cada pieza él solo en cuanto la escribes.',
 					en: 'It installs from npm. And if you’re on Nuxt, there’s a module that brings each piece in by itself as soon as you write it.',
@@ -124,7 +177,10 @@ export const pages: Record<string, Page> = {
 				command: 'pnpm add lnxjs-components',
 			},
 			{
-				title: { es: 'Dos linces, o el tuyo', en: 'Two lynxes, or your own' },
+				title: {
+					es: 'Dos linces, o el tuyo',
+					en: 'Two lynxes, or your own',
+				},
 				text: {
 					es: 'Vienen dos temas: Bobcat, azul y frío, e Iberian, naranja y calentito. Si ninguno te cuadra, en el taller eliges tus colores, te dice si se leen bien y te llevas el CSS hecho.',
 					en: 'It comes with two themes: Bobcat, blue and chilly, and Iberian, orange and toasty. If neither is your thing, pick your own colours in the builder. It tells you whether they’re easy to read and gives you the CSS.',
@@ -132,7 +188,10 @@ export const pages: Record<string, Page> = {
 				shots: ['lnx-temas'],
 			},
 			{
-				title: { es: 'Que pueda usarlo cualquiera', en: 'So that anyone can use it' },
+				title: {
+					es: 'Que pueda usarlo cualquiera',
+					en: 'So that anyone can use it',
+				},
 				text: {
 					es: 'Con el teclado, con un lector de pantalla o a oscuras. Sigue las WCAG 2.2 en su nivel AA, y las fechas salen en el idioma de quien las mira.',
 					en: 'With a keyboard, with a screen reader or in the dark. It follows WCAG 2.2 at level AA, and dates come out in the language of whoever is looking at them.',
@@ -142,37 +201,78 @@ export const pages: Record<string, Page> = {
 		],
 		stack: ['vue', 'typescript', 'vite', 'nuxt', 'sass', 'vitepress'],
 		bits: [
-			{ es: 'Se llama así por el lince ibérico. En 2002 quedaban menos de cien y hoy pasan de dos mil.', en: 'It’s named after the Iberian lynx. In 2002 there were fewer than a hundred left, and today there are over two thousand.' },
-			{ es: '[[gobernansa|gobernança]] está hecha con ella. Si algo se rompe, el primero en enterarse soy yo.', en: '[[gobernansa|gobernança]] is built with it. If something breaks, I’m the first to know.' },
+			{
+				es: 'Se llama así por el lince ibérico. En 2002 quedaban menos de cien y hoy pasan de dos mil.',
+				en: 'It’s named after the Iberian lynx. In 2002 there were fewer than a hundred left, and today there are over two thousand.',
+			},
+			{
+				es: '[[gobernansa|gobernança]] está hecha con ella. Si algo se rompe, el primero en enterarse soy yo.',
+				en: '[[gobernansa|gobernança]] is built with it. If something breaks, I’m the first to know.',
+			},
 		],
 	},
 
 	'multi-inbox': {
 		kind: EXTENSION,
-		title: { es: 'Multi-Inbox, todos tus correos en el panel lateral de Chrome', en: 'Multi-Inbox, all your email in Chrome’s side panel' },
+		title: {
+			es: 'Multi-Inbox, todos tus correos en el panel lateral de Chrome',
+			en: 'Multi-Inbox, all your email in Chrome’s side panel',
+		},
 		lead: {
 			es: 'El correo del trabajo, el personal y ese otro que abriste para una cosa y ahí sigue. Multi-Inbox los junta en una sola lista, al lado de lo que estés haciendo.',
 			en: 'The work email, the personal one, and that other one you opened for a single thing and never closed. Multi-Inbox puts them all in one list, right next to whatever you’re doing.',
 		},
-		links: [link('Ver la web', 'Visit the site', 'https://multi-inbox.dmoya.dev/'), link('Instalar', 'Install it', 'https://chromewebstore.google.com/detail/multi-inbox-checker/lamggikmhipanjolgabkdgkkdlnhhlcd'), code('extension-multi-inbox')],
+		links: [
+			link('Ver la web', 'Visit the site', 'https://multi-inbox.dmoya.dev/'),
+			link(
+				'Instalar',
+				'Install it',
+				'https://chromewebstore.google.com/detail/multi-inbox-checker/lamggikmhipanjolgabkdgkkdlnhhlcd',
+			),
+			code('extension-multi-inbox'),
+		],
 		parts: [
 			{
-				title: { es: 'Con la ropa que quieras', en: 'Dressed however you like' },
+				title: {
+					es: 'Con la ropa que quieras',
+					en: 'Dressed however you like',
+				},
 				text: {
 					es: 'Gmail y Outlook comparten lista, y cada cuenta lleva su color para que sepas de un vistazo dónde ha caído cada correo. La lista también se cambia de ropa. Elígele algo.',
 					en: 'Gmail and Outlook share a list, and each account has its own colour, so you can tell at a glance where every email landed. The list changes clothes too. Pick something for it.',
 				},
 				outfits: [
-					{ name: { es: 'Horario', en: 'Timetable' }, shot: 'inbox-calendar' },
-					{ name: { es: 'Horario, de noche', en: 'Timetable, at night' }, shot: 'inbox-dark' },
-					{ name: { es: 'OLED Medianoche', en: 'Midnight OLED' }, shot: 'inbox-oled' },
-					{ name: { es: 'Escarcha Nórdica', en: 'Nordic Frost' }, shot: 'inbox-nord' },
-					{ name: { es: 'Pizarra Moderna', en: 'Modern Slate' }, shot: 'inbox-slate' },
-					{ name: { es: 'Minimalista', en: 'Minimalist' }, shot: 'inbox-minimal' },
+					{
+						name: { es: 'Horario', en: 'Timetable' },
+						shot: 'inbox-calendar',
+					},
+					{
+						name: { es: 'Horario, de noche', en: 'Timetable, at night' },
+						shot: 'inbox-dark',
+					},
+					{
+						name: { es: 'OLED Medianoche', en: 'Midnight OLED' },
+						shot: 'inbox-oled',
+					},
+					{
+						name: { es: 'Escarcha Nórdica', en: 'Nordic Frost' },
+						shot: 'inbox-nord',
+					},
+					{
+						name: { es: 'Pizarra Moderna', en: 'Modern Slate' },
+						shot: 'inbox-slate',
+					},
+					{
+						name: { es: 'Minimalista', en: 'Minimalist' },
+						shot: 'inbox-minimal',
+					},
 				],
 			},
 			{
-				title: { es: 'Resúmenes que no salen de tu ordenador', en: 'Summaries that never leave your computer' },
+				title: {
+					es: 'Resúmenes que no salen de tu ordenador',
+					en: 'Summaries that never leave your computer',
+				},
 				text: {
 					es: 'Un correo larguísimo se queda en tres puntos. Los escribe Gemini Nano, la inteligencia artificial que Chrome lleva dentro, así que tu correo no viaja a ninguna parte.',
 					en: 'An endless email boils down to three points. They’re written by Gemini Nano, the AI that lives inside Chrome, so your email doesn’t travel anywhere.',
@@ -180,7 +280,10 @@ export const pages: Record<string, Page> = {
 				shots: { es: ['inbox-resumen'], en: ['inbox-summary'] },
 			},
 			{
-				title: { es: 'No podría leer tu correo ni queriendo', en: 'I couldn’t read your email if I tried' },
+				title: {
+					es: 'No podría leer tu correo ni queriendo',
+					en: 'I couldn’t read your email if I tried',
+				},
 				text: {
 					es: 'La extensión habla con Google y con Microsoft directamente, sin ningún servidor mío en medio. Los adjuntos se abren en una pestaña aislada. Y si borras algo sin querer, tienes diez segundos para arrepentirte.',
 					en: 'The extension talks to Google and Microsoft directly, with no server of mine in between. Attachments open in an isolated tab. And if you delete something by accident, you’ve got ten seconds to change your mind.',
@@ -193,40 +296,77 @@ export const pages: Record<string, Page> = {
 					en: 'For people who use Vim, or whose cat has stolen the mouse. You can press these, though here they only make a noise.',
 				},
 				keys: [
-					{ cap: 'J', does: { es: 'El siguiente', en: 'Next one' } },
-					{ cap: 'K', does: { es: 'El anterior', en: 'Previous one' } },
-					{ cap: 'Enter', does: { es: 'Abrirlo', en: 'Open it' }, wide: true },
-					{ cap: 'R', does: { es: 'Mirar si hay más', en: 'Check for more' } },
-					{ cap: '/', does: { es: 'Buscar', en: 'Search' } },
-					{ cap: 'Esc', does: { es: 'Volver', en: 'Go back' }, wide: true },
+					{
+						cap: 'J',
+						does: { es: 'El siguiente', en: 'Next one' },
+					},
+					{
+						cap: 'K',
+						does: { es: 'El anterior', en: 'Previous one' },
+					},
+					{
+						cap: 'Enter',
+						does: { es: 'Abrirlo', en: 'Open it' },
+						wide: true,
+					},
+					{
+						cap: 'R',
+						does: { es: 'Mirar si hay más', en: 'Check for more' },
+					},
+					{
+						cap: '/',
+						does: { es: 'Buscar', en: 'Search' },
+					},
+					{
+						cap: 'Esc',
+						does: { es: 'Volver', en: 'Go back' },
+						wide: true,
+					},
 				],
 			},
 		],
 		stack: ['javascript', 'html5', 'css', 'chrome', 'gemini'],
 		bits: [
-			{ es: 'Los soniditos los fabrica el navegador sobre la marcha, sin ningún archivo de audio. Como los de esta web.', en: 'The little sounds are made by the browser on the spot, without any audio files. Just like the ones on this website.' },
-			{ es: 'Habla seis idiomas, funciona también en Edge y en Brave, y es gratis.', en: 'It speaks six languages, also works on Edge and Brave, and it’s free.' },
+			{
+				es: 'Los soniditos los fabrica el navegador sobre la marcha, sin ningún archivo de audio. Como los de esta web.',
+				en: 'The little sounds are made by the browser on the spot, without any audio files. Just like the ones on this website.',
+			},
+			{
+				es: 'Habla seis idiomas, funciona también en Edge y en Brave, y es gratis.',
+				en: 'It speaks six languages, also works on Edge and Brave, and it’s free.',
+			},
 		],
 	},
 
 	'multi-calendar': {
 		kind: EXTENSION,
-		title: { es: 'Multi-Calendar, todos tus calendarios de Google juntos', en: 'Multi-Calendar, all your Google calendars together' },
+		title: {
+			es: 'Multi-Calendar, todos tus calendarios de Google juntos',
+			en: 'Multi-Calendar, all your Google calendars together',
+		},
 		lead: {
 			es: 'Todas tus cuentas de Google en la misma semana, cada una de su color. El botón de la barra te dice qué es lo siguiente y cuánto falta, sin abrir nada.',
 			en: 'Every Google account you have on the same week, each in its own colour. The toolbar button tells you what’s next and how long until it starts, without opening anything.',
 		},
-		links: [link('Ver la web', 'Visit the site', 'https://multi-calendar.dmoya.dev/')],
+		links: [
+			link('Ver la web', 'Visit the site', 'https://multi-calendar.dmoya.dev/'),
+		],
 		parts: [
 			{
-				title: { es: '«¿Te viene bien el martes?»', en: '“Does Tuesday work for you?”' },
+				title: {
+					es: '«¿Te viene bien el martes?»',
+					en: '“Does Tuesday work for you?”',
+				},
 				text: {
 					es: 'Mira los próximos siete días laborables, busca los huecos que quedan libres entre todas tus cuentas y te los da ya escritos, para pegarlos en un correo y acabar antes.',
 					en: 'It looks at the next seven working days, finds the gaps across all your accounts and writes them down for you, ready to paste into an email and be done with it.',
 				},
 			},
 			{
-				title: { es: 'No tienen por qué saber que es pádel', en: 'They don’t need to know it’s padel' },
+				title: {
+					es: 'No tienen por qué saber que es pádel',
+					en: 'They don’t need to know it’s padel',
+				},
 				text: {
 					es: 'Copia tus eventos personales en el calendario del trabajo como «Ocupado», sin más explicaciones. Y si dos cuentas te citan a la misma hora, lo marca en rojo.',
 					en: 'It copies your personal events into your work calendar as “Busy”, no explanations given. And if two accounts want you at the same time, it marks them in red.',
@@ -240,39 +380,80 @@ export const pages: Record<string, Page> = {
 				},
 			},
 			{
-				title: { es: 'También se toca con las teclas', en: 'It plays with the keys too' },
+				title: {
+					es: 'También se toca con las teclas',
+					en: 'It plays with the keys too',
+				},
 				text: {
 					es: 'Una tecla para cada vista y otra para volver a hoy, que es la que más falta hace. Aquí solo suenan.',
 					en: 'One key for each view and another to get back to today, which is the one you’ll need the most. Here they only make a noise.',
 				},
 				keys: [
-					{ cap: '1', does: { es: 'Agenda', en: 'Agenda' } },
-					{ cap: '2', does: { es: 'Días', en: 'Days' } },
-					{ cap: '3', does: { es: 'Semana', en: 'Week' } },
-					{ cap: '4', does: { es: 'Mes', en: 'Month' } },
-					{ cap: '5', does: { es: 'Año', en: 'Year' } },
-					{ cap: 'T', does: { es: 'Hoy', en: 'Today' } },
-					{ cap: 'N', does: { es: 'Uno nuevo', en: 'A new one' } },
-					{ cap: 'G', does: { es: 'Ir a un día', en: 'Go to a day' } },
+					{
+						cap: '1',
+						does: { es: 'Agenda', en: 'Agenda' },
+					},
+					{
+						cap: '2',
+						does: { es: 'Días', en: 'Days' },
+					},
+					{
+						cap: '3',
+						does: { es: 'Semana', en: 'Week' },
+					},
+					{
+						cap: '4',
+						does: { es: 'Mes', en: 'Month' },
+					},
+					{
+						cap: '5',
+						does: { es: 'Año', en: 'Year' },
+					},
+					{
+						cap: 'T',
+						does: { es: 'Hoy', en: 'Today' },
+					},
+					{
+						cap: 'N',
+						does: { es: 'Uno nuevo', en: 'A new one' },
+					},
+					{
+						cap: 'G',
+						does: { es: 'Ir a un día', en: 'Go to a day' },
+					},
 				],
 			},
 		],
 		stack: ['chrome'],
 		bits: [
-			{ es: 'Es gratis, no tiene anuncios y tus eventos van del navegador a Google sin pasar por ningún servidor mío.', en: 'It’s free, it has no ads, and your events go from your browser to Google without passing through any server of mine.' },
-			{ es: 'Si seleccionas un texto en cualquier página, con el botón derecho lo conviertes en un evento.', en: 'Select some text on any page, right-click, and it becomes an event.' },
-			{ es: 'Es la otra mitad de [[multi-inbox|Multi-Inbox]]. Si tienes tres correos, seguro que tienes tres calendarios.', en: 'It’s the other half of [[multi-inbox|Multi-Inbox]]. If you’ve got three inboxes, you’ve surely got three calendars.' },
+			{
+				es: 'Es gratis, no tiene anuncios y tus eventos van del navegador a Google sin pasar por ningún servidor mío.',
+				en: 'It’s free, it has no ads, and your events go from your browser to Google without passing through any server of mine.',
+			},
+			{
+				es: 'Si seleccionas un texto en cualquier página, con el botón derecho lo conviertes en un evento.',
+				en: 'Select some text on any page, right-click, and it becomes an event.',
+			},
+			{
+				es: 'Es la otra mitad de [[multi-inbox|Multi-Inbox]]. Si tienes tres correos, seguro que tienes tres calendarios.',
+				en: 'It’s the other half of [[multi-inbox|Multi-Inbox]]. If you’ve got three inboxes, you’ve surely got three calendars.',
+			},
 		],
 	},
 
 	'tranvia-de-jaen': {
 		kind: { es: 'Web de horarios', en: 'Timetable site' },
-		title: { es: 'Tranvía de Jaén: horarios, paradas y precios', en: 'Jaén tram: times, stops and fares' },
+		title: {
+			es: 'Tranvía de Jaén: horarios, paradas y precios',
+			en: 'Jaén tram: times, stops and fares',
+		},
 		lead: {
 			es: 'Quien busca los horarios del tranvía suele ir tarde. Por eso lo primero que dice esta web es si está funcionando ahora mismo y lo segundo, cuánto vas a tardar.',
 			en: 'People who look up tram times are usually running late. So the first thing this site tells you is whether it’s running right now, and the second is how long you’ll take.',
 		},
-		links: [link('Ver la web', 'Visit the site', 'https://tranviajaen.webya.es/')],
+		links: [
+			link('Ver la web', 'Visit the site', 'https://tranviajaen.webya.es/'),
+		],
 		parts: [
 			{
 				title: { es: 'De dónde a dónde', en: 'From here to there' },
@@ -284,7 +465,10 @@ export const pages: Record<string, Page> = {
 				wide: true,
 			},
 			{
-				title: { es: 'Con una mano y sin cobertura', en: 'One hand and hardly any signal' },
+				title: {
+					es: 'Con una mano y sin cobertura',
+					en: 'One hand and hardly any signal',
+				},
 				text: {
 					es: 'Está pensada para el móvil: se abre rápido con mala conexión, y lo importante queda abajo, donde llega el pulgar.',
 					en: 'It’s made for phones: it opens fast on a bad connection, and whatever matters is at the bottom, where your thumb can reach it.',
@@ -292,7 +476,10 @@ export const pages: Record<string, Page> = {
 				shots: ['tranvia-horario', 'tranvia-movil', 'tranvia-mapa'],
 			},
 			{
-				title: { es: 'Diez paradas y lo que hay al lado', en: 'Ten stops and what’s next to them' },
+				title: {
+					es: 'Diez paradas y lo que hay al lado',
+					en: 'Ten stops and what’s next to them',
+				},
 				text: {
 					es: 'La línea tiene 4,8 kilómetros y se hace en 16 minutos. De cada parada cuenta qué tienes cerca y cuánto se tarda andando. A la catedral, por ejemplo, ocho minutos desde la Plaza de la Constitución.',
 					en: 'The line is 4.8 kilometres long and takes 16 minutes. For each stop it tells you what’s nearby and how long it takes on foot. The cathedral, for one, is eight minutes from Plaza de la Constitución.',
@@ -302,19 +489,31 @@ export const pages: Record<string, Page> = {
 		],
 		stack: ['html5', 'css', 'javascript'],
 		bits: [
-			{ es: 'No lleva ningún framework, solo HTML, CSS y JavaScript.', en: 'There’s no framework in it, only HTML, CSS and JavaScript.' },
-			{ es: 'Está hecha con [webya.es](https://webya.es).', en: 'It was made with [webya.es](https://webya.es).' },
+			{
+				es: 'No lleva ningún framework, solo HTML, CSS y JavaScript.',
+				en: 'There’s no framework in it, only HTML, CSS and JavaScript.',
+			},
+			{
+				es: 'Está hecha con [webya.es](https://webya.es).',
+				en: 'It was made with [webya.es](https://webya.es).',
+			},
 		],
 	},
 
 	'even-ross': {
 		kind: { es: 'Una empresa de mentira', en: 'A pretend company' },
-		title: { es: 'Even Ross, la empresa que dirige Nadie', en: 'Even Ross, the company run by Nobody' },
+		title: {
+			es: 'Even Ross, la empresa que dirige Nadie',
+			en: 'Even Ross, the company run by Nobody',
+		},
 		lead: {
 			es: 'Even Ross es una empresa muy seria. Si preguntas quién manda, la respuesta siempre es la misma: Nadie. Y hay que reconocerlo, Nadie lo haría mejor.',
 			en: 'Even Ross is a very serious company. Ask who’s in charge and the answer is always the same: Nobody. And to be fair, Nobody does it better.',
 		},
-		links: [link('Ver la web', 'Visit the site', 'https://evenross.com/'), code('evenross')],
+		links: [
+			link('Ver la web', 'Visit the site', 'https://evenross.com/'),
+			code('evenross'),
+		],
 		parts: [
 			{
 				title: { es: 'El retrato del jefe', en: 'The boss’s portrait' },
@@ -326,7 +525,10 @@ export const pages: Record<string, Page> = {
 				wide: true,
 			},
 			{
-				title: { es: 'Nadie vende más barato', en: 'Nobody sells for less' },
+				title: {
+					es: 'Nadie vende más barato',
+					en: 'Nobody sells for less',
+				},
 				text: {
 					es: 'En la tienda, una hora a solas con Even Ross sale por mil euros. Los fondos de videollamada, para que Nadie te acompañe en las reuniones, son gratis.',
 					en: 'In the shop, an hour alone with Even Ross will set you back a thousand euros. The video call backgrounds, so that Nobody joins you in your meetings, are free.',
@@ -334,7 +536,10 @@ export const pages: Record<string, Page> = {
 				shots: ['evenross-tienda'],
 			},
 			{
-				title: { es: 'Nadie ha superado el proceso', en: 'Nobody has made it through' },
+				title: {
+					es: 'Nadie ha superado el proceso',
+					en: 'Nobody has made it through',
+				},
 				text: {
 					es: 'Si quieres trabajar allí, tienes cinco pruebas repartidas por internet. Son unos tres cuartos de hora, sin registro y sin prisa. No digo más.',
 					en: 'If you’d like to work there, there are five tests scattered around the internet. It takes about three quarters of an hour, no sign-up and no rush. I’m not saying another word.',
@@ -344,14 +549,23 @@ export const pages: Record<string, Page> = {
 		],
 		stack: ['html5', 'css', 'javascript'],
 		bits: [
-			{ es: '¿Se ha roto la impresora? «Ha sido Nadie» redacta un comunicado oficial y se acabó buscar culpables.', en: 'Has the printer broken? “It was Nobody” writes an official statement, and that’s the end of the blame game.' },
-			{ es: 'También hay un «Nadie del año». Va muy reñido.', en: 'There’s a “Nobody of the year” too. It’s a close race.' },
+			{
+				es: '¿Se ha roto la impresora? «Ha sido Nadie» redacta un comunicado oficial y se acabó buscar culpables.',
+				en: 'Has the printer broken? “It was Nobody” writes an official statement, and that’s the end of the blame game.',
+			},
+			{
+				es: 'También hay un «Nadie del año». Va muy reñido.',
+				en: 'There’s a “Nobody of the year” too. It’s a close race.',
+			},
 		],
 	},
 
 	'gitlab-mr-previewer': {
 		kind: EXTENSION,
-		title: { es: 'GitLab MR Previewer, merge requests dentro de Google Chat', en: 'GitLab MR Previewer, merge requests inside Google Chat' },
+		title: {
+			es: 'GitLab MR Previewer, merge requests dentro de Google Chat',
+			en: 'GitLab MR Previewer, merge requests inside Google Chat',
+		},
 		lead: {
 			es: '«¿Le echáis un ojo cuando podáis?», y un enlace. Con esta extensión el enlace ya te cuenta qué cambia, de quién es y cuántas aprobaciones le faltan, sin salir del chat.',
 			en: '“Can someone take a look?”, and a link. With this extension the link already tells you what changes, whose it is and how many approvals it still needs, without leaving the chat.',
@@ -367,7 +581,10 @@ export const pages: Record<string, Page> = {
 				},
 			},
 			{
-				title: { es: 'También con el GitLab de tu empresa', en: 'With your company’s GitLab too' },
+				title: {
+					es: 'También con el GitLab de tu empresa',
+					en: 'With your company’s GitLab too',
+				},
 				text: {
 					es: 'Funciona con gitlab.com y con un GitLab instalado en servidores propios. Y se pone clara u oscura a la vez que el chat.',
 					en: 'It works with gitlab.com and with a GitLab running on your own servers. And it goes light or dark along with the chat.',
@@ -375,12 +592,20 @@ export const pages: Record<string, Page> = {
 			},
 		],
 		stack: ['javascript', 'chrome', 'gitlab'],
-		bits: [{ es: 'El chat de la captura es de mentira, pero las tarjetas son de verdad.', en: 'The chat in the picture is fake, but the cards are real.' }],
+		bits: [
+			{
+				es: 'El chat de la captura es de mentira, pero las tarjetas son de verdad.',
+				en: 'The chat in the picture is fake, but the cards are real.',
+			},
+		],
 	},
 
 	'bitbucket-artifact-previewer': {
 		kind: EXTENSION,
-		title: { es: 'Bitbucket Artifact Previewer, los informes sin descargar nada', en: 'Bitbucket Artifact Previewer, reports without the downloads' },
+		title: {
+			es: 'Bitbucket Artifact Previewer, los informes sin descargar nada',
+			en: 'Bitbucket Artifact Previewer, reports without the downloads',
+		},
 		lead: {
 			es: 'Para leer el informe de una pipeline de Bitbucket hay que descargar un zip, abrirlo, buscar el archivo, mirarlo y borrarlo todo. Esta extensión pone un botón que se salta el baile entero.',
 			en: 'To read a report from a Bitbucket pipeline you have to download a zip, open it, find the file, look at it and delete the lot. This extension adds a button that skips the whole dance.',
@@ -389,14 +614,20 @@ export const pages: Record<string, Page> = {
 		cover: 'bitbucket-cobertura',
 		parts: [
 			{
-				title: { es: 'El informe, ya abierto', en: 'The report, already open' },
+				title: {
+					es: 'El informe, ya abierto',
+					en: 'The report, already open',
+				},
 				text: {
 					es: 'Descomprime el archivo en la memoria del navegador y te enseña lo que hay dentro, con su árbol de carpetas. Los enlaces entre páginas funcionan, como si el informe fuera una web.',
 					en: 'It unpacks the file in the browser’s memory and shows you what’s inside, folder tree included. Links between pages work, as if the report were a website.',
 				},
 			},
 			{
-				title: { es: 'Y los informes de JUnit', en: 'And the JUnit reports' },
+				title: {
+					es: 'Y los informes de JUnit',
+					en: 'And the JUnit reports',
+				},
 				text: {
 					es: 'Si dentro viene un informe de JUnit, que es un XML que no hay quien lea, te lo pinta de colores y se ve qué ha pasado, qué no y por qué.',
 					en: 'If there’s a JUnit report inside, which is an XML file nobody can read, it paints it in colours so you can see what passed, what didn’t and why.',
@@ -405,12 +636,20 @@ export const pages: Record<string, Page> = {
 			},
 		],
 		stack: ['javascript', 'chrome', 'bitbucket'],
-		bits: [{ es: 'En la captura falla un test porque un muelle lleva cuarenta segundos rebotando. Es el único fallo que no pienso arreglar.', en: 'One of the tests in the picture fails because a spring has been bouncing for forty seconds. It’s the only bug I’m not going to fix.' }],
+		bits: [
+			{
+				es: 'En la captura falla un test porque un muelle lleva cuarenta segundos rebotando. Es el único fallo que no pienso arreglar.',
+				en: 'One of the tests in the picture fails because a spring has been bouncing for forty seconds. It’s the only bug I’m not going to fix.',
+			},
+		],
 	},
 
-	'iartistsontheway': {
+	iartistsontheway: {
 		kind: { es: 'Red social', en: 'Social network' },
-		title: { es: 'iArtistsOnTheWay, una red social para artistas y promotores', en: 'iArtistsOnTheWay, a social network for artists and promoters' },
+		title: {
+			es: 'iArtistsOnTheWay, una red social para artistas y promotores',
+			en: 'iArtistsOnTheWay, a social network for artists and promoters',
+		},
 		lead: {
 			es: 'Un artista busca dónde actuar y un promotor busca a quién llevar. iArtistsOnTheWay es una red social para que se encuentren por el camino.',
 			en: 'An artist is looking for somewhere to play and a promoter is looking for someone to book. iArtistsOnTheWay is a social network where they can meet along the way.',
@@ -436,9 +675,15 @@ export const pages: Record<string, Page> = {
 		stack: ['vue', 'capacitor'],
 	},
 
-	'paytks': {
-		kind: { es: 'App para mandar dinero', en: 'App for sending money' },
-		title: { es: 'PayTKS, una app para mandar dinero a cualquier parte', en: 'PayTKS, an app for sending money anywhere' },
+	paytks: {
+		kind: {
+			es: 'App para mandar dinero',
+			en: 'App for sending money',
+		},
+		title: {
+			es: 'PayTKS, una app para mandar dinero a cualquier parte',
+			en: 'PayTKS, an app for sending money anywhere',
+		},
 		lead: {
 			es: 'Mandar dinero a la otra punta del mundo, y que cada uno lo vea en su idioma y en su moneda.',
 			en: 'Sending money to the other side of the world, with everyone seeing it in their own language and their own currency.',
@@ -446,7 +691,10 @@ export const pages: Record<string, Page> = {
 		links: [],
 		parts: [
 			{
-				title: { es: 'Una app con muchas caras', en: 'One app, many faces' },
+				title: {
+					es: 'Una app con muchas caras',
+					en: 'One app, many faces',
+				},
 				text: {
 					es: 'Era de marca blanca: por debajo siempre había el mismo código, y por encima se ponía el nombre y los colores de quien hiciera falta. Todo tenía que caber en cualquier idioma y con cualquier moneda.',
 					en: 'It was a white label app: the code underneath was always the same, and on top it wore whatever name and colours were needed. Everything had to fit in any language and any currency.',
@@ -454,7 +702,10 @@ export const pages: Record<string, Page> = {
 				shots: ['paytks-perfil'],
 			},
 			{
-				title: { es: 'En la web y en el móvil', en: 'On the web and on your phone' },
+				title: {
+					es: 'En la web y en el móvil',
+					en: 'On the web and on your phone',
+				},
 				text: {
 					es: 'Trabajé en ella entre mayo y julio de 2023. Salía como web instalable y como app de móvil, las dos hechas con Ionic y con una librería de componentes propia.',
 					en: 'I worked on it between May and July 2023. It came out as an installable website and as a mobile app, both made with Ionic and a component library of our own.',
@@ -464,9 +715,12 @@ export const pages: Record<string, Page> = {
 		stack: ['vue', 'ionic'],
 	},
 
-	'buidify': {
+	buidify: {
 		kind: { es: 'Precios de obra', en: 'Building prices' },
-		title: { es: 'Buidify, para pedir y comparar precios de obra', en: 'Buidify, for getting and comparing building prices' },
+		title: {
+			es: 'Buidify, para pedir y comparar precios de obra',
+			en: 'Buidify, for getting and comparing building prices',
+		},
 		lead: {
 			es: 'Quien proyecta un edificio tiene que saber cuánto cuesta cada cosa que lleva dentro. En Buidify, arquitectos y constructoras pedían precios y los comparaban sin salir de la misma página.',
 			en: 'Whoever designs a building has to know what everything in it costs. On Buidify, architects and builders asked for prices and compared them without leaving the page.',
@@ -474,7 +728,10 @@ export const pages: Record<string, Page> = {
 		links: [],
 		parts: [
 			{
-				title: { es: 'Lo difícil no se veía', en: 'The hard part didn’t show' },
+				title: {
+					es: 'Lo difícil no se veía',
+					en: 'The hard part didn’t show',
+				},
 				text: {
 					es: 'Cada precio llegaba contado a su manera, y había mucha lógica por detrás para poder compararlos.',
 					en: 'Every price came written in its own way, and it took a lot of logic behind the scenes to compare them.',
@@ -492,8 +749,14 @@ export const pages: Record<string, Page> = {
 	},
 
 	'gudbooks-genoma-gas': {
-		kind: { es: 'Tres apps para apuntar cosas', en: 'Three apps for keeping track' },
-		title: { es: 'güdbooks, genoma y gas!, tres apps para apuntarlo todo', en: 'güdbooks, genoma and gas!, three apps for writing it all down' },
+		kind: {
+			es: 'Tres apps para apuntar cosas',
+			en: 'Three apps for keeping track',
+		},
+		title: {
+			es: 'güdbooks, genoma y gas!, tres apps para apuntarlo todo',
+			en: 'güdbooks, genoma and gas!, three apps for writing it all down',
+		},
 		lead: {
 			es: 'Tres apps con la misma idea, que es apuntar algo para que no se te olvide. En una van los libros que lees, en otra quién es quién en tu familia y en la última lo que gasta tu coche. Dos se quedaron a medias, pero las tres se pueden probar.',
 			en: 'Three apps with the same idea, which is writing something down so you don’t forget it. One is for the books you read, another for who’s who in your family and the last one for what your car drinks. Two were left half done, but you can try all three.',
@@ -502,7 +765,10 @@ export const pages: Record<string, Page> = {
 		cover: 'gudbooks-buscar',
 		parts: [
 			{
-				title: { es: 'güdbooks, para no olvidar ningún libro', en: 'güdbooks, for not forgetting a single book' },
+				title: {
+					es: 'güdbooks, para no olvidar ningún libro',
+					en: 'güdbooks, for not forgetting a single book',
+				},
 				text: {
 					es: 'Buscas un libro por su título o por quien lo escribió y te cuenta de qué va, cuántas páginas tiene y qué nota le ponen. La estantería con todo lo leído se quedó a medias, como ese libro que llevas un año diciendo que vas a terminar. [Pruébala](https://gudbooks.danimoya.es/) o [mira el código](https://github.com/dmoyadev/gudbooks).',
 					en: 'Look a book up by title or by author and it tells you what it’s about, how many pages it has and how people rate it. The shelf with everything you’ve read was left half done, like that book you’ve been meaning to finish for a year. [Try it](https://gudbooks.danimoya.es/) or [see the code](https://github.com/dmoyadev/gudbooks).',
@@ -510,7 +776,10 @@ export const pages: Record<string, Page> = {
 				shots: ['gudbooks-libro'],
 			},
 			{
-				title: { es: 'genoma, tu árbol genealógico', en: 'genoma, your family tree' },
+				title: {
+					es: 'genoma, tu árbol genealógico',
+					en: 'genoma, your family tree',
+				},
 				text: {
 					es: 'Eliges a una persona y ordena a las demás por grados: la pareja, los hijos, los suegros, los cuñados, y así hasta llegar al chozno. Tú solo apuntas padres, hermanos, parejas e hijos. El resto lo saca ella, que no se lía nunca en las cenas de Navidad. [Pruébala](https://genoma.danimoya.es/) o [mira el código](https://github.com/dmoyadev/genoma).',
 					en: 'Pick a person and it sorts everybody else by degree: partner, children, parents-in-law, brothers-in-law, and so on down to the great-great-great-grandchildren. You only write down parents, siblings, partners and children. It works out the rest, and it never gets muddled over Christmas dinner. [Try it](https://genoma.danimoya.es/) or [see the code](https://github.com/dmoyadev/genoma).',
@@ -518,7 +787,10 @@ export const pages: Record<string, Page> = {
 				shots: ['genoma-inicio', 'genoma-zeus'],
 			},
 			{
-				title: { es: 'gas!, para saber lo que gasta tu coche', en: 'gas!, for knowing what your car really drinks' },
+				title: {
+					es: 'gas!, para saber lo que gasta tu coche',
+					en: 'gas!, for knowing what your car really drinks',
+				},
 				text: {
 					es: 'Cada vez que llenas el depósito, lo apuntas. A cambio te dice a cuánto te salió el litro y cuánto gasta tu coche de verdad, que nunca es lo que ponía en el anuncio. Las averías y el historial tienen su botón, pero no llevan a ninguna parte. [Pruébala](https://gas.danimoya.es/) o [mira el código](https://github.com/dmoyadev/gas).',
 					en: 'Every time you fill up, you write it down. In return it tells you what you paid per litre and how much your car really drinks, which is never what the advert said. Repairs and history have their buttons, but those don’t go anywhere. [Try it](https://gas.danimoya.es/) or [see the code](https://github.com/dmoyadev/gas).',
@@ -528,19 +800,33 @@ export const pages: Record<string, Page> = {
 		],
 		stack: ['vue', 'typescript', 'vite', 'vitest', 'firebase', 'sass'],
 		bits: [
-			{ es: 'La familia de las capturas es la de Afrodita. Si aguanta la del Olimpo, aguanta la tuya.', en: 'The family in the pictures is Aphrodite’s. If it can handle Mount Olympus, it can handle yours.' },
-			{ es: 'El Seat 600 se llama El Pelotilla y, por desgracia, no existe.', en: 'The Seat 600 is called El Pelotilla and, sadly, it doesn’t exist.' },
+			{
+				es: 'La familia de las capturas es la de Afrodita. Si aguanta la del Olimpo, aguanta la tuya.',
+				en: 'The family in the pictures is Aphrodite’s. If it can handle Mount Olympus, it can handle yours.',
+			},
+			{
+				es: 'El Seat 600 se llama El Pelotilla y, por desgracia, no existe.',
+				en: 'The Seat 600 is called El Pelotilla and, sadly, it doesn’t exist.',
+			},
 		],
 	},
 
-	'gescout': {
-		kind: { es: 'Proyecto de fin de carrera', en: 'Final degree project' },
-		title: { es: 'GeScout, para llevar un grupo scout desde el navegador', en: 'GeScout, for running a scout group from the browser' },
+	gescout: {
+		kind: {
+			es: 'Proyecto de fin de carrera',
+			en: 'Final degree project',
+		},
+		title: {
+			es: 'GeScout, para llevar un grupo scout desde el navegador',
+			en: 'GeScout, for running a scout group from the browser',
+		},
 		lead: {
 			es: 'Cuando me tocó hacer el proyecto de fin de carrera llevaba cinco años al frente de mi grupo scout. El tema se eligió solo.',
 			en: 'When it was time for my final degree project I’d been running my scout group for five years. The topic picked itself.',
 		},
-		links: [link('Ver la aplicación', 'See the app', 'https://dmoyadev.github.io/GeScout/')],
+		links: [
+			link('Ver la aplicación', 'See the app', 'https://dmoyadev.github.io/GeScout/'),
+		],
 		parts: [
 			{
 				title: { es: 'Un título muy largo', en: 'A very long title' },
@@ -553,14 +839,20 @@ export const pages: Record<string, Page> = {
 		stack: [],
 	},
 
-	'ikamu': {
+	ikamu: {
 		kind: { es: 'Buscador de actividades', en: 'Activity finder' },
-		title: { es: 'ikamu, actividades para montar una gymkana', en: 'ikamu, activities for putting together a scavenger hunt' },
+		title: {
+			es: 'ikamu, actividades para montar una gymkana',
+			en: 'ikamu, activities for putting together a scavenger hunt',
+		},
 		lead: {
 			es: 'Para quien tiene que entretener a un grupo esta tarde y se ha quedado sin ideas. ikamu es un montón de actividades cortas con las que se monta una gymkana entera.',
 			en: 'For whoever has to keep a group busy this afternoon and has run out of ideas. ikamu is a pile of short activities, enough to put together a whole scavenger hunt.',
 		},
-		links: [link('Ver la web', 'Visit the site', 'https://dmoyadev.github.io/ikamu/'), code('ikamu')],
+		links: [
+			link('Ver la web', 'Visit the site', 'https://dmoyadev.github.io/ikamu/'),
+			code('ikamu'),
+		],
 		cover: 'ikamu-actividades',
 		parts: [
 			{
@@ -572,6 +864,11 @@ export const pages: Record<string, Page> = {
 			},
 		],
 		stack: ['vue', 'firebase', 'sass'],
-		bits: [{ es: 'Si te suena a scout, es que ya has leído [esa parte](#scouts).', en: 'If it sounds like scouts to you, you’ve already read [that part](#scouts).' }],
+		bits: [
+			{
+				es: 'Si te suena a scout, es que ya has leído [esa parte](#scouts).',
+				en: 'If it sounds like scouts to you, you’ve already read [that part](#scouts).',
+			},
+		],
 	},
 };

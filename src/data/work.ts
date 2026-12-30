@@ -70,7 +70,10 @@ export const jobs: Job[] = [
 	{
 		id: 'freelance',
 		name: { es: 'Por mi cuenta', en: 'On my own' },
-		role: { es: 'Arquitectura y diseño web', en: 'Web architecture and design' },
+		role: {
+			es: 'Arquitectura y diseño web',
+			en: 'Web architecture and design',
+		},
 		from: '2017',
 		text: {
 			es: 'Más de 15 webs para negocios de Jaén y Granada, desde el primer boceto hasta que están en marcha.',

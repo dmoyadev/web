@@ -14,5 +14,10 @@ function buffers(value: unknown, found = new Set<ArrayBuffer>()) {
 
 self.onmessage = ({ data }: MessageEvent<{ id: number; name: RecipeName; quality: number }>) => {
 	const result = recipes[data.name](data.quality);
-	self.postMessage({ id: data.id, result }, { transfer: [...buffers(result)] });
+	self.postMessage(
+		{ id: data.id, result },
+		{
+			transfer: [...buffers(result)],
+		},
+	);
 };

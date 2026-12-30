@@ -3,8 +3,8 @@ import { onFrame } from './frame';
 import { Spring } from './spring';
 
 /**
- * Something on springs, in CSS. Sets `--down` and `--lean` for the thing, and `--left` and `--right` for the length of each
- * spring. It only asks for frames while it moves.
+ * Something on springs, in CSS. Sets `--down` and `--lean` for the thing, and `--left` and
+ * `--right` for the length of each spring. It only asks for frames while it moves.
  */
 export class Bouncer {
 	private readonly down = new Spring(0, { stiffness: 230, damping: 8.5 });
@@ -13,7 +13,10 @@ export class Bouncer {
 	private pressed = false;
 
 	/** `coil` is the height of the springs at rest. */
-	constructor(private readonly el: HTMLElement, private readonly coil: number) {}
+	constructor(
+		private readonly el: HTMLElement,
+		private readonly coil: number,
+	) {}
 
 	private wake() {
 		if (isCalm()) {
@@ -21,7 +24,7 @@ export class Bouncer {
 			this.lean.jump(0);
 			this.write();
 		} else {
-			this.stop ??= onFrame(dt => this.step(dt));
+			this.stop ??= onFrame((dt) => this.step(dt));
 		}
 	}
 
@@ -39,7 +42,7 @@ export class Bouncer {
 		const { style, offsetWidth } = this.el;
 		const down = Math.max(-this.coil * 1.4, Math.min(this.coil * 0.8, this.down.value));
 		const tilt = Math.tan((this.lean.value * Math.PI) / 180) * offsetWidth * 0.36;
-		const long = (d: number) => Math.max(0.12, (this.coil - d) / this.coil).toFixed(3);
+		const long = (pressed: number) => Math.max(0.12, (this.coil - pressed) / this.coil).toFixed(3);
 		style.setProperty('--down', `${down.toFixed(2)}px`);
 		style.setProperty('--lean', `${this.lean.value.toFixed(3)}deg`);
 		style.setProperty('--left', long(down - tilt));

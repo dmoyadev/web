@@ -1,34 +1,60 @@
 /**
- * Writes src/data/generated/stickers.ts (project pages) and src/data/generated/gear-logos.ts (visitors' cards) from simple-icons,
- * which is CC0:
+ * Writes src/data/generated/stickers.ts (project pages) and src/data/generated/gear-logos.ts
+ * (visitors' cards) from simple-icons, which is CC0:
  * npm install --no-save simple-icons && node tools/assets/stickers.mjs
  * STICKERS_FROM=/some/folder takes them from there instead.
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 
-const from = process.env.STICKERS_FROM ?? new URL('../../node_modules/simple-icons', import.meta.url).pathname;
+const from =
+	process.env.STICKERS_FROM ?? new URL('../../node_modules/simple-icons', import.meta.url).pathname;
 const data = JSON.parse(readFileSync(`${from}/data/simple-icons.json`, 'utf8'));
 const list = Array.isArray(data) ? data : data.icons;
-const slugOf = title => title.toLowerCase().replaceAll('+', 'plus').replaceAll('.', 'dot').replaceAll('&', 'and').normalize('NFD').replaceAll(/[\u0300-\u036F]/g, '').replaceAll(/[^a-z\d]/g, '');
+const slugOf = (title) =>
+	title
+		.toLowerCase()
+		.replaceAll('+', 'plus')
+		.replaceAll('.', 'dot')
+		.replaceAll('&', 'and')
+		.normalize('NFD')
+		.replaceAll(/[\u0300-\u036F]/g, '')
+		.replaceAll(/[^a-z\d]/g, '');
 
 /** Our name, theirs, the label, and another colour if theirs can't be seen on white. */
 const wanted = [
-	['vue', 'vuedotjs', 'Vue'], ['nuxt', 'nuxt', 'Nuxt', '#00b874'], ['typescript', 'typescript', 'TypeScript'], ['javascript', 'javascript', 'JavaScript', '#d9b700'],
-	['vite', 'vite', 'Vite'], ['vitest', 'vitest', 'Vitest', '#22a855'], ['vitepress', 'vitepress', 'VitePress'], ['firebase', 'firebase', 'Firebase'], ['sass', 'sass', 'Sass'],
-	['html5', 'html5', 'HTML'], ['css', 'css', 'CSS'], ['chrome', 'googlechrome', 'Chrome'], ['gemini', 'googlegemini', 'Gemini Nano'], ['angular', 'angular', 'Angular', '#dd0031'],
-	['ionic', 'ionic', 'Ionic'], ['capacitor', 'capacitor', 'Capacitor'], ['php', 'php', 'PHP'], ['gitlab', 'gitlab', 'GitLab'], ['bitbucket', 'bitbucket', 'Bitbucket'],
+	['vue', 'vuedotjs', 'Vue'],
+	['nuxt', 'nuxt', 'Nuxt', '#00b874'],
+	['typescript', 'typescript', 'TypeScript'],
+	['javascript', 'javascript', 'JavaScript', '#d9b700'],
+	['vite', 'vite', 'Vite'],
+	['vitest', 'vitest', 'Vitest', '#22a855'],
+	['vitepress', 'vitepress', 'VitePress'],
+	['firebase', 'firebase', 'Firebase'],
+	['sass', 'sass', 'Sass'],
+	['html5', 'html5', 'HTML'],
+	['css', 'css', 'CSS'],
+	['chrome', 'googlechrome', 'Chrome'],
+	['gemini', 'googlegemini', 'Gemini Nano'],
+	['angular', 'angular', 'Angular', '#dd0031'],
+	['ionic', 'ionic', 'Ionic'],
+	['capacitor', 'capacitor', 'Capacitor'],
+	['php', 'php', 'PHP'],
+	['gitlab', 'gitlab', 'GitLab'],
+	['bitbucket', 'bitbucket', 'Bitbucket'],
 ];
 
 const own = readFileSync(new URL('../../src/data/generated/logos.ts', import.meta.url), 'utf8');
 const lines = wanted.map(([name, slug, label, color]) => {
-	const icon = list.find(i => (i.slug ?? slugOf(i.title)) === slug);
+	const icon = list.find((candidate) => (candidate.slug ?? slugOf(candidate.title)) === slug);
 	/* The newest logos are already in logos.ts */
 	const kept = own.match(new RegExp(`^\\t${name}: '([^']+)'`, 'm'))?.[1];
 	const path = kept ?? readFileSync(`${from}/icons/${slug}.svg`, 'utf8').match(/ d="([^"]+)"/)[1];
 	return `\t${name}: { label: '${label}', color: '${color ?? `#${icon.hex.toLowerCase()}`}', path: '${path}' },`;
 });
 
-writeFileSync(new URL('../../src/data/generated/stickers.ts', import.meta.url), `/**
+writeFileSync(
+	new URL('../../src/data/generated/stickers.ts', import.meta.url),
+	`/**
  * The stickers on the page of each project: a logo of a single colour in a 24 by 24 box, and what it is called.
  * Made by tools/assets/stickers.mjs. Every logo belongs to its owner.
  */
@@ -37,29 +63,59 @@ ${lines.join('\n')}
 } as const;
 
 export type StickerName = keyof typeof stickers;
-`);
+`,
+);
 
 /**
- * Our name, theirs, the label, another colour if theirs can't be seen, and what goes behind the holes if they're part of the
- * drawing.
+ * Our name, theirs, the label, another colour if theirs can't be seen, and what goes behind the
+ * holes if they're part of the drawing.
  */
 const gear = [
-	['vue', 'vuedotjs', 'Vue'], ['react', 'react', 'React'], ['angular', 'angular', 'Angular', '#dd0031'], ['svelte', 'svelte', 'Svelte'], ['nuxt', 'nuxt', 'Nuxt'],
-	['next', 'nextdotjs', 'Next.js', '#ffffff', '#131415'], ['astro', 'astro', 'Astro'], ['typescript', 'typescript', 'TypeScript', '#3178c6', '#ffffff'], ['javascript', 'javascript', 'JavaScript', '#f7df1e', '#131415'],
-	['html', 'html5', 'HTML', '#e34f26', '#ffffff'], ['css', 'css', 'CSS', '#8a4fd0', '#ffffff'], ['tailwind', 'tailwindcss', 'Tailwind'],
-	['node', 'nodedotjs', 'Node.js'], ['python', 'python', 'Python', '#4b8bbe'], ['java', 'openjdk', 'Java', '#f89820'], ['php', 'php', 'PHP', '#8a8fd8', '#ffffff'], ['go', 'go', 'Go'],
-	['rust', 'rust', 'Rust', '#ce5a2b'], ['ruby', 'ruby', 'Ruby'], ['dotnet', 'dotnet', '.NET', '#6a3fe0', '#ffffff'], ['laravel', 'laravel', 'Laravel'], ['django', 'django', 'Django', '#44b78b'],
-	['cplusplus', 'cplusplus', 'C++', '#3a8fd1', '#ffffff'], ['postgres', 'postgresql', 'PostgreSQL', '#5b86f0', '#ffffff'], ['mysql', 'mysql', 'MySQL', '#5d9bc7'], ['mongo', 'mongodb', 'MongoDB'],
-	['firebase', 'firebase', 'Firebase', '#ff7a2d'], ['swift', 'swift', 'Swift', '#f05138', '#ffffff'], ['kotlin', 'kotlin', 'Kotlin'], ['flutter', 'flutter', 'Flutter', '#45b8f0'],
-	['docker', 'docker', 'Docker', '#2496ed'], ['kubernetes', 'kubernetes', 'Kubernetes', '#326ce5', '#ffffff'], ['linux', 'linux', 'Linux', '#fcc624', '#131415'], ['git', 'git', 'Git', '#f03c2e', '#ffffff'],
-	['figma', 'figma', 'Figma'], ['wordpress', 'wordpress', 'WordPress', '#3a93bf', '#ffffff'],
+	['vue', 'vuedotjs', 'Vue'],
+	['react', 'react', 'React'],
+	['angular', 'angular', 'Angular', '#dd0031'],
+	['svelte', 'svelte', 'Svelte'],
+	['nuxt', 'nuxt', 'Nuxt'],
+	['next', 'nextdotjs', 'Next.js', '#ffffff', '#131415'],
+	['astro', 'astro', 'Astro'],
+	['typescript', 'typescript', 'TypeScript', '#3178c6', '#ffffff'],
+	['javascript', 'javascript', 'JavaScript', '#f7df1e', '#131415'],
+	['html', 'html5', 'HTML', '#e34f26', '#ffffff'],
+	['css', 'css', 'CSS', '#8a4fd0', '#ffffff'],
+	['tailwind', 'tailwindcss', 'Tailwind'],
+	['node', 'nodedotjs', 'Node.js'],
+	['python', 'python', 'Python', '#4b8bbe'],
+	['java', 'openjdk', 'Java', '#f89820'],
+	['php', 'php', 'PHP', '#8a8fd8', '#ffffff'],
+	['go', 'go', 'Go'],
+	['rust', 'rust', 'Rust', '#ce5a2b'],
+	['ruby', 'ruby', 'Ruby'],
+	['dotnet', 'dotnet', '.NET', '#6a3fe0', '#ffffff'],
+	['laravel', 'laravel', 'Laravel'],
+	['django', 'django', 'Django', '#44b78b'],
+	['cplusplus', 'cplusplus', 'C++', '#3a8fd1', '#ffffff'],
+	['postgres', 'postgresql', 'PostgreSQL', '#5b86f0', '#ffffff'],
+	['mysql', 'mysql', 'MySQL', '#5d9bc7'],
+	['mongo', 'mongodb', 'MongoDB'],
+	['firebase', 'firebase', 'Firebase', '#ff7a2d'],
+	['swift', 'swift', 'Swift', '#f05138', '#ffffff'],
+	['kotlin', 'kotlin', 'Kotlin'],
+	['flutter', 'flutter', 'Flutter', '#45b8f0'],
+	['docker', 'docker', 'Docker', '#2496ed'],
+	['kubernetes', 'kubernetes', 'Kubernetes', '#326ce5', '#ffffff'],
+	['linux', 'linux', 'Linux', '#fcc624', '#131415'],
+	['git', 'git', 'Git', '#f03c2e', '#ffffff'],
+	['figma', 'figma', 'Figma'],
+	['wordpress', 'wordpress', 'WordPress', '#3a93bf', '#ffffff'],
 ];
 const pieces = gear.map(([name, slug, label, color, plate]) => {
-	const icon = list.find(i => (i.slug ?? slugOf(i.title)) === slug);
+	const icon = list.find((candidate) => (candidate.slug ?? slugOf(candidate.title)) === slug);
 	const [, path] = readFileSync(`${from}/icons/${slug}.svg`, 'utf8').match(/ d="([^"]+)"/);
 	return `\t${name}: { label: '${label}', color: '${color ?? `#${icon.hex.toLowerCase()}`}',${plate ? ` plate: '${plate}',` : ''} path: '${path}' },`;
 });
-writeFileSync(new URL('../../src/data/generated/gear-logos.ts', import.meta.url), `/**
+writeFileSync(
+	new URL('../../src/data/generated/gear-logos.ts', import.meta.url),
+	`/**
  * What visitors can put on a card of their own: a logo in a 24 by 24 box, its colour and what goes behind its holes.
  * Made by tools/assets/stickers.mjs. Every logo belongs to its owner.
  */
@@ -68,5 +124,6 @@ ${pieces.join('\n')}
 } as const;
 
 export type GearName = keyof typeof gearLogos;
-`);
+`,
+);
 console.log(`${lines.length} stickers and ${pieces.length} pieces of gear`);

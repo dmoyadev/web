@@ -29,8 +29,22 @@ onBeforeUnmount(() => clearTimeout(timer));
 <template>
 	<OnSprings class="command">
 		<div class="command__box">
-			<code><i aria-hidden="true">$ </i>{{ line }}<i class="command__caret" aria-hidden="true" /></code>
-			<button type="button" @click="copy"><span aria-live="polite">{{ said || t.page.copy }}</span></button>
+			<code>
+				<i aria-hidden="true">
+					{{ '$ ' }}
+				</i>{{ line }}<i
+					class="command__caret"
+					aria-hidden="true"
+				/>
+			</code>
+			<button
+				type="button"
+				@click="copy"
+			>
+				<span aria-live="polite">
+					{{ said || t.page.copy }}
+				</span>
+			</button>
 		</div>
 	</OnSprings>
 </template>

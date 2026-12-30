@@ -18,29 +18,47 @@ export interface Step {
 /** Loaded when somebody gets close to a card. */
 export const sheetView = shallowRef<Component>();
 let fetching: Promise<void> | undefined;
-const fetchSheet = () => fetching ??= import('../../components/project-page/ProjectSheet.vue').then(async (m) => {
-	sheetView.value = markRaw(m.default);
-	await nextTick();
-}).catch(() => {
-	fetching = undefined;
-});
+const fetchSheet = () =>
+	(fetching ??= import('../../components/project-page/ProjectSheet.vue')
+		.then(async (module) => {
+			sheetView.value = markRaw(module.default);
+			await nextTick();
+		})
+		.catch(() => {
+			fetching = undefined;
+		}));
 
 /** Clicks anywhere on a card count as its link, except on other controls. */
 function linkAt(target: EventTarget | null) {
 	const el = target as Element;
 	const card = el.closest?.('[data-grows]');
-	return el.closest?.<HTMLAnchorElement>('a[data-project]') ?? (card && !el.closest('a, button') ? card.querySelector<HTMLAnchorElement>('a[data-project]') : null);
+	return (
+		el.closest?.<HTMLAnchorElement>('a[data-project]') ??
+		(card && !el.closest('a, button')
+			? card.querySelector<HTMLAnchorElement>('a[data-project]')
+			: null)
+	);
 }
 
 /** Opens cards in the sheet instead of navigating. New tabs still work. */
 export function receiveVisits(sheet: () => Sheet | null | undefined) {
-	const near = (e: Event) => void (linkAt(e.target) && fetchSheet());
-	const click = async (e: MouseEvent) => {
-		const link = linkAt(e.target);
-		if (!link || link.closest('dialog') || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || getSelection()?.toString()) {
+	const near = (event: Event) => void (linkAt(event.target) && fetchSheet());
+	const click = async (event: MouseEvent) => {
+		const link = linkAt(event.target);
+		if (
+			!link ||
+			link.closest('dialog') ||
+			event.defaultPrevented ||
+			event.button ||
+			event.metaKey ||
+			event.ctrlKey ||
+			event.shiftKey ||
+			event.altKey ||
+			getSelection()?.toString()
+		) {
 			return;
 		}
-		e.preventDefault();
+		event.preventDefault();
 		hush();
 		await fetchSheet();
 		const window = sheet();
@@ -50,8 +68,10 @@ export function receiveVisits(sheet: () => Sheet | null | undefined) {
 			location.href = link.href;
 		}
 	};
-	const travel = async (e: PopStateEvent) => {
-		const step = (e.state as Partial<Step> | null)?.project ? e.state as Step : null;
+	const travel = async (event: PopStateEvent) => {
+		const step = (event.state as Partial<Step> | null)?.project
+			? (event.state as Step)
+			: null;
 		if (step) {
 			await fetchSheet();
 		}
@@ -77,5 +97,5 @@ export async function rest(only: HTMLElement | null) {
 		stage.value?.start();
 	}
 	const { workshop } = await import('../../stage/workshop');
-	workshop()?.focus(only && (view => only.contains(view.canvas)));
+	workshop()?.focus(only && ((view) => only.contains(view.canvas)));
 }

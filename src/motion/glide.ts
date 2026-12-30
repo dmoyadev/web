@@ -17,7 +17,9 @@ const place = (el: Element) => {
 	const room = Number.parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0;
 	const own = Number.parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
 	const most = document.documentElement.scrollHeight - innerHeight;
-	return el.id === 'inicio' ? 0 : Math.max(0, Math.min(most, el.getBoundingClientRect().top + scrollY - room - own));
+	return el.id === 'inicio'
+		? 0
+		: Math.max(0, Math.min(most, el.getBoundingClientRect().top + scrollY - room - own));
 };
 
 export function glideTo(el: HTMLElement, done?: () => void) {
@@ -32,16 +34,19 @@ export function glideTo(el: HTMLElement, done?: () => void) {
 	const length = Math.min(1900, 520 + Math.sqrt(far) * 13);
 	const start = performance.now();
 	const events = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const;
-	for (const e of events) {
-		addEventListener(e, stopGlide, { passive: true });
+	for (const name of events) {
+		addEventListener(name, stopGlide, { passive: true });
 	}
-	stopListening = () => events.forEach(e => removeEventListener(e, stopGlide));
+	stopListening = () => events.forEach((name) => removeEventListener(name, stopGlide));
 	const step = (now: number) => {
-		const t = Math.min(1, Math.max(0, (now - start) / length));
-		const ease = 1 - (1 - t ** 1.8) ** 3;
+		const progress = Math.min(1, Math.max(0, (now - start) / length));
+		const ease = 1 - (1 - progress ** 1.8) ** 3;
 		/* Measured on every frame, in case the page changes size on the way */
-		scrollTo({ top: from + (place(el) - from) * ease, behavior: 'instant' });
-		if (t < 1) {
+		scrollTo({
+			top: from + (place(el) - from) * ease,
+			behavior: 'instant',
+		});
+		if (progress < 1) {
 			handle = requestAnimationFrame(step);
 		} else {
 			stopGlide();
@@ -53,17 +58,24 @@ export function glideTo(el: HTMLElement, done?: () => void) {
 
 /** Moves the focus too. */
 export function glideLinks() {
-	const click = (e: MouseEvent) => {
-		if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+	const click = (event: MouseEvent) => {
+		if (
+			event.defaultPrevented ||
+			event.button ||
+			event.metaKey ||
+			event.ctrlKey ||
+			event.shiftKey ||
+			event.altKey
+		) {
 			return;
 		}
-		const link = (e.target as Element).closest?.('a[href^="#"]');
+		const link = (event.target as Element).closest?.('a[href^="#"]');
 		const id = link?.getAttribute('href')?.slice(1);
 		const el = id ? document.getElementById(id) : null;
 		if (!el) {
 			return;
 		}
-		e.preventDefault();
+		event.preventDefault();
 		if (window.top === window && location.hash !== `#${id}`) {
 			history.pushState(null, '', `#${id}`);
 		}

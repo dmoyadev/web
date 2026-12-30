@@ -18,9 +18,11 @@ function press(i: number) {
 	sound.tick(i);
 	sound.pluck(i + 2, 0.36);
 }
-function type(e: KeyboardEvent) {
-	if (seen && !e.repeat && !e.metaKey && !e.ctrlKey && !e.altKey) {
-		const i = props.keys.findIndex(k => k.cap.length === 1 && k.cap.toLowerCase() === e.key.toLowerCase());
+function type(event: KeyboardEvent) {
+	if (seen && !event.repeat && !event.metaKey && !event.ctrlKey && !event.altKey) {
+		const i = props.keys.findIndex(
+			(key) => key.cap.length === 1 && key.cap.toLowerCase() === event.key.toLowerCase(),
+		);
 		if (i >= 0) {
 			press(i);
 		}
@@ -46,12 +48,36 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-	<ul ref="root" class="keys" :class="{ 'is-grid': keys.length > 6 }" role="list">
-		<li v-for="(key, i) in keys" :key="key.cap" :class="{ 'is-wide': key.wide }">
-			<button type="button" class="key" :class="{ 'is-down': down === i }" :aria-label="`${key.cap}: ${pick(key.does)}`" @pointerdown="press(i)" @pointerup="lift" @pointercancel="lift" @pointerleave="lift" @click="$event.detail || press(i)" @keyup="lift">
-				<kbd>{{ key.cap }}</kbd>
+	<ul
+		ref="root"
+		class="keys"
+		:class="{ 'is-grid': keys.length > 6 }"
+		role="list"
+	>
+		<li
+			v-for="(key, i) in keys"
+			:key="key.cap"
+			:class="{ 'is-wide': key.wide }"
+		>
+			<button
+				type="button"
+				class="key"
+				:class="{ 'is-down': down === i }"
+				:aria-label="`${key.cap}: ${pick(key.does)}`"
+				@pointerdown="press(i)"
+				@pointerup="lift"
+				@pointercancel="lift"
+				@pointerleave="lift"
+				@click="$event.detail || press(i)"
+				@keyup="lift"
+			>
+				<kbd>
+					{{ key.cap }}
+				</kbd>
 			</button>
-			<span aria-hidden="true">{{ pick(key.does) }}</span>
+			<span aria-hidden="true">
+				{{ pick(key.does) }}
+			</span>
 		</li>
 	</ul>
 </template>

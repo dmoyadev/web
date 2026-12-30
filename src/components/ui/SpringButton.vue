@@ -2,11 +2,23 @@
 import { useText } from '../../i18n';
 import { sound } from '../../sound';
 
-withDefaults(defineProps<{ href?: string; color?: 'yellow' | 'pink' | 'green' | 'blue' | 'paper' | 'ink'; small?: boolean; pressed?: boolean; disabled?: boolean }>(), { href: undefined, color: 'yellow', pressed: undefined });
+withDefaults(
+	defineProps<{
+		href?: string;
+		color?: 'yellow' | 'pink' | 'green' | 'blue' | 'paper' | 'ink';
+		small?: boolean;
+		pressed?: boolean;
+		disabled?: boolean;
+	}>(),
+	{ href: undefined, color: 'yellow', pressed: undefined },
+);
 defineEmits<{ click: [MouseEvent] }>();
 const { t } = useText();
 
-const outside = (href?: string) => (href && /^https?:|\.pdf$/.test(href) ? { target: '_blank', rel: 'noopener' } : { target: undefined });
+const outside = (href?: string) =>
+	href && /^https?:|\.pdf$/.test(href)
+		? { target: '_blank', rel: 'noopener' }
+		: { target: undefined };
 </script>
 
 <template>
@@ -24,9 +36,31 @@ const outside = (href?: string) => (href && /^https?:|\.pdf$/.test(href) ? { tar
 		@pointerenter="($event as PointerEvent).pointerType === 'mouse' && sound.hover()"
 		@click="$emit('click', $event)"
 	>
-		<span class="spring-button__cap"><slot /><span v-if="outside(href).target" class="visually-hidden">{{ t.meta.newTab }}</span></span>
-		<span class="spring-button__base" aria-hidden="true">
-			<svg v-for="n in 2" :key="n" viewBox="0 0 34 20" preserveAspectRatio="none"><path class="is-back" d="M31 6.500C28 9.500 6 8.500 3 11M31 14C28 17 6 16 3 18" /><path d="M3 3C6 .5 28 3 31 6.500M3 11c3-3 25 0 28 3" /></svg>
+		<span class="spring-button__cap">
+			<slot />
+			<span
+				v-if="outside(href).target"
+				class="visually-hidden"
+			>
+				{{ t.meta.newTab }}
+			</span>
+		</span>
+		<span
+			class="spring-button__base"
+			aria-hidden="true"
+		>
+			<svg
+				v-for="n in 2"
+				:key="n"
+				viewBox="0 0 34 20"
+				preserveAspectRatio="none"
+			>
+				<path
+					class="is-back"
+					d="M31 6.500C28 9.500 6 8.500 3 11M31 14C28 17 6 16 3 18"
+				/>
+				<path d="M3 3C6 .5 28 3 31 6.500M3 11c3-3 25 0 28 3" />
+			</svg>
 		</span>
 	</component>
 </template>

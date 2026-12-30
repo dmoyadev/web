@@ -9,16 +9,19 @@ const up = ref(props.first);
 let bouncer: Bouncer | undefined;
 let watcher: IntersectionObserver | undefined;
 
-function move(e: PointerEvent) {
-	if (e.pointerType === 'mouse') {
-		const r = root.value!.getBoundingClientRect();
-		bouncer?.push(((e.clientX - r.left) / r.width - 0.5) * 2);
+function move(event: PointerEvent) {
+	if (event.pointerType === 'mouse') {
+		const rect = root.value!.getBoundingClientRect();
+		bouncer?.push(((event.clientX - rect.left) / rect.width - 0.5) * 2);
 	}
 }
 
 onMounted(() => {
 	const el = root.value!;
-	bouncer = new Bouncer(el, Number.parseFloat(getComputedStyle(el).getPropertyValue('--coil-tall')) || 46);
+	bouncer = new Bouncer(
+		el,
+		Number.parseFloat(getComputedStyle(el).getPropertyValue('--coil-tall')) || 46,
+	);
 	watcher = sight(([entry]) => {
 		if (entry!.isIntersecting) {
 			watcher?.disconnect();
@@ -34,14 +37,44 @@ onBeforeUnmount(() => {
 	watcher?.disconnect();
 	bouncer?.dispose();
 });
-defineExpose({ kick: (x = Math.random() - 0.5) => bouncer?.kick(x) });
+defineExpose({
+	kick: (x = Math.random() - 0.5) => bouncer?.kick(x),
+});
 </script>
 
 <template>
-	<div ref="root" class="stand" :class="{ 'is-up': up, 'is-single': single }" @pointermove="move" @pointerleave="bouncer?.push(0)">
-		<div class="stand__body" @pointerdown="bouncer?.press()" @pointerup="bouncer?.release()" @pointercancel="bouncer?.release()" @pointerleave="bouncer?.release()"><slot /></div>
-		<div class="stand__base" aria-hidden="true">
-			<svg v-for="n in single ? 1 : 2" :key="n" viewBox="0 0 60 46" preserveAspectRatio="none"><path class="is-back" d="M52 13C46 20 14 18 8 23M52 29C46 36 14 34 8 39" /><path d="M8 7C14 0 46 6 52 13M8 23c6-7 38-1 44 6M8 39c6-7 38-3 44 4" /></svg>
+	<div
+		ref="root"
+		class="stand"
+		:class="{ 'is-up': up, 'is-single': single }"
+		@pointermove="move"
+		@pointerleave="bouncer?.push(0)"
+	>
+		<div
+			class="stand__body"
+			@pointerdown="bouncer?.press()"
+			@pointerup="bouncer?.release()"
+			@pointercancel="bouncer?.release()"
+			@pointerleave="bouncer?.release()"
+		>
+			<slot />
+		</div>
+		<div
+			class="stand__base"
+			aria-hidden="true"
+		>
+			<svg
+				v-for="n in single ? 1 : 2"
+				:key="n"
+				viewBox="0 0 60 46"
+				preserveAspectRatio="none"
+			>
+				<path
+					class="is-back"
+					d="M52 13C46 20 14 18 8 23M52 29C46 36 14 34 8 39"
+				/>
+				<path d="M8 7C14 0 46 6 52 13M8 23c6-7 38-1 44 6M8 39c6-7 38-3 44 4" />
+			</svg>
 		</div>
 	</div>
 </template>

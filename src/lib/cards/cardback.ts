@@ -1,6 +1,7 @@
 import { HEAD, NECK } from '../mark';
 
-const coil = (x: number, y: number, turn: number, color: string, scale = 1) => `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${scale})" fill="none" stroke-width="7" stroke-linecap="round"><path d="M22-27C16-17-14-18-22-8M22-1C16 9-14 8-22 18" stroke="${color}" stroke-opacity=".45"/><path d="M-22-34C-16-44 14-36 22-27M-22-8c6-10 36-2 44 7M-22 18c6-10 36-2 44 9" stroke="${color}"/></g>`;
+const coil = (x: number, y: number, turn: number, color: string, scale = 1) =>
+	`<g transform="translate(${x} ${y}) rotate(${turn}) scale(${scale})" fill="none" stroke-width="7" stroke-linecap="round"><path d="M22-27C16-17-14-18-22-8M22-1C16 9-14 8-22 18" stroke="${color}" stroke-opacity=".45"/><path d="M-22-34C-16-44 14-36 22-27M-22-8c6-10 36-2 44 7M-22 18c6-10 36-2 44 9" stroke="${color}"/></g>`;
 
 const springs = [
 	coil(62, 70, 24, '#fff05e'),

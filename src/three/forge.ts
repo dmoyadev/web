@@ -1,9 +1,19 @@
 import type { RecipeName, Recipes } from './recipes';
 
-/** The models are formulas turned into triangles on the client. In a worker, so the page doesn't freeze. */
+/**
+ * The models are formulas turned into triangles on the client. In a worker, so the page doesn't
+ * freeze.
+ */
 let worker: Worker | null | undefined;
 let count = 0;
-const waiting = new Map<number, { resolve: (v: unknown) => void; name: RecipeName; quality: number }>();
+const waiting = new Map<
+	number,
+	{
+		resolve: (data: unknown) => void;
+		name: RecipeName;
+		quality: number;
+	}
+>();
 
 async function here(name: RecipeName, quality: number) {
 	const { recipes } = await import('./recipes');
@@ -35,11 +45,15 @@ export function forge<N extends RecipeName>(name: N, quality = 1): Promise<Retur
 	}
 	return new Promise((resolve) => {
 		if (!worker) {
-			void here(name, quality * 0.8).then(v => resolve(v as ReturnType<Recipes[N]>));
+			void here(name, quality * 0.8).then((data) => resolve(data as ReturnType<Recipes[N]>));
 			return;
 		}
 		const id = ++count;
-		waiting.set(id, { resolve: resolve as (v: unknown) => void, name, quality });
+		waiting.set(id, {
+			resolve: resolve as (data: unknown) => void,
+			name,
+			quality,
+		});
 		worker.postMessage({ id, name, quality });
 	});
 }

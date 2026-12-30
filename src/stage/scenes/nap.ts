@@ -6,7 +6,7 @@ import { Cat, furry } from '../../three/cat';
 import { toGeometry } from '../../three/mascot';
 import type { MeshData } from '../../three/mesher';
 import type { CatMeshes } from '../../three/models/cat';
-import { type View, lamps } from '../workshop';
+import { lamps, type View } from '../workshop';
 
 export class Nap implements View {
 	readonly scene = new THREE.Scene();
@@ -18,7 +18,11 @@ export class Nap implements View {
 	private readonly squash = new Spring(1, { stiffness: 240, damping: 9 });
 	private awake = 0;
 
-	constructor(readonly canvas: HTMLCanvasElement, body: MeshData, head: CatMeshes) {
+	constructor(
+		readonly canvas: HTMLCanvasElement,
+		body: MeshData,
+		head: CatMeshes,
+	) {
 		this.body = new THREE.Mesh(toGeometry(body), furry(head.kind));
 		this.cat = new Cat(head);
 		this.cat.group.scale.setScalar(0.6);
@@ -29,8 +33,8 @@ export class Nap implements View {
 		lamps(this.scene, 0.7);
 	}
 
-	resized(w: number, h: number) {
-		const view = Math.max(1.9, 3.5 / (w / h));
+	resized(width: number, height: number) {
+		const view = Math.max(1.9, 3.5 / (width / height));
 		const distance = view / 2 / Math.tan((this.camera.fov * Math.PI) / 360);
 		this.camera.position.set(0.1, 0.62 + distance * 0.2, distance);
 		this.camera.lookAt(0.1, 0.62, 0);
@@ -53,21 +57,25 @@ export class Nap implements View {
 		this.awake = Math.max(0, this.awake - dt);
 		const up = this.awake > 0;
 		this.lift.target = up ? 1 : 0;
-		const l = this.lift.step(dt);
+		const lifted = this.lift.step(dt);
 		const breath = isCalm() ? 0 : Math.sin(time * 1.5);
-		const s = this.squash.step(dt);
-		this.body.scale.set(1 + breath * 0.008 + (1 - s) * 0.12, s * (1 + breath * 0.022), 1 + breath * 0.012);
+		const squashed = this.squash.step(dt);
+		this.body.scale.set(
+			1 + breath * 0.008 + (1 - squashed) * 0.12,
+			squashed * (1 + breath * 0.022),
+			1 + breath * 0.012,
+		);
 		this.cat.sleep(!up);
 		this.cat.gaze(0.2, 0.4);
-		this.cat.group.position.set(-0.85, 0.57 + breath * 0.012 + l * 0.2, 0.65);
-		this.cat.group.rotation.set(0.16 - l * 0.2, -0.12 + l * 0.18, 0.2 - l * 0.16);
+		this.cat.group.position.set(-0.85, 0.57 + breath * 0.012 + lifted * 0.2, 0.65);
+		this.cat.group.rotation.set(0.16 - lifted * 0.2, -0.12 + lifted * 0.18, 0.2 - lifted * 0.16);
 		this.cat.update(dt, isCalm());
 	}
 
 	dispose() {
-		this.scene.traverse((o) => {
-			if (o instanceof THREE.Mesh) {
-				(o.material as THREE.Material).dispose();
+		this.scene.traverse((object) => {
+			if (object instanceof THREE.Mesh) {
+				(object.material as THREE.Material).dispose();
 			}
 		});
 	}

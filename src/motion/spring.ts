@@ -13,21 +13,24 @@ export class Spring {
 	velocity = 0;
 	target: number;
 
-	constructor(public value: number, public config: SpringConfig) {
+	constructor(
+		public value: number,
+		public config: SpringConfig,
+	) {
 		this.target = value;
 	}
 
 	step(dt: number) {
 		const { stiffness, damping, mass = 1, own } = this.config;
-		const k = own ? stiffness : stiffness * ratio.k;
-		const c = own ? damping : damping * ratio.c;
-		const m = own ? mass : mass * ratio.m;
+		const pull = own ? stiffness : stiffness * ratio.stiffness;
+		const friction = own ? damping : damping * ratio.damping;
+		const weight = own ? mass : mass * ratio.mass;
 		const slices = Math.max(1, Math.ceil(dt / 0.005));
-		const h = dt / slices;
+		const slice = dt / slices;
 		for (let i = 0; i < slices; i++) {
-			const force = k * (this.target - this.value) - c * this.velocity;
-			this.velocity += (force / m) * h;
-			this.value += this.velocity * h;
+			const force = pull * (this.target - this.value) - friction * this.velocity;
+			this.velocity += (force / weight) * slice;
+			this.value += this.velocity * slice;
 		}
 		return this.value;
 	}

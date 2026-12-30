@@ -2,17 +2,41 @@ import * as THREE from 'three';
 import type { Card, CardId } from '../../data/cards';
 
 /**
- * Everything printed on a card except the texts: stock, frame, metal rim, wallpaper and foil. Units: 100 wide and 140 tall, from
- * the top left corner.
+ * Everything printed on a card except the texts: stock, frame, metal rim, wallpaper and foil.
+ * Units: 100 wide and 140 tall, from the top left corner.
  */
-export interface Rect { x: number; y: number; w: number; h: number }
+export interface Rect {
+	x: number;
+	y: number;
+	width: number;
+	height: number;
+}
 
-const WALLS: Record<CardId, number> = { typescript: 0, vitest: 1, server: 2, nuxt: 3, vue: 4, dani: 5, css: 6, apps: 7, degree: 8, tongues: 9, scouts: 10, cats: 11, guest: 12 };
+const WALLS: Record<CardId, number> = {
+	typescript: 0,
+	vitest: 1,
+	server: 2,
+	nuxt: 3,
+	vue: 4,
+	dani: 5,
+	css: 6,
+	apps: 7,
+	degree: 8,
+	tongues: 9,
+	scouts: 10,
+	cats: 11,
+	guest: 12,
+};
 
 /** Foil on the stock, on the frame, behind the drawing and all over the card. */
-const FOIL = { common: [0, 0.12, 0.34, 0], uncommon: [0, 0.8, 0.36, 0], rare: [0.4, 0.45, 1, 0.14], legend: [0.75, 0.9, 0.7, 0.24] } as const;
+const FOIL = {
+	common: [0, 0.12, 0.34, 0],
+	uncommon: [0, 0.8, 0.36, 0],
+	rare: [0.4, 0.45, 1, 0.14],
+	legend: [0.75, 0.9, 0.7, 0.24],
+} as const;
 
-const vertex = /* glsl */`
+const vertex = /* glsl */ `
 	varying vec2 vP;
 	void main() {
 		vP = vec2(uv.x * 100.0, (1.0 - uv.y) * 140.0);
@@ -20,7 +44,7 @@ const vertex = /* glsl */`
 	}
 `;
 
-const fragment = /* glsl */`
+const fragment = /* glsl */ `
 	precision highp float;
 	varying vec2 vP;
 	uniform float uTime, uWall, uSeed, uPx, uHold, uGold, uSweep;
@@ -56,7 +80,10 @@ const fragment = /* glsl */`
 		return vec2(smoothstep(0.05, 0.02, d) * smoothstep(0.4, 0.36, abs(f.y)), h);
 	}
 
-	/* Bands of colour that slide when the card moves, fine lines, and stamps that catch the light one by one */
+	/*
+	 * Bands of colour that slide when the card moves, fine lines, and stamps that catch the light one
+	 * by one
+	 */
 	vec3 foil(vec2 p, float size) {
 		vec2 s = springs(p, size);
 		float where = dot(p, vec2(0.0118, 0.0074)) + uTilt.x * 0.8 - uTilt.y * 0.55;
@@ -76,7 +103,10 @@ const fragment = /* glsl */`
 		return step(0.62, h) * star(f, size * 0.42 * (h - 0.35)) * pow(0.5 + 0.5 * sin(6.2831853 * (h * 9.0 + uTilt.x * 3.0 + uTilt.y * 2.3 + uTime * 0.12)), 8.0);
 	}
 
-	/* Wallpapers. q goes from -0.5 to 0.5 from top to bottom, and slides a bit with the card for parallax */
+	/*
+	 * Wallpapers. q goes from -0.5 to 0.5 from top to bottom, and slides a bit with the card for
+	 * parallax
+	 */
 	vec3 wall(vec2 q, float wide) {
 		vec3 a = mix(uTint, vec3(1.0), 0.42);
 		vec3 b = uTint;
@@ -283,7 +313,12 @@ const fragment = /* glsl */`
 	}
 `;
 
-interface Colors { tint: string; deep: string; pale: string; stock: string }
+interface Colors {
+	tint: string;
+	deep: string;
+	pale: string;
+	stock: string;
+}
 
 /** Unlit, in the exact colours of the page. */
 function plain(color: string) {
@@ -299,27 +334,48 @@ export class Face {
 	private swept = 1;
 
 	constructor(card: Card, index: number, colors: Colors) {
-		const color = (c: string) => ({ value: plain(c) });
+		const color = (css: string) => ({ value: plain(css) });
 		this.uniforms = {
 			uTime: { value: 0 },
 			uWall: { value: WALLS[card.id] },
 			uSeed: { value: index * 3.7 },
 			uPx: { value: 0.2 },
 			uHold: { value: 0 },
-			uGold: { value: card.rarity === 'legend' ? 1 : 0 },
+			uGold: {
+				value: card.rarity === 'legend' ? 1 : 0,
+			},
 			uSweep: { value: 0 },
-			uTilt: { value: new THREE.Vector2() },
-			uLight: { value: new THREE.Vector2(28, 20) },
-			uTouch: { value: new THREE.Vector3(50, 70, 0) },
-			uWindow: { value: new THREE.Vector4(8, 18, 84, 50) },
-			uPanel: { value: new THREE.Vector4(8, 74, 84, 58) },
-			uFoil: { value: new THREE.Vector4(...FOIL[card.rarity]) },
+			uTilt: {
+				value: new THREE.Vector2(),
+			},
+			uLight: {
+				value: new THREE.Vector2(28, 20),
+			},
+			uTouch: {
+				value: new THREE.Vector3(50, 70, 0),
+			},
+			uWindow: {
+				value: new THREE.Vector4(8, 18, 84, 50),
+			},
+			uPanel: {
+				value: new THREE.Vector4(8, 74, 84, 58),
+			},
+			uFoil: {
+				value: new THREE.Vector4(...FOIL[card.rarity]),
+			},
 			uTint: color(colors.tint),
 			uDeep: color(colors.deep),
 			uPale: color(colors.pale),
 			uStock: color(colors.stock),
 		};
-		this.material = new THREE.ShaderMaterial({ uniforms: this.uniforms, vertexShader: vertex, fragmentShader: fragment, depthTest: false, depthWrite: false, toneMapped: false });
+		this.material = new THREE.ShaderMaterial({
+			uniforms: this.uniforms,
+			vertexShader: vertex,
+			fragmentShader: fragment,
+			depthTest: false,
+			depthWrite: false,
+			toneMapped: false,
+		});
 		const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.material);
 		quad.frustumCulled = false;
 		this.scene.add(quad);
@@ -345,8 +401,8 @@ export class Face {
 
 	layout(px: number, window: Rect, panel: Rect) {
 		this.sharp(px);
-		this.uniforms.uWindow.value.set(window.x, window.y, window.w, window.h);
-		this.uniforms.uPanel.value.set(panel.x, panel.y, panel.w, panel.h);
+		this.uniforms.uWindow.value.set(window.x, window.y, window.width, window.height);
+		this.uniforms.uPanel.value.set(panel.x, panel.y, panel.width, panel.height);
 	}
 
 	touch(x: number, y: number) {
@@ -358,16 +414,24 @@ export class Face {
 		this.swept = 0;
 	}
 
-	step(dt: number, time: number, tilt: { x: number; y: number }, light: { x: number; y: number }, hold: number) {
-		const u = this.uniforms;
+	step(
+		dt: number,
+		time: number,
+		tilt: { x: number; y: number },
+		light: { x: number; y: number },
+		hold: number,
+	) {
+		const uniforms = this.uniforms;
 		this.touched = Math.min(1, this.touched + dt / 0.95);
 		this.swept = Math.min(1, this.swept + dt / 1.15);
-		u.uTime.value = time;
-		u.uTilt.value.set(tilt.x, tilt.y);
-		u.uLight.value.set(light.x, light.y);
-		u.uHold.value = hold;
-		u.uTouch.value.z = this.touched >= 1 ? 0 : Math.max(0.002, this.touched);
-		u.uSweep.value = this.swept >= 1 ? 0 : Math.max(0.002, this.swept);
+		uniforms.uTime.value = time;
+		uniforms.uTilt.value.set(tilt.x, tilt.y);
+		uniforms.uLight.value.set(light.x, light.y);
+		uniforms.uHold.value = hold;
+		uniforms.uTouch.value.z = this.touched >= 1
+			? 0
+			: Math.max(0.002, this.touched);
+		uniforms.uSweep.value = this.swept >= 1 ? 0 : Math.max(0.002, this.swept);
 	}
 
 	get busy() {

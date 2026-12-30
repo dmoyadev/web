@@ -1,6 +1,9 @@
 import { sight } from './sight';
 
-/** What's below the fold waits for the first move, touch, scroll or key. If there's none, it starts a bit after load. */
+/**
+ * What's below the fold waits for the first move, touch, scroll or key. If there's none, it starts
+ * a bit after load.
+ */
 const SIGNS = ['pointermove', 'pointerdown', 'touchstart', 'wheel', 'scroll', 'keydown'] as const;
 /** ms after load. */
 const PATIENCE = 2600;
@@ -8,7 +11,7 @@ const PATIENCE = 2600;
 let up: Promise<void> | undefined;
 
 function awake() {
-	return up ??= new Promise<void>((resolve) => {
+	return (up ??= new Promise<void>((resolve) => {
 		let timer: ReturnType<typeof setTimeout> | undefined;
 		let still = '';
 		const rise = () => {
@@ -19,10 +22,12 @@ function awake() {
 			}
 			resolve();
 		};
-		const notice = (e: Event) => {
-			/* Browsers fire a pointermove when the page appears under a still mouse, so one is not enough */
-			if (e.type === 'pointermove') {
-				const place = `${(e as PointerEvent).clientX} ${(e as PointerEvent).clientY}`;
+		const notice = (event: Event) => {
+			/*
+			 * Browsers fire a pointermove when the page appears under a still mouse, so one is not enough
+			 */
+			if (event.type === 'pointermove') {
+				const place = `${(event as PointerEvent).clientX} ${(event as PointerEvent).clientY}`;
 				if (!still || still === place) {
 					still = place;
 					return;
@@ -42,7 +47,7 @@ function awake() {
 		} else {
 			addEventListener('load', wait);
 		}
-	});
+	}));
 }
 
 /** Runs once, when `el` is within `margin` px of the viewport and somebody is around. */

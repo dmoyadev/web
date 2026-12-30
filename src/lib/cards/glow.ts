@@ -9,4 +9,14 @@ const GLOW: Record<Suit, [string, string]> = {
 	spring: ['#ffcf2e', '#ff5ed6'],
 };
 
-export const glowOf = (card: Card, shiny = false): [string, string, number] => [...GLOW[card.suit], shiny ? 1 : { common: 0.3, uncommon: 0.42, rare: 0.85, legend: 1.15 }[card.rarity]];
+export const glowOf = (card: Card, shiny = false): [string, string, number] => [
+	...GLOW[card.suit],
+	shiny
+		? 1
+		: {
+			common: 0.3,
+			uncommon: 0.42,
+			rare: 0.85,
+			legend: 1.15,
+		}[card.rarity],
+];

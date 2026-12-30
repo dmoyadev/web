@@ -3,7 +3,19 @@ import { buildCartridge } from './models/cartridge';
 import { buildCat, buildCurl } from './models/cat';
 import { buildHead } from './models/head';
 import { balloon, camp, cap, lis, scarf } from './models/props';
-import { bricks, calendar, coins, flats, lynx, mail, mic, nobody, stand, tent, tram } from './models/toys';
+import {
+	bricks,
+	calendar,
+	coins,
+	flats,
+	lynx,
+	mail,
+	mic,
+	nobody,
+	stand,
+	tent,
+	tram,
+} from './models/toys';
 
 /** Runs in the worker, or in the page if there are no workers. */
 export const recipes = {

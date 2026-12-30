@@ -4,9 +4,9 @@ import { type Talk, talks } from '../../data/talks';
 import { useText } from '../../i18n';
 import { hush } from '../../lib/play/say';
 import CoilLink from '../ui/CoilLink.vue';
+import TiltTitle from '../ui/TiltTitle.vue';
 import TalkCartridge from './TalkCartridge.vue';
 import type { default as TalkConsole, Lent } from './TalkConsole.vue';
-import TiltTitle from '../ui/TiltTitle.vue';
 
 const { t } = useText();
 
@@ -31,15 +31,40 @@ async function play(talk: Talk, lent: Lent) {
 </script>
 
 <template>
-	<section id="charlas" class="talks is-field">
+	<section
+		id="charlas"
+		class="talks is-field"
+	>
 		<div class="wrap">
-			<TiltTitle class="title" :text="t.talks.title" />
-			<p class="lead">{{ t.talks.text }} {{ t.talks.blowHint }}</p>
-			<ul class="talks__list" role="list">
-				<TalkCartridge v-for="talk in talks" :key="talk.id" :talk="talk" @play="play(talk, $event)" />
+			<TiltTitle
+				class="title"
+				:text="t.talks.title"
+			/>
+			<p class="lead">
+				{{ t.talks.text }} {{ t.talks.blowHint }}
+			</p>
+			<ul
+				class="talks__list"
+				role="list"
+			>
+				<TalkCartridge
+					v-for="talk in talks"
+					:key="talk.id"
+					:talk="talk"
+					@play="play(talk, $event)"
+				/>
 			</ul>
-			<component :is="Console" v-if="Console" ref="unit" />
-			<p class="talks__ask">{{ t.talks.ask }} <CoilLink href="#contacto">{{ t.talks.askLink }}</CoilLink></p>
+			<component
+				:is="Console"
+				v-if="Console"
+				ref="unit"
+			/>
+			<p class="talks__ask">
+				{{ t.talks.ask }}
+				<CoilLink href="#contacto">
+					{{ t.talks.askLink }}
+				</CoilLink>
+			</p>
 		</div>
 	</section>
 </template>

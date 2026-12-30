@@ -1,5 +1,6 @@
 /** Used by the logo, the favicon and the back of the cards. */
-export const NECK = '<g fill="none" stroke-width="2.300" stroke-linecap="round"><path d="M20.900 28.300c-1.100 1.700-8.700 1.500-9.700 3.400M20.900 33.300c-1.100 1.700-8.700 1.500-9.700 3.400" stroke="#2f86c8"/><path d="M11.200 27c1-1.600 8.700-.5 9.700 1.300M11.200 31.700c1-1.600 8.700-.2 9.700 1.600M11.200 36.700c1-1.600 8.700-.2 9.700 1.600" stroke="#5ebaff"/></g>';
+export const NECK =
+	'<g fill="none" stroke-width="2.300" stroke-linecap="round"><path d="M20.900 28.300c-1.100 1.700-8.700 1.500-9.700 3.400M20.900 33.300c-1.100 1.700-8.700 1.500-9.700 3.400" stroke="#2f86c8"/><path d="M11.200 27c1-1.600 8.700-.5 9.700 1.300M11.200 31.700c1-1.600 8.700-.2 9.700 1.600M11.200 36.700c1-1.600 8.700-.2 9.700 1.600" stroke="#5ebaff"/></g>';
 
 export const HEAD = [
 	'<path d="M6.800 16.500C5.900 8.300 10.500 4.500 16 4.500s10.100 3.800 9.200 12" fill="none" stroke="#e8cfb4" stroke-width="1.200"/>',
@@ -17,4 +18,5 @@ export const HEAD = [
 	'<path d="M6.150 15.200v5.200M25.850 15.200v5.200" stroke="#e8cfb4" stroke-width=".7" stroke-linecap="round"/>',
 ].join('');
 
-export const mark = (size = '') => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 40"${size}>${NECK}${HEAD}</svg>`;
+export const mark = (size = '') =>
+	`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 40"${size}>${NECK}${HEAD}</svg>`;

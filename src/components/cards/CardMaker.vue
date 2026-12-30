@@ -1,13 +1,20 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue';
 import '../../styles/card-maker.scss';
+import {
+	computed,
+	nextTick,
+	onBeforeUnmount,
+	ref,
+	useTemplateRef,
+	watch,
+} from 'vue';
 import type { Card } from '../../data/cards';
-import { NAME_LENGTH, gear, gearNames, guest } from '../../data/gear';
-import { type GearName, gearLogos } from '../../data/generated/gear-logos';
+import { gear, gearNames, guest, NAME_LENGTH } from '../../data/gear';
+import { gearLogos, type GearName } from '../../data/generated/gear-logos';
 import { useText } from '../../i18n';
 import { glowOf } from '../../lib/cards/glow';
-import { stage } from '../../lib/play/say';
 import { onTilt } from '../../lib/cards/tilt';
+import { stage } from '../../lib/play/say';
 import { sound } from '../../sound';
 import { CardView } from '../../stage/cards/arts';
 import { Hand } from '../../stage/cards/hand';
@@ -16,7 +23,10 @@ import SpringButton from '../ui/SpringButton.vue';
 import TradingCard from './TradingCard.vue';
 
 defineProps<{ printing?: boolean }>();
-const emit = defineEmits<{ keep: [card: Card, root: HTMLElement, view: CardView]; closed: [] }>();
+const emit = defineEmits<{
+	keep: [card: Card, root: HTMLElement, view: CardView];
+	closed: [];
+}>();
 const { t, fill } = useText();
 const dialog = useTemplateRef<HTMLDialogElement>('dialog');
 const layer = useTemplateRef<HTMLElement>('layer');
@@ -39,21 +49,40 @@ let steady: (() => void) | undefined;
 let size: ResizeObserver | undefined;
 
 function three(but: GearName[] = []) {
-	const rest = gearNames.filter(n => !but.includes(n));
-	return Array.from({ length: 3 }, () => rest.splice(Math.floor(Math.random() * rest.length), 1)[0]!);
+	const rest = gearNames.filter((name) => !but.includes(name));
+	return Array.from(
+		{ length: 3 },
+		() => rest.splice(Math.floor(Math.random() * rest.length), 1)[0]!,
+	);
 }
 
 function room() {
-	const r = place.value!.getBoundingClientRect();
-	return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height };
+	const rect = place.value!.getBoundingClientRect();
+	return {
+		x: rect.left + rect.width / 2,
+		y: rect.top + rect.height / 2,
+		width: rect.width,
+		height: rect.height,
+	};
 }
 
 async function open() {
 	dialog.value!.showModal();
 	await nextTick();
-	hand = new Hand(layer.value!, [item.value!], { turn() {}, reveal() {}, done() {}, pick() {}, away() {} }, room);
-	const { x, y, w } = room();
-	hand.look(0, { x, y: y + innerHeight, w: w * 0.4 });
+	hand = new Hand(
+		layer.value!,
+		[item.value!],
+		{
+			turn() {},
+			reveal() {},
+			done() {},
+			pick() {},
+			away() {},
+		},
+		room,
+	);
+	const { x, y, width } = room();
+	hand.look(0, { x, y: y + innerHeight, width: width * 0.4 });
 	sound.swish();
 	size = new ResizeObserver(() => hand?.measure());
 	size.observe(place.value!);
@@ -66,7 +95,7 @@ async function open() {
 	item.value!.show(view);
 	item.value!.hold(true);
 	exit = shop.add(view);
-	shop.focus(v => v === view);
+	shop.focus((candidate) => candidate === view);
 	shop.paint(view);
 	setTimeout(() => dialog.value?.open && stage.value?.stop(), 420);
 }
@@ -89,7 +118,14 @@ function wear(names: GearName[]) {
 
 function tag(which: GearName) {
 	const at = picked.value.indexOf(which);
-	return at < 0 ? gearLogos[which].label : `${gearLogos[which].label}, ${fill(t.value.yours.seat, { n: at + 1 })}`;
+	return at < 0
+		? gearLogos[which].label
+		: `${gearLogos[which].label}, ${fill(t.value.yours.seat, { number: at + 1 })}`;
+}
+
+function sit(at: number) {
+	seat.value = at;
+	sound.tick(at * 2);
 }
 
 function choose(which: GearName) {
@@ -114,7 +150,7 @@ function roll() {
 		rolling.value = false;
 	}, 600);
 	seat.value = 0;
-	[0, 0.07, 0.14].forEach(d => sound.card(d));
+	[0, 0.07, 0.14].forEach((delay) => sound.card(delay));
 	wear(three(picked.value));
 }
 
@@ -150,45 +186,183 @@ defineExpose({ open });
 </script>
 
 <template>
-	<dialog ref="dialog" class="maker" :style="{ '--a': glow[0], '--b': glow[1] }" :aria-label="t.yours.title" @close="closed">
-		<div class="maker__light" aria-hidden="true" />
-		<ul ref="layer" class="maker__hand" role="list" :aria-label="t.yours.card" @contextmenu.prevent>
-			<TradingCard ref="item" :card="card" loose />
+	<dialog
+		ref="dialog"
+		class="maker"
+		:style="{ '--a': glow[0], '--b': glow[1] }"
+		:aria-label="t.yours.title"
+		@close="closed"
+	>
+		<div
+			class="maker__light"
+			aria-hidden="true"
+		/>
+		<ul
+			ref="layer"
+			class="maker__hand"
+			role="list"
+			:aria-label="t.yours.card"
+			@contextmenu.prevent
+		>
+			<TradingCard
+				ref="item"
+				:card="card"
+				loose
+			/>
 		</ul>
-		<div ref="place" class="maker__place" aria-hidden="true" />
-		<form class="maker__form" autocomplete="off" @submit.prevent="keep">
+		<div
+			ref="place"
+			class="maker__place"
+			aria-hidden="true"
+		/>
+		<form
+			class="maker__form"
+			autocomplete="off"
+			@submit.prevent="keep"
+		>
 			<div class="maker__scroll">
-				<h2 tabindex="-1" autofocus>{{ t.yours.title }}</h2>
-				<label class="maker__name" :class="{ 'is-missing': missing }">
-					<span>{{ missing ? t.yours.missing : t.yours.name }}</span>
-					<input ref="field" v-model="name" type="text" :maxlength="NAME_LENGTH" spellcheck="false" autocapitalize="words" enterkeyhint="done" :aria-invalid="missing || undefined">
+				<h2
+					tabindex="-1"
+					autofocus
+				>
+					{{ t.yours.title }}
+				</h2>
+				<label
+					class="maker__name"
+					:class="{ 'is-missing': missing }"
+				>
+					<span>
+						{{ missing ? t.yours.missing : t.yours.name }}
+					</span>
+					<input
+						ref="field"
+						v-model="name"
+						type="text"
+						:maxlength="NAME_LENGTH"
+						spellcheck="false"
+						autocapitalize="words"
+						enterkeyhint="done"
+						:aria-invalid="missing || undefined"
+					>
 				</label>
-				<p class="maker__text">{{ t.yours.text }}</p>
-				<div class="seats" role="group" :aria-label="t.yours.seats">
-					<button v-for="(which, i) in picked" :key="i" type="button" class="seat" :aria-pressed="seat === i" @click="seat = i; sound.tick(i * 2)">
-						<svg :key="which" viewBox="0 0 24 24" aria-hidden="true" :style="{ '--logo': gearLogos[which].color }"><path :d="gearLogos[which].path" /></svg>
-						<span class="visually-hidden">{{ fill(t.yours.seat, { n: i + 1 }) }}:</span>
-						<span>{{ gearLogos[which].label }}</span>
-						<b aria-hidden="true">{{ i + 1 }}</b>
+				<p class="maker__text">
+					{{ t.yours.text }}
+				</p>
+				<div
+					class="seats"
+					role="group"
+					:aria-label="t.yours.seats"
+				>
+					<button
+						v-for="(which, i) in picked"
+						:key="i"
+						type="button"
+						class="seat"
+						:aria-pressed="seat === i"
+						@click="sit(i)"
+					>
+						<svg
+							:key="which"
+							viewBox="0 0 24 24"
+							aria-hidden="true"
+							:style="{ '--logo': gearLogos[which].color }"
+						>
+							<path :d="gearLogos[which].path" />
+						</svg>
+						<span class="visually-hidden">
+							{{ fill(t.yours.seat, { number: i + 1 }) }}:
+						</span>
+						<span>
+							{{ gearLogos[which].label }}
+						</span>
+						<b aria-hidden="true">
+							{{ i + 1 }}
+						</b>
 					</button>
 				</div>
-				<div class="chips" role="group" :aria-label="t.yours.things">
-					<button v-for="which in gearNames" :key="which" type="button" class="chip" :class="[`is-${gear[which].suit}`, { 'is-on': picked.includes(which) }]" :aria-label="tag(which)" :data-label="gearLogos[which].label" @click="choose(which)">
-						<svg viewBox="0 0 24 24" aria-hidden="true" :style="{ '--logo': gearLogos[which].color }"><path :d="gearLogos[which].path" /></svg>
-						<b v-if="picked.includes(which)" aria-hidden="true">{{ picked.indexOf(which) + 1 }}</b>
+				<div
+					class="chips"
+					role="group"
+					:aria-label="t.yours.things"
+				>
+					<button
+						v-for="which in gearNames"
+						:key="which"
+						type="button"
+						class="chip"
+						:class="[`is-${gear[which].suit}`, { 'is-on': picked.includes(which) }]"
+						:aria-label="tag(which)"
+						:data-label="gearLogos[which].label"
+						@click="choose(which)"
+					>
+						<svg
+							viewBox="0 0 24 24"
+							aria-hidden="true"
+							:style="{ '--logo': gearLogos[which].color }"
+						>
+							<path :d="gearLogos[which].path" />
+						</svg>
+						<b
+							v-if="picked.includes(which)"
+							aria-hidden="true"
+						>
+							{{ picked.indexOf(which) + 1 }}
+						</b>
 					</button>
 				</div>
-				<p class="maker__note">{{ t.yours.note }}</p>
+				<p class="maker__note">
+					{{ t.yours.note }}
+				</p>
 			</div>
 			<div class="maker__buttons">
-				<button type="button" class="maker__dice" :class="{ 'is-rolling': rolling }" @click="roll">
-					<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.500" y="3.500" width="17" height="17" rx="5" /><path d="M8.500 8.500h.01M15.500 8.500h.01M12 12h.01M8.500 15.500h.01M15.500 15.500h.01" /></svg>
+				<button
+					type="button"
+					class="maker__dice"
+					:class="{ 'is-rolling': rolling }"
+					@click="roll"
+				>
+					<svg
+						viewBox="0 0 24 24"
+						aria-hidden="true"
+					>
+						<rect
+							x="3.500"
+							y="3.500"
+							width="17"
+							height="17"
+							rx="5"
+						/>
+						<path d="M8.500 8.500h.01M15.500 8.500h.01M12 12h.01M8.500 15.500h.01M15.500 15.500h.01" />
+					</svg>
 					{{ t.yours.dice }}
 				</button>
-				<button type="submit" class="visually-hidden" tabindex="-1" aria-hidden="true" />
-				<SpringButton :class="{ 'is-busy': printing }" :disabled="printing" @click="keep">{{ t.yours.keep }}</SpringButton>
+				<button
+					type="submit"
+					class="visually-hidden"
+					tabindex="-1"
+					aria-hidden="true"
+				/>
+				<SpringButton
+					:class="{ 'is-busy': printing }"
+					:disabled="printing"
+					@click="keep"
+				>
+					{{ t.yours.keep }}
+				</SpringButton>
 			</div>
 		</form>
-		<button type="button" class="zoom__close" :aria-label="t.show.close" @click="dialog!.close()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+		<button
+			type="button"
+			class="zoom__close"
+			:aria-label="t.show.close"
+			@click="dialog!.close()"
+		>
+			<svg
+				viewBox="0 0 24 24"
+				aria-hidden="true"
+			>
+				<path d="M6 6l12 12M18 6 6 18" />
+			</svg>
+		</button>
 	</dialog>
 </template>

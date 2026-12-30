@@ -1,15 +1,16 @@
 import { type AsyncComponentLoader, defineAsyncComponent } from 'vue';
 
 /**
- * Hydrating everything in one go blocks slow phones for too long, so components queue up and each frame takes as many as fit in
- * SHARE ms. Same for the layout below the fold.
+ * Hydrating everything in one go blocks slow phones for too long, so components queue up and each
+ * frame takes as many as fit in SHARE ms. Same for the layout below the fold.
  */
 const SHARE = 3;
 const list: (() => void)[] = [];
 let busy = false;
 let done = Promise.resolve();
 
-const frame = () => new Promise<void>(resolve => requestAnimationFrame(() => setTimeout(resolve)));
+const frame = () =>
+	new Promise<void>((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
 
 async function go() {
 	busy = true;
@@ -30,13 +31,16 @@ function signUp(run: () => void) {
 	}
 }
 
-export const inTurn = <T extends AsyncComponentLoader>(loader: T) => defineAsyncComponent({ loader, hydrate: signUp });
+export const inTurn = <T extends AsyncComponentLoader>(loader: T) =>
+	defineAsyncComponent({ loader, hydrate: signUp });
 
 /** Lays out the `.brief` sections (styles/base.scss) one at a time. */
 export function unfold() {
 	const root = document.documentElement;
 	if (root.classList.contains('brief')) {
-		const sections = [...document.querySelectorAll<HTMLElement>('main > section:not(.hero), footer')];
+		const sections = [
+			...document.querySelectorAll<HTMLElement>('main > section:not(.hero), footer'),
+		];
 		for (const el of sections) {
 			signUp(() => {
 				el.style.contentVisibility = 'visible';

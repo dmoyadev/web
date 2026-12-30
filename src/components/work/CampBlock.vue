@@ -15,7 +15,19 @@ let ignore: (() => void) | undefined;
 
 onMounted(() => {
 	ignore = whenNear(root.value!, 900, async () => {
-		const [{ Camp: Make }, { workshop }, camping, scarf, lis] = await Promise.all([import('../../stage/scenes/camp'), import('../../stage/workshop'), model('camp'), model('scarf'), model('lis')]);
+		const [
+			{ Camp: Make },
+			{ workshop },
+			camping,
+			scarf,
+			lis,
+		] = await Promise.all([
+			import('../../stage/scenes/camp'),
+			import('../../stage/workshop'),
+			model('camp'),
+			model('scarf'),
+			model('lis'),
+		]);
 		const shop = workshop();
 		if (!shop || !canvas.value) {
 			return;
@@ -32,13 +44,34 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-	<div id="scouts" ref="root" class="camp">
-		<canvas ref="canvas" class="camp__view" aria-hidden="true" @click="camp?.stoke()" />
+	<div
+		id="scouts"
+		ref="root"
+		class="camp"
+	>
+		<canvas
+			ref="canvas"
+			class="camp__view"
+			aria-hidden="true"
+			@click="camp?.stoke()"
+		/>
 		<div class="camp__say">
-			<h3>{{ t.camp.title }}</h3>
-			<p>{{ t.camp.text }}</p>
-			<p>{{ t.camp.rule }}</p>
-			<SpringButton color="yellow" class="camp__button" @click="camp?.stoke()">{{ t.camp.fire }}</SpringButton>
+			<h3>
+				{{ t.camp.title }}
+			</h3>
+			<p>
+				{{ t.camp.text }}
+			</p>
+			<p>
+				{{ t.camp.rule }}
+			</p>
+			<SpringButton
+				color="yellow"
+				class="camp__button"
+				@click="camp?.stoke()"
+			>
+				{{ t.camp.fire }}
+			</SpringButton>
 		</div>
 	</div>
 </template>

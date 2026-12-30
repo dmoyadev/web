@@ -23,13 +23,25 @@ const framed = window.top !== window;
 let paper: HTMLCanvasElement;
 let file: File;
 
-const blob = (type: string, quality?: number) => new Promise<Blob>((resolve, reject) => paper.toBlob(b => (b ? resolve(b) : reject(new Error('no picture'))), type, quality));
+const blob = (type: string, quality?: number) =>
+	new Promise<Blob>((resolve, reject) =>
+		paper.toBlob(
+			(blob) =>
+				blob
+					? resolve(blob)
+					: reject(new Error('no picture')),
+			type,
+			quality,
+		),
+	);
 
 async function open(picture: HTMLCanvasElement, about: Sent) {
 	paper = picture;
 	sent.value = about;
 	status.value = '';
-	file = new File([await blob('image/jpeg', 0.92)], `${about.name}.jpg`, { type: 'image/jpeg' });
+	file = new File([
+		await blob('image/jpeg', 0.92),
+	], `${about.name}.jpg`, { type: 'image/jpeg' });
 	URL.revokeObjectURL(url.value);
 	url.value = URL.createObjectURL(file);
 	sends.value = Boolean(navigator.canShare?.({ files: [file] }));
@@ -52,7 +64,9 @@ async function send() {
 async function copy() {
 	try {
 		/* A promise instead of the blob, or Safari rejects it */
-		await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob('image/png') })]);
+		await navigator.clipboard.write([
+			new ClipboardItem({ 'image/png': blob('image/png') }),
+		]);
 		status.value = t.value.share.copied;
 		sound.pop();
 	} catch {
@@ -65,14 +79,62 @@ defineExpose({ open });
 </script>
 
 <template>
-	<dialog ref="dialog" class="postcard" :aria-label="t.share.name" @click.self="dialog!.close()" @close="emit('closed')">
-		<img v-if="url" :key="url" class="postcard__picture" :src="url" :alt="sent.alt" width="1080" height="1350">
+	<dialog
+		ref="dialog"
+		class="postcard"
+		:aria-label="t.share.name"
+		@click.self="dialog!.close()"
+		@close="emit('closed')"
+	>
+		<img
+			v-if="url"
+			:key="url"
+			class="postcard__picture"
+			:src="url"
+			:alt="sent.alt"
+			width="1080"
+			height="1350"
+		>
 		<div class="postcard__buttons">
-			<SpringButton v-if="sends" @click="send">{{ t.share.send }}</SpringButton>
-			<SpringButton :color="sends ? 'ink' : 'yellow'" :href="url" :download="`${sent.name}.jpg`">{{ t.share.save }}</SpringButton>
-			<SpringButton v-if="copies" color="ink" @click="copy">{{ t.share.copy }}</SpringButton>
+			<SpringButton
+				v-if="sends"
+				@click="send"
+			>
+				{{ t.share.send }}
+			</SpringButton>
+			<SpringButton
+				:color="sends ? 'ink' : 'yellow'"
+				:href="url"
+				:download="`${sent.name}.jpg`"
+			>
+				{{ t.share.save }}
+			</SpringButton>
+			<SpringButton
+				v-if="copies"
+				color="ink"
+				@click="copy"
+			>
+				{{ t.share.copy }}
+			</SpringButton>
 		</div>
-		<p class="postcard__status" role="status">{{ status || (framed ? t.share.framed : '') }}</p>
-		<button type="button" class="zoom__close" :aria-label="t.share.shut" @click="dialog!.close()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg></button>
+		<p
+			class="postcard__status"
+			role="status"
+		>
+			{{ status || (framed ? t.share.framed : '') }}
+		</p>
+		<button
+			type="button"
+			class="zoom__close"
+			:aria-label="t.share.shut"
+			@click="dialog!.close()"
+		>
+			<svg
+				viewBox="0 0 24 24"
+				aria-hidden="true"
+			>
+				<path d="M6 6l12 12M18 6 6 18" />
+			</svg>
+		</button>
 	</dialog>
 </template>

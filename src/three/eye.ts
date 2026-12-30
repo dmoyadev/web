@@ -12,7 +12,16 @@ export interface EyeLook {
 	uArc: { value: number };
 }
 
-export const makeLook = (): EyeLook => ({ uGaze: { value: new THREE.Vector2() }, uPupil: { value: 1 }, uDizzy: { value: 0 }, uTime: { value: 0 }, uGlow: { value: 0 }, uArc: { value: 1 } });
+export const makeLook = (): EyeLook => ({
+	uGaze: {
+		value: new THREE.Vector2(),
+	},
+	uPupil: { value: 1 },
+	uDizzy: { value: 0 },
+	uTime: { value: 0 },
+	uGlow: { value: 0 },
+	uArc: { value: 1 },
+});
 
 export interface EyeOptions {
 	side: -1 | 1;
@@ -31,24 +40,52 @@ export interface EyeOptions {
 const ball = new THREE.SphereGeometry(1, 40, 32);
 
 /** White, iris, pupil, shine, eyelid and lashes, all painted by the shader on one ball. */
-export function makeEye({ side, look, lid, skin, line = '#271a18', iris, cat = false, liner = false }: EyeOptions) {
-	const material = new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: 0.22, clearcoat: 0.7, clearcoatRoughness: 0.08 });
+export function makeEye({
+	side,
+	look,
+	lid,
+	skin,
+	line = '#271a18',
+	iris,
+	cat = false,
+	liner = false,
+}: EyeOptions) {
+	const material = new THREE.MeshPhysicalMaterial({
+		color: '#ffffff',
+		roughness: 0.22,
+		clearcoat: 0.7,
+		clearcoatRoughness: 0.08,
+	});
 	material.onBeforeCompile = (shader) => {
 		Object.assign(shader.uniforms, look, {
 			uLid: lid,
-			uSkin: { value: new THREE.Color(skin) },
-			uLine: { value: new THREE.Color(line) },
+			uSkin: {
+				value: new THREE.Color(skin),
+			},
+			uLine: {
+				value: new THREE.Color(line),
+			},
 			uSide: { value: side },
-			uIrisA: { value: new THREE.Color(iris[0]) },
-			uIrisB: { value: new THREE.Color(iris[1]) },
-			uCat: { value: cat ? 1 : 0 },
-			uLiner: { value: liner ? 1 : 0 },
+			uIrisA: {
+				value: new THREE.Color(iris[0]),
+			},
+			uIrisB: {
+				value: new THREE.Color(iris[1]),
+			},
+			uCat: {
+				value: cat ? 1 : 0,
+			},
+			uLiner: {
+				value: liner ? 1 : 0,
+			},
 		});
 		shader.vertexShader = shader.vertexShader
 			.replace('#include <common>', '#include <common>\nvarying vec3 vBall;')
 			.replace('#include <begin_vertex>', '#include <begin_vertex>\nvBall = position;');
 		shader.fragmentShader = shader.fragmentShader
-			.replace('#include <common>', /* glsl */`
+			.replace(
+				'#include <common>',
+				/* glsl */ `
 				#include <common>
 				varying vec3 vBall;
 				uniform vec2 uGaze;
@@ -56,8 +93,11 @@ export function makeEye({ side, look, lid, skin, line = '#271a18', iris, cat = f
 				uniform vec3 uSkin, uLine, uIrisA, uIrisB;
 				float lidMask;
 				vec3 eyeColor;
-			`)
-			.replace('#include <color_fragment>', /* glsl */`
+			`,
+			)
+			.replace(
+				'#include <color_fragment>',
+				/* glsl */ `
 				#include <color_fragment>
 				{
 					vec2 e = vBall.xy;
@@ -106,10 +146,20 @@ export function makeEye({ side, look, lid, skin, line = '#271a18', iris, cat = f
 					c = mix(c, uLine, lash);
 					diffuseColor.rgb = c;
 				}
-			`)
-			.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += eyeColor * uGlow * (1.0 - lidMask) + diffuseColor.rgb * 0.14 * (1.0 - uGlow);')
-			.replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.62, lidMask);')
-			.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nmaterial.clearcoat *= 1.0 - lidMask;');
+			`,
+			)
+			.replace(
+				'#include <emissivemap_fragment>',
+				'#include <emissivemap_fragment>\ntotalEmissiveRadiance += eyeColor * uGlow * (1.0 - lidMask) + diffuseColor.rgb * 0.14 * (1.0 - uGlow);',
+			)
+			.replace(
+				'#include <roughnessmap_fragment>',
+				'#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, 0.62, lidMask);',
+			)
+			.replace(
+				'#include <lights_physical_fragment>',
+				'#include <lights_physical_fragment>\nmaterial.clearcoat *= 1.0 - lidMask;',
+			);
 	};
 	return new THREE.Mesh(ball, material);
 }
