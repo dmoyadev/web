@@ -42,6 +42,8 @@ function write(template: string, path: string, attributes: string, tags: (up: st
 const home = readFileSync('dist/index.html', 'utf8');
 const project = readFileSync('dist/project.html', 'utf8');
 rmSync('dist/project.html');
+/* Vite copies the whole public folder */
+rmSync('dist/README.md');
 for (const lang of LANGS) {
 	write(home, homePath(lang), `lang="${lang}"`, up => head(lang, up), await render(lang));
 	for (const { id } of all) {
